@@ -1,320 +1,412 @@
-import React, { useState, useEffect } from 'react';
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import axios from 'axios';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import React, { useState, useEffect } from "react";
+import Autocomplete from "@mui/material/Autocomplete";
+import TextField from "@mui/material/TextField";
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
+import axios from "axios";
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
-// Form validation schema
-const formSchema = z.object({
-  name: z.string().min(1, { message: "Name is required" }),
-  email: z.string().email({ message: "Invalid email address" }),
-  phone: z.string().length(10, { message: "Phone number must be 10 digits" }).regex(/^[0-9]+$/, "Phone number must contain only digits"),
-  startDate: z.string().min(1, { message: "Start date is required" }),
-  endDate: z.string().min(1, { message: "End date is required" }),
-});
-
-function StudentOnboard() {
-  const [isFormOpen, setIsFormOpen] = useState(false);
+const StudentOnboard = () => {
   const [students, setStudents] = useState([]);
-  const [error, setError] = useState('');
-  const [searchResults, setSearchResults] = useState([]);
-  const [showDropdown, setShowDropdown] = useState(false);
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    startYear: "",
+    endYear: "",
+    batch: "",
+    courseName: "",
+    skills: [],
+    resume: "",
+    hrRound: "",
+    techRound: "",
+    alignedInternship: "",
+    companyName: "",
+    domain: "",
+    hrContact: "",
+  });
+  const [nameOptions, setNameOptions] = useState([]);
+  const [openDialog, setOpenDialog] = useState(false);
 
-  // Initialize form with react-hook-form and zod validation
-  const form = useForm({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: "",
+  // Fetch name suggestions from INTERNSHIP_RANVEER backend
+  const fetchNameSuggestions = async (query) => {
+    try {
+      const response = await axios.get(
+        `http://localhost:5000/api/internships?name=${encodeURIComponent(query)}`
+      );
+      const names = [...new Set(response.data.map((item) => item.name))];
+      setNameOptions(names);
+    } catch (error) {
+      console.error("Error fetching name suggestions from INTERNSHIP_RANVEER:", error);
+      toast.error("Failed to fetch name suggestions.");
+    }
+  };
+
+  // Fetch student data from INTERNSHIP_RANVEER backend and fill name, email, phone
+  const fetchStudentDetails = async (selectedName) => {
+    try {
+      const response = await axios.get(
+        `http://localhost:5000/api/internships?name=${encodeURIComponent(selectedName)}`
+      );
+      const student = response.data.find((item) => item.name === selectedName);
+      if (student) {
+        setFormData((prevFormData) => ({
+          ...prevFormData,
+          name: student.name || "",
+          email: student.email || "",
+          phone: student.phoneNo || "",
+        }));
+      } else {
+        toast.error("No matching student found.");
+      }
+    } catch (error) {
+      console.error("Error fetching student details from INTERNSHIP_RANVEER:", error);
+      toast.error("Failed to fetch student details.");
+    }
+  };
+
+  // Fetch full student data from INTERNSHIP_RANVEER for submission
+  const fetchFullStudentData = async (selectedName) => {
+    try {
+      const response = await axios.get(
+        `http://localhost:5000/api/internships?name=${encodeURIComponent(selectedName)}`
+      );
+      const student = response.data.find((item) => item.name === selectedName);
+      if (student) {
+        return {
+          name: student.name || "",
+          email: student.email || "",
+          phone: student.phoneNo || "",
+          batch: student.batch ? student.batch.toString() : "",
+          course: student.courseName || "",
+          skills: student.skills || [],
+          resume: student.resume || "",
+          hrRound: student.hrRound || "",
+          techRound: student.techRound || "",
+          internship: student.alignedInternship || "",
+          company: student.companyName || "",
+          domain: student.domain || "",
+          hrContact: student.hrContact ? student.hrContact.toString() : "",
+        };
+      } else {
+        throw new Error("No matching student found.");
+      }
+    } catch (error) {
+      console.error("Error fetching full student data from INTERNSHIP_RANVEER:", error);
+      throw error;
+    }
+  };
+
+  // Handle input change for form fields
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
+  };
+
+  // Handle name change for autocomplete input
+  const handleNameChange = (event, value) => {
+    setFormData({ ...formData, name: value || "" });
+    if (value && value.length > 2) {
+      fetchNameSuggestions(value);
+    } else {
+      setNameOptions([]);
+    }
+  };
+
+  // Handle name selection from autocomplete
+  const handleNameSelect = (event, value) => {
+    setFormData((prevFormData) => ({
+      ...prevFormData,
+      name: value || "",
       email: "",
       phone: "",
-      startDate: "",
-      endDate: "",
-    },
-  });
+    }));
+    if (value) {
+      fetchStudentDetails(value);
+    }
+  };
 
-  // Fetch initial list of students when component mounts
+  // Handle form submission to save data to STUDENT_INTERN_DASHBOARD backend
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      console.log("Submitting form data:", formData);
+
+      // Validate required fields
+      if (!formData.name || !formData.email || !formData.phone || !formData.startYear || !formData.endYear) {
+        return toast.error("Please fill in all required fields: Name, email, phone, start year, and end year.");
+      }
+
+      // Validate email format
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(formData.email)) {
+        return toast.error("Invalid email format.");
+      }
+
+      // Validate phone number format (10 digits)
+      const phoneRegex = /^\d{10}$/;
+      if (!phoneRegex.test(formData.phone)) {
+        return toast.error("Phone number must be exactly 10 digits.");
+      }
+
+      // Validate startYear and endYear
+      const startYearNum = parseInt(formData.startYear, 10);
+      const endYearNum = parseInt(formData.endYear, 10);
+      if (isNaN(startYearNum) || isNaN(endYearNum)) {
+        return toast.error("Start Year and End Year must be valid numbers.");
+      }
+      if (startYearNum < 2000 || startYearNum > 2025) {
+        return toast.error("Start Year must be between 2000 and 2025.");
+      }
+      if (endYearNum < 2000 || endYearNum > 2025) {
+        return toast.error("End Year must be between 2000 and 2025.");
+      }
+      if (endYearNum <= startYearNum) {
+        return toast.error("End Year must be greater than Start Year.");
+      }
+
+      // Fetch full student data from INTERNSHIP_RANVEER
+      const fullStudentData = await fetchFullStudentData(formData.name);
+
+      // Prepare data for submission, combining fetched data with user-provided startYear and endYear
+      const submissionData = {
+        ...fullStudentData,
+        startYear: startYearNum,
+        endYear: endYearNum,
+      };
+
+      console.log("Final submission data:", submissionData);
+
+      const response = await axios.post(
+        "http://localhost:5001/api/students",
+        submissionData,
+        { timeout: 10000 }
+      );
+      console.log("Response from backend:", response.data);
+      setStudents([...students, response.data]);
+      setFormData({
+        name: "",
+        email: "",
+        phone: "",
+        startYear: "",
+        endYear: "",
+        batch: "",
+        courseName: "",
+        skills: [],
+        resume: "",
+        hrRound: "",
+        techRound: "",
+        alignedInternship: "",
+        companyName: "",
+        domain: "",
+        hrContact: "",
+      });
+      toast.success("Student onboarded successfully!");
+      setOpenDialog(false);
+    } catch (error) {
+      console.error("Error onboarding student:", error.response || error);
+      const errorMessage =
+        error.response?.data?.message === "Email already exists."
+          ? "Email already exists in the database."
+          : error.response?.data?.message || "Failed to onboard student.";
+      toast.error(errorMessage);
+    }
+  };
+
+  // Fetch existing students from STUDENT_INTERN_DASHBOARD
   useEffect(() => {
     const fetchStudents = async () => {
       try {
-        const response = await axios.get('http://localhost:5001/api/students');
+        const response = await axios.get("http://localhost:5001/api/students", {
+          timeout: 10000,
+        });
         setStudents(response.data);
-      } catch (err) {
-        console.error('Error fetching students:', err.message, err.response?.data);
-        setError('Failed to fetch student data: ' + err.message);
+      } catch (error) {
+        console.error("Error fetching students:", error.message);
+        toast.error("Failed to fetch students.");
       }
     };
-
     fetchStudents();
   }, []);
 
-  // Fetch names as the user types in the Name field from the Internship collection
-  const handleNameSearch = async (value) => {
-    if (value.length < 2) {
-      setSearchResults([]);
-      setShowDropdown(false);
-      return;
-    }
-    try {
-      const response = await axios.get('http://localhost:5000/api/internships', {
-        params: { name: value },
-      });
-      setSearchResults(response.data);
-      setShowDropdown(response.data.length > 0);
-    } catch (err) {
-      console.error('Error searching names:', err.message);
-      setSearchResults([]);
-      setShowDropdown(false);
-    }
+  const handleOpenDialog = () => {
+    setOpenDialog(true);
   };
 
-  // Handle selecting a name from the search results
-  const handleNameSelect = (student) => {
-    form.setValue('name', student.name);
-    form.setValue('email', student.email);
-    form.setValue('phone', student.phoneNo);
-    setShowDropdown(false);
-    setSearchResults([]);
+  const handleCloseDialog = () => {
+    setOpenDialog(false);
+    setFormData({
+      name: "",
+      email: "",
+      phone: "",
+      startYear: "",
+      endYear: "",
+      batch: "",
+      courseName: "",
+      skills: [],
+      resume: "",
+      hrRound: "",
+      techRound: "",
+      alignedInternship: "",
+      companyName: "",
+      domain: "",
+      hrContact: "",
+    });
   };
-
-  // Form submit handler to save to the Student collection
-  const onSubmit = async (data) => {
-    try {
-      console.log("Form data submitted:", data);
-      
-      // Extract year from date strings
-      const startYear = new Date(data.startDate).getFullYear();
-      const endYear = new Date(data.endDate).getFullYear();
-
-      // Save to the Student collection
-      const response = await axios.post('http://localhost:5001/api/students', {
-        name: data.name,
-        email: data.email,
-        phone: data.phone,
-        startYear,
-        endYear,
-      });
-
-      console.log("API response:", response.data);
-      
-      // Fetch updated list of students from Student collection
-      const updatedStudents = await axios.get('http://localhost:5001/api/students');
-      setStudents(updatedStudents.data);
-      setIsFormOpen(false);
-      form.reset();
-      setError('');
-    } catch (err) {
-      console.error('Error saving student:', err.message, err.response?.data);
-      setError(`Failed to save student data: ${err.message}. Check server logs for more details.`);
-    }
-  };
-
-  console.log("Current students state:", students);
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-100 p-6">
-      {/* Top-right Create button */}
+    <div className="container mx-auto p-4">
+      <ToastContainer position="top-center" autoClose={3000} />
+      <h1 className="text-2xl font-bold mb-4 text-white">Student Onboarding</h1>
+
       <div className="flex justify-end mb-4">
-        <Button
-          className="bg-teal-600 hover:bg-teal-700 hover:shadow-md transition-all"
-          onClick={() => setIsFormOpen(true)}
+        <button
+          onClick={handleOpenDialog}
+          className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
         >
-          Create
-        </Button>
+          Onboard Student
+        </button>
       </div>
 
-      {/* Error Message */}
-      {error && (
-        <div className="mb-4 text-red-500 text-center">{error}</div>
-      )}
-
-      {/* Students Table */}
-      <div className="mt-6">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="text-teal-800 font-semibold">Name</TableHead>
-              <TableHead className="text-teal-800 font-semibold">Email</TableHead>
-              <TableHead className="text-teal-800 font-semibold">Phone No.</TableHead>
-              <TableHead className="text-teal-800 font-semibold">Start Year</TableHead>
-              <TableHead className="text-teal-800 font-semibold">End Year</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {students.length > 0 ? (
-              students.map((student) => (
-                <TableRow key={student._id} className="hover:bg-teal-50">
-                  <TableCell>{student.name}</TableCell>
-                  <TableCell>{student.email}</TableCell>
-                  <TableCell>{student.phone}</TableCell>
-                  <TableCell>{student.startYear}</TableCell>
-                  <TableCell>{student.endYear}</TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={5} className="text-center text-gray-500">
-                  No students found
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* Form Dialog */}
-      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="sm:max-w-[500px]">
-          <DialogHeader>
-            <DialogTitle>Create Student Details</DialogTitle>
-          </DialogHeader>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 py-4">
-              {/* Name Field with Autocomplete */}
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem className="grid grid-cols-4 items-center gap-4">
-                    <FormLabel className="text-right text-teal-800">Name</FormLabel>
-                    <div className="col-span-3 relative">
-                      <FormControl>
-                        <Input
-                          placeholder="Enter student name"
-                          className="border-teal-300 focus:border-teal-500 focus:ring-teal-500"
-                          {...field}
-                          onChange={(e) => {
-                            field.onChange(e);
-                            handleNameSearch(e.target.value);
-                          }}
-                        />
-                      </FormControl>
-                      {showDropdown && searchResults.length > 0 && (
-                        <div className="absolute z-10 w-full mt-1 bg-white border border-teal-300 rounded-md shadow-lg max-h-48 overflow-y-auto">
-                          {searchResults.map((student) => (
-                            <div
-                              key={student._id}
-                              className="p-2 hover:bg-teal-100 cursor-pointer text-teal-800"
-                              onClick={() => handleNameSelect(student)}
-                            >
-                              {student.name}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <FormMessage className="col-span-3 col-start-2 text-red-500" />
-                  </FormItem>
+      <Dialog open={openDialog} onClose={handleCloseDialog} fullWidth maxWidth="md">
+        <DialogTitle>Onboard New Student</DialogTitle>
+        <DialogContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Autocomplete
+                freeSolo
+                options={nameOptions}
+                onInputChange={handleNameChange}
+                onChange={handleNameSelect}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Name"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleInputChange}
+                    variant="outlined"
+                    fullWidth
+                    required
+                  />
                 )}
               />
-              {/* Email Field */}
-              <FormField
-                control={form.control}
+              <TextField
+                label="Email ID"
                 name="email"
-                render={({ field }) => (
-                  <FormItem className="grid grid-cols-4 items-center gap-4">
-                    <FormLabel className="text-right text-teal-800">Email</FormLabel>
-                    <div className="col-span-3">
-                      <FormControl>
-                        <Input
-                          type="email"
-                          placeholder="Enter email"
-                          className="border-teal-300 focus:border-teal-500 focus:ring-teal-500"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage className="text-red-500" />
-                    </div>
-                  </FormItem>
-                )}
+                value={formData.email || ""}
+                onChange={handleInputChange}
+                variant="outlined"
+                fullWidth
+                required
               />
-              {/* Phone Field */}
-              <FormField
-                control={form.control}
+              <TextField
+                label="Phone Number"
                 name="phone"
-                render={({ field }) => (
-                  <FormItem className="grid grid-cols-4 items-center gap-4">
-                    <FormLabel className="text-right text-teal-800">Phone No.</FormLabel>
-                    <div className="col-span-3">
-                      <FormControl>
-                        <Input
-                          type="tel"
-                          placeholder="Enter phone number"
-                          className="border-teal-300 focus:border-teal-500 focus:ring-teal-500"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage className="text-red-500" />
-                    </div>
-                  </FormItem>
-                )}
+                value={formData.phone || ""}
+                onChange={handleInputChange}
+                variant="outlined"
+                fullWidth
+                required
               />
-              {/* Start Date Field */}
-              <FormField
-                control={form.control}
-                name="startDate"
-                render={({ field }) => (
-                  <FormItem className="grid grid-cols-4 items-center gap-4">
-                    <FormLabel className="text-right text-teal-800">Start Date</FormLabel>
-                    <div className="col-span-3">
-                      <FormControl>
-                        <Input
-                          type="date"
-                          className="border-teal-300 focus:border-teal-500 focus:ring-teal-500"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage className="text-red-500" />
-                    </div>
-                  </FormItem>
-                )}
+              <TextField
+                label="Course Start Year"
+                name="startYear"
+                value={formData.startYear || ""}
+                onChange={handleInputChange}
+                variant="outlined"
+                fullWidth
+                required
+                type="number"
               />
-              {/* End Date Field */}
-              <FormField
-                control={form.control}
-                name="endDate"
-                render={({ field }) => (
-                  <FormItem className="grid grid-cols-4 items-center gap-4">
-                    <FormLabel className="text-right text-teal-800">End Date</FormLabel>
-                    <div className="col-span-3">
-                      <FormControl>
-                        <Input
-                          type="date"
-                          className="border-teal-300 focus:border-teal-500 focus:ring-teal-500"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage className="text-red-500" />
-                    </div>
-                  </FormItem>
-                )}
+              <TextField
+                label="Course End Year"
+                name="endYear"
+                value={formData.endYear || ""}
+                onChange={handleInputChange}
+                variant="outlined"
+                fullWidth
+                required
+                type="number"
               />
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="bg-gray-200 hover:bg-gray-300"
-                  onClick={() => setIsFormOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  className="bg-teal-600 hover:bg-teal-700"
-                >
-                  Submit
-                </Button>
-              </DialogFooter>
-            </form>
-          </Form>
+            </div>
+          </form>
         </DialogContent>
+        <DialogActions>
+          <button
+            onClick={handleCloseDialog}
+            className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSubmit}
+            className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
+          >
+            Onboard Student
+          </button>
+        </DialogActions>
       </Dialog>
+
+      <div className="overflow-x-auto">
+        <table className="min-w-full bg-white border border-gray-200">
+          <thead>
+            <tr>
+              <th className="py-2 px-4 border-b">Name</th>
+              <th className="py-2 px-4 border-b">Email</th>
+              <th className="py-2 px-4 border-b">Phone Number</th>
+              <th className="py-2 px-4 border-b">Course Start Year</th>
+              <th className="py-2 px-4 border-b">Course End Year</th>
+              <th className="py-2 px-4 border-b">Batch</th>
+              <th className="py-2 px-4 border-b">Course</th>
+              <th className="py-2 px-4 border-b">Internship</th>
+              <th className="py-2 px-4 border-b">Company</th>
+              <th className="py-2 px-4 border-b">Skills</th>
+              <th className="py-2 px-4 border-b">HR Round</th>
+              <th className="py-2 px-4 border-b">Tech Round</th>
+              <th className="py-2 px-4 border-b">Resume</th>
+              <th className="py-2 px-4 border-b">Domain</th>
+              <th className="py-2 px-4 border-b">HR Contact</th>
+              <th className="py-2 px-4 border-b">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {students.length === 0 ? (
+              <tr>
+                <td className="py-2 px-4 border-b" colSpan="16">
+                  No data available
+                </td>
+              </tr>
+            ) : (
+              students.map((student, index) => (
+                <tr key={index}>
+                  <td className="py-2 px-4 border-b">{student.name || "N/A"}</td>
+                  <td className="py-2 px-4 border-b">{student.email || "N/A"}</td>
+                  <td className="py-2 px-4 border-b">{student.phone || "N/A"}</td>
+                  <td className="py-2 px-4 border-b">{student.startYear || "N/A"}</td>
+                  <td className="py-2 px-4 border-b">{student.endYear || "N/A"}</td>
+                  <td className="py-2 px-4 border-b">{student.batch || "N/A"}</td>
+                  <td className="py-2 px-4 border-b">{student.course || "N/A"}</td>
+                  <td className="py-2 px-4 border-b">{student.internship || "N/A"}</td>
+                  <td className="py-2 px-4 border-b">{student.company || "N/A"}</td>
+                  <td className="py-2 px-4 border-b">{student.skills.join(", ") || "N/A"}</td>
+                  <td className="py-2 px-4 border-b">{student.hrRound || "N/A"}</td>
+                  <td className="py-2 px-4 border-b">{student.techRound || "N/A"}</td>
+                  <td className="py-2 px-4 border-b">{student.resume ? <a href={student.resume}>Link</a> : undefined}</td>
+                  <td className="py-2 px-4 border-b">{student.domain || "N/A"}</td>
+                  <td className="py-2 px-4 border-b">{student.hrContact || "N/A"}</td>
+                  <td></td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
-}
+};
 
 export default StudentOnboard;

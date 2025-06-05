@@ -30,7 +30,7 @@ app.use(limiter);
 // CORS setup
 app.use(
   cors({
-    origin: true,
+    origin: "http://localhost:5173",
     methods: ["GET", "POST", "OPTIONS"],
     credentials: true,
   })
@@ -47,5 +47,5 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 5001;
 
 app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
+  console.log(`🚖 Server running on port ${PORT}`);
 });

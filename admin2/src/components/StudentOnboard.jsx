@@ -11,10 +11,6 @@ import "react-toastify/dist/ReactToastify.css";
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import Menu from '@mui/material/Menu';
-import MenuItem from '@mui/material/MenuItem';
-import IconButton from '@mui/material/IconButton';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
 
 const StudentOnboard = () => {
   const [students, setStudents] = useState([]);
@@ -37,8 +33,7 @@ const StudentOnboard = () => {
   });
   const [nameOptions, setNameOptions] = useState([]);
   const [openDialog, setOpenDialog] = useState(false);
-  const [anchorEl, setAnchorEl] = useState(null);
-  const [selectedStudentId, setSelectedStudentId] = useState(null);
+  const [completedRows, setCompletedRows] = useState(new Set()); // State to track completed rows
 
   // Fetch name suggestions from INTERNSHIP_RANVEER backend
   const fetchNameSuggestions = async (query) => {
@@ -286,8 +281,8 @@ const StudentOnboard = () => {
     fetchStudents();
   }, []);
 
-  // Handle button click to mark internship as completed
-  const handleCompleteClick = async (studentId, index) => {
+  // Handle button click to mark internship as completed and send data to PERFORMANCE_BACKEND
+  const handleCompleteClick = async (studentId, index, student) => {
     try {
       const today = new Date();
       const formattedToday = formatDate(today);
@@ -299,45 +294,53 @@ const StudentOnboard = () => {
         { timeout: 10000 }
       );
 
-      // Update local state to reflect the change
+      // Prepare data to send to PERFORMANCE_BACKEND
+      const submissionData = {
+        name: student.name || "",
+        email: student.email || "",
+        phone: student.phone || "",
+        startYear: formatDate(student.startYear) === "N/A" ? "" : formatDate(student.startYear),
+        endYear: formatDate(student.endYear) === "N/A" ? "" : formatDate(student.endYear),
+        batch: student.batch || "",
+        course: student.course || "",
+        skills: student.skills || [],
+        resume: student.resume || "",
+        hrRound: student.hrRound || "",
+        techRound: student.techRound || "",
+        internship: student.internship || "",
+        company: student.company || "",
+        domain: student.domain || "",
+        hrContact: student.hrContact || "",
+      };
+
+      console.log("Data being sent to PERFORMANCE_BACKEND:", submissionData);
+
+      // Send data to PERFORMANCE_BACKEND
+      const performanceResponse = await axios.post(
+        "http://localhost:5002/api/performance",
+        submissionData,
+        { timeout: 10000 }
+      );
+
+      // Update local state to reflect the internship completion date
       setStudents((prevStudents) =>
-        prevStudents.map((student, i) =>
+        prevStudents.map((s, i) =>
           i === index
-            ? { ...student, internshipCompletionDate: parseDateString(formattedToday) }
-            : student
+            ? { ...s, internshipCompletionDate: parseDateString(formattedToday) }
+            : s
         )
       );
-      toast.success("Internship completion date updated successfully!");
+
+      // Update completed rows to change button color
+      setCompletedRows((prev) => new Set([...prev, studentId]));
+
+      toast.success("Internship completion date updated and data sent to performance backend successfully!");
     } catch (error) {
-      console.error("Error updating internship completion date:", error.response || error);
-      toast.error("Failed to update internship completion date.");
+      console.error("Error in handleCompleteClick:", error.response || error);
+      const errorMessage =
+        error.response?.data?.message || "Failed to update internship completion date or send data to performance backend.";
+      toast.error(errorMessage);
     }
-  };
-
-  // Handle three-dot menu click
-  const handleMenuClick = (event, studentId) => {
-    setAnchorEl(event.currentTarget);
-    setSelectedStudentId(studentId);
-  };
-
-  // Handle menu close
-  const handleMenuClose = () => {
-    setAnchorEl(null);
-    setSelectedStudentId(null);
-  };
-
-  // Handle Edit button click (placeholder)
-  const handleEdit = (studentId) => {
-    console.log("Edit student with ID:", studentId);
-    handleMenuClose();
-    // Add edit functionality here (e.g., open a dialog with pre-filled form)
-  };
-
-  // Handle Delete button click (placeholder)
-  const handleDelete = (studentId) => {
-    console.log("Delete student with ID:", studentId);
-    handleMenuClose();
-    // Add delete functionality here (e.g., call API to delete student)
   };
 
   const handleOpenDialog = () => {
@@ -501,7 +504,7 @@ const StudentOnboard = () => {
               </tr>
             ) : (
               students.map((student, index) => (
-                <tr key={index}>
+                <tr key={student._id || index}>
                   <td className="py-2 px-4 border-b">{student.name || "N/A"}</td>
                   <td className="py-2 px-4 border-b">{student.email || "N/A"}</td>
                   <td className="py-2 px-4 border-b">{student.phone || "N/A"}</td>
@@ -517,7 +520,7 @@ const StudentOnboard = () => {
                   <td className="py-2 px-4 border-b">
                     {student.resume ? (
                       <a
-                        href={`http://localhost:5000/${student.resume}`}
+                        href={`http://localhost:5001/${student.resume}`} // Updated port to 5001
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-blue-500 hover:underline"
@@ -530,37 +533,19 @@ const StudentOnboard = () => {
                   <td className="py-2 px-4 border-b">{student.hrContact || "N/A"}</td>
                   <td className="py-2 px-4 border-b">
                     <button
-                      onClick={() => handleCompleteClick(student._id, index)}
+                      onClick={() => handleCompleteClick(student._id, index, student)}
                       className={`px-2 py-1 rounded ${
-                        student.internshipCompletionDate
+                        completedRows.has(student._id)
                           ? "bg-red-500 text-white hover:bg-red-600"
                           : "bg-green-500 text-white hover:bg-green-600"
                       }`}
                     >
-                      {student.internshipCompletionDate
-                        ? formatDate(student.internshipCompletionDate)
+                      {completedRows.has(student._id)
+                        ? formatDate(student.internshipCompletionDate) || `Completed on ${formatDate(student.endYear)}`
                         : `Complete on ${formatDate(student.endYear)}`}
                     </button>
                   </td>
-                  <td className="py-2 px-4 border-b">
-                    <IconButton
-                      onClick={(event) => handleMenuClick(event, student._id)}
-                      aria-label="more"
-                      aria-controls={`menu-${student._id}`}
-                      aria-haspopup="true"
-                    >
-                      <MoreVertIcon />
-                    </IconButton>
-                    <Menu
-                      id={`menu-${student._id}`}
-                      anchorEl={anchorEl}
-                      open={Boolean(anchorEl) && selectedStudentId === student._id}
-                      onClose={handleMenuClose}
-                    >
-                      <MenuItem onClick={() => handleEdit(student._id)}>Edit</MenuItem>
-                      <MenuItem onClick={() => handleDelete(student._id)}>Delete</MenuItem>
-                    </Menu>
-                  </td>
+                  <td className="py-2 px-4 border-b"></td>
                 </tr>
               ))
             )}

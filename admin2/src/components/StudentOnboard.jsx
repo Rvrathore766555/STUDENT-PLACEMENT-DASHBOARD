@@ -33,6 +33,7 @@ const StudentOnboard = () => {
   });
   const [nameOptions, setNameOptions] = useState([]);
   const [openDialog, setOpenDialog] = useState(false);
+  const [completedStatuses, setCompletedStatuses] = useState({}); // Track completion status
 
   // Fetch name suggestions from INTERNSHIP_RANVEER backend
   const fetchNameSuggestions = async (query) => {
@@ -277,6 +278,14 @@ const StudentOnboard = () => {
     fetchStudents();
   }, []);
 
+  // Handle button click to mark internship as completed
+  const handleCompleteClick = (index) => {
+    setCompletedStatuses((prev) => ({
+      ...prev,
+      [index]: true,
+    }));
+  };
+
   const handleOpenDialog = () => {
     setOpenDialog(true);
   };
@@ -467,9 +476,16 @@ const StudentOnboard = () => {
                   <td className="py-2 px-4 border-b">{student.hrContact || "N/A"}</td>
                   <td className="py-2 px-4 border-b">
                     <button
-                      className="bg-green-500 text-white px-2 py-1 rounded hover:bg-green-600"
+                      onClick={() => handleCompleteClick(index)}
+                      className={`px-2 py-1 rounded ${
+                        completedStatuses[index]
+                          ? "bg-red-500 text-white hover:bg-red-600"
+                          : "bg-green-500 text-white hover:bg-green-600"
+                      }`}
                     >
-                      Complete on {formatDate(student.endYear)}
+                      {completedStatuses[index]
+                        ? formatDate(student.endYear)
+                        : `Complete on ${formatDate(student.endYear)}`}
                     </button>
                   </td>
                   <td className="py-2 px-4 border-b"></td>

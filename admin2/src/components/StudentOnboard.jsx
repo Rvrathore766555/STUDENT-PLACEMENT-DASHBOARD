@@ -11,6 +11,10 @@ import "react-toastify/dist/ReactToastify.css";
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
+import IconButton from '@mui/material/IconButton';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
 
 const StudentOnboard = () => {
   const [students, setStudents] = useState([]);
@@ -33,6 +37,8 @@ const StudentOnboard = () => {
   });
   const [nameOptions, setNameOptions] = useState([]);
   const [openDialog, setOpenDialog] = useState(false);
+  const [anchorEl, setAnchorEl] = useState(null);
+  const [selectedStudentId, setSelectedStudentId] = useState(null);
 
   // Fetch name suggestions from INTERNSHIP_RANVEER backend
   const fetchNameSuggestions = async (query) => {
@@ -308,6 +314,32 @@ const StudentOnboard = () => {
     }
   };
 
+  // Handle three-dot menu click
+  const handleMenuClick = (event, studentId) => {
+    setAnchorEl(event.currentTarget);
+    setSelectedStudentId(studentId);
+  };
+
+  // Handle menu close
+  const handleMenuClose = () => {
+    setAnchorEl(null);
+    setSelectedStudentId(null);
+  };
+
+  // Handle Edit button click (placeholder)
+  const handleEdit = (studentId) => {
+    console.log("Edit student with ID:", studentId);
+    handleMenuClose();
+    // Add edit functionality here (e.g., open a dialog with pre-filled form)
+  };
+
+  // Handle Delete button click (placeholder)
+  const handleDelete = (studentId) => {
+    console.log("Delete student with ID:", studentId);
+    handleMenuClose();
+    // Add delete functionality here (e.g., call API to delete student)
+  };
+
   const handleOpenDialog = () => {
     setOpenDialog(true);
   };
@@ -510,7 +542,25 @@ const StudentOnboard = () => {
                         : `Complete on ${formatDate(student.endYear)}`}
                     </button>
                   </td>
-                  <td className="py-2 px-4 border-b"></td>
+                  <td className="py-2 px-4 border-b">
+                    <IconButton
+                      onClick={(event) => handleMenuClick(event, student._id)}
+                      aria-label="more"
+                      aria-controls={`menu-${student._id}`}
+                      aria-haspopup="true"
+                    >
+                      <MoreVertIcon />
+                    </IconButton>
+                    <Menu
+                      id={`menu-${student._id}`}
+                      anchorEl={anchorEl}
+                      open={Boolean(anchorEl) && selectedStudentId === student._id}
+                      onClose={handleMenuClose}
+                    >
+                      <MenuItem onClick={() => handleEdit(student._id)}>Edit</MenuItem>
+                      <MenuItem onClick={() => handleDelete(student._id)}>Delete</MenuItem>
+                    </Menu>
+                  </td>
                 </tr>
               ))
             )}

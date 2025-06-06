@@ -14,8 +14,18 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import Autocomplete from "@mui/material/Autocomplete";
-import TextField from "@mui/material/TextField";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+} from "@/components/ui/command";
+// Note: The following import is causing the error because the Popover component is not installed.
+// To fix this, run: npx shadcn@latest add popover
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 // Form validation schema
 const formSchema = z.object({
@@ -52,6 +62,7 @@ function Performance() {
   const [studentToDelete, setStudentToDelete] = useState(null);
   const [editStudent, setEditStudent] = useState(null);
   const [nameOptions, setNameOptions] = useState([]); // For autocomplete suggestions
+  const [openCombobox, setOpenCombobox] = useState(false);
 
   // Initialize form
   const form = useForm({
@@ -133,17 +144,17 @@ function Performance() {
     }
   };
 
-  // Handle name change for autocomplete input
-  const handleNameChange = (event, value) => {
+  // Handle name change for combobox input
+  const handleNameChange = (value) => {
     form.setValue("name", value || "");
     const filteredOptions = students
       .map((student) => student.name)
-      .filter((name) => name.toLowerCase().startsWith(value.toLowerCase()));
+      .filter((name) => name.toLowerCase().includes(value.toLowerCase()));
     setNameOptions([...new Set(filteredOptions)]);
   };
 
-  // Handle name selection from autocomplete
-  const handleNameSelect = (event, value) => {
+  // Handle name selection from combobox
+  const handleNameSelect = (value) => {
     form.setValue("name", value || "");
     form.setValue("email", "");
     form.setValue("phone", "");
@@ -152,6 +163,7 @@ function Performance() {
     } else {
       setEditStudent(null);
     }
+    setOpenCombobox(false);
   };
 
   // Handle form submission
@@ -405,7 +417,7 @@ function Performance() {
           </p>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 py-4">
-              {/* Autocomplete Name Field */}
+              {/* Combobox Name Field */}
               <FormField
                 control={form.control}
                 name="name"
@@ -414,31 +426,48 @@ function Performance() {
                     <FormLabel className="text-right text-teal-800">Name</FormLabel>
                     <div className="col-span-3">
                       <FormControl>
-                        <Autocomplete
-                          freeSolo
-                          options={nameOptions}
-                          onInputChange={handleNameChange}
-                          onChange={handleNameSelect}
-                          value={field.value || ""}
-                          renderInput={(params) => (
-                            <TextField
-                              {...params}
-                              label="Name"
-                              placeholder="Enter student name"
-                              variant="outlined"
-                              fullWidth
-                              error={!!form.formState.errors.name}
-                              helperText={form.formState.errors.name?.message}
-                              inputProps={{
-                                ...params.inputProps,
-                                onChange: (e) => {
-                                  field.onChange(e);
-                                  handleNameChange(e, e.target.value);
-                                },
-                              }}
-                            />
-                          )}
-                        />
+                        <Popover open={openCombobox} onOpenChange={setOpenCombobox}>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              role="combobox"
+                              aria-expanded={openCombobox}
+                              className={cn(
+                                "w-full justify-between border-teal-300 focus:border-teal-500 focus:ring-teal-500",
+                                !field.value && "text-muted-foreground"
+                              )}
+                            >
+                              {field.value || "Select student name"}
+                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-full p-0">
+                            <Command>
+                              <CommandInput
+                                placeholder="Search student name..."
+                                onValueChange={(value) => handleNameChange(value)}
+                              />
+                              <CommandEmpty>No student found.</CommandEmpty>
+                              <CommandGroup>
+                                {nameOptions.map((name) => (
+                                  <CommandItem
+                                    key={name}
+                                    value={name}
+                                    onSelect={() => handleNameSelect(name)}
+                                  >
+                                    <Check
+                                      className={cn(
+                                        "mr-2 h-4 w-4",
+                                        field.value === name ? "opacity-100" : "opacity-0"
+                                      )}
+                                    />
+                                    {name}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
                       </FormControl>
                       <FormMessage className="text-red-500" />
                     </div>

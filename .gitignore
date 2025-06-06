@@ -5,3 +5,4 @@ student-backend/.env
 performance-backend/.env
 performance-backend/node_modules/.package-lock.json
 performance-backend/node_modules/.package-lock.json
+admin2/package-lock.json

@@ -226,7 +226,8 @@ const StudentOnboard = () => {
         endYear: parseDateString(response.data.endYear),
       };
 
-      setStudents([...students, newStudent]);
+      // Add new student to the start of the array for last-in-first display
+      setStudents([newStudent, ...students]);
       setFormData({
         name: "",
         email: "",
@@ -263,12 +264,12 @@ const StudentOnboard = () => {
         const response = await axios.get("http://localhost:5001/api/students", {
           timeout: 10000,
         });
-        // Convert string dates to Date objects for display
+        // Convert string dates to Date objects for display and reverse for last-in-first
         const parsedStudents = response.data.map((student) => ({
           ...student,
           startYear: parseDateString(student.startYear),
           endYear: parseDateString(student.endYear),
-        }));
+        })).reverse();
         setStudents(parsedStudents);
       } catch (error) {
         console.error("Error fetching students:", error.message);

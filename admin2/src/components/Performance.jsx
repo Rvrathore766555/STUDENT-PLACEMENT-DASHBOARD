@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -11,24 +11,47 @@ import * as z from "zod";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MoreVertical, Edit, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import axios from "axios";
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import Autocomplete from "@mui/material/Autocomplete";
+import TextField from "@mui/material/TextField";
 
 // Form validation schema
 const formSchema = z.object({
   name: z.string().min(1, { message: "Name is required" }),
-  email: z.string().email({ message: "Invalid email address" }),
-  phone: z.string().length(10, { message: "Phone number must be 10 digits" }).regex(/^[0-9]+$/, "Phone number must contain only digits"),
-  performance: z.enum(["Average", "Good", "Excellent"], { message: "Performance is required" }),
-  projectsDone: z.number().min(0).max(50),
+  email: z.string().email({ message: "Invalid email address" }).optional(),
+  phone: z.string().length(10, { message: "Phone number must be 10 digits" }).regex(/^[0-9]+$/, "Phone number must contain only digits").optional(),
+  performance: z.enum(["Average", "Good", "Excellent"]).optional(),
+  projectsDone: z.number().min(0).max(50).optional(),
+  startYear: z.string().regex(
+    /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
+    "Start date must be in DD/MM/YYYY format"
+  ).optional(),
+  endYear: z.string().regex(
+    /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
+    "End date must be in DD/MM/YYYY format"
+  ).optional(),
+  batch: z.string().optional(),
+  course: z.string().optional(),
+  internship: z.string().optional(),
+  company: z.string().optional(),
+  skills: z.array(z.string()).optional(),
+  hrRound: z.string().optional(),
+  techRound: z.string().optional(),
+  resume: z.string().optional(),
+  domain: z.string().optional(),
+  hrContact: z.string().optional(),
 });
 
 function Performance() {
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [students, setStudents] = useState([]); // Blank table initially
+  const [students, setStudents] = useState([]);
   const [selectedRows, setSelectedRows] = useState([]);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [studentToDelete, setStudentToDelete] = useState(null);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editStudent, setEditStudent] = useState(null);
+  const [nameOptions, setNameOptions] = useState([]); // For autocomplete suggestions
 
   // Initialize form
   const form = useForm({
@@ -37,25 +60,135 @@ function Performance() {
       name: "",
       email: "",
       phone: "",
-      performance: "Average",
-      projectsDone: 0,
+      performance: undefined,
+      projectsDone: undefined,
+      startYear: "",
+      endYear: "",
+      batch: "",
+      course: "",
+      internship: "",
+      company: "",
+      skills: [],
+      hrRound: "",
+      techRound: "",
+      resume: "",
+      domain: "",
+      hrContact: "",
     },
   });
 
-  // Handle form submission
-  const onSubmit = (data) => {
-    if (editStudent) {
-      // Edit existing student
-      setStudents(students.map((student) =>
-        student.id === editStudent.id ? { ...student, ...data } : student
-      ));
-      setEditStudent(null);
-    } else {
-      // Add new student
-      setStudents([...students, { ...data, id: Date.now() }]);
+  // Fetch students from PERFORMANCE_BACKEND for table display
+  useEffect(() => {
+    const fetchStudents = async () => {
+      try {
+        const response = await axios.get("http://localhost:5002/api/performance", {
+          timeout: 10000,
+        });
+        setStudents(response.data);
+        // Set names for autocomplete suggestions
+        const names = [...new Set(response.data.map((student) => student.name))];
+        setNameOptions(names);
+        toast.success("Students data fetched successfully!");
+      } catch (error) {
+        console.error("Error fetching students:", error);
+        toast.error("Failed to fetch students data.");
+      }
+    };
+    fetchStudents();
+  }, []);
+
+  // Fetch student details for auto-fill when a name is selected
+  const fetchStudentDetails = async (selectedName) => {
+    try {
+      const response = await axios.get("http://localhost:5002/api/performance");
+      const student = response.data.find((item) => item.name === selectedName);
+      if (student) {
+        setEditStudent(student); // Set editStudent to enable update mode
+        form.reset({
+          name: student.name || "",
+          email: student.email || "",
+          phone: student.phone || "",
+          performance: student.performance || undefined,
+          projectsDone: student.projectsDone !== undefined ? student.projectsDone : undefined,
+          startYear: student.startYear || "",
+          endYear: student.endYear || "",
+          batch: student.batch || "",
+          course: student.course || "",
+          internship: student.internship || "",
+          company: student.company || "",
+          skills: student.skills || [],
+          hrRound: student.hrRound || "",
+          techRound: student.techRound || "",
+          resume: student.resume || "",
+          domain: student.domain || "",
+          hrContact: student.hrContact || "",
+        });
+      } else {
+        toast.error("No matching student found.");
+        setEditStudent(null);
+      }
+    } catch (error) {
+      console.error("Error fetching student details:", error);
+      toast.error("Failed to fetch student details.");
     }
-    setIsFormOpen(false);
-    form.reset();
+  };
+
+  // Handle name change for autocomplete input
+  const handleNameChange = (event, value) => {
+    form.setValue("name", value || "");
+    const filteredOptions = students
+      .map((student) => student.name)
+      .filter((name) => name.toLowerCase().startsWith(value.toLowerCase()));
+    setNameOptions([...new Set(filteredOptions)]);
+  };
+
+  // Handle name selection from autocomplete
+  const handleNameSelect = (event, value) => {
+    form.setValue("name", value || "");
+    form.setValue("email", "");
+    form.setValue("phone", "");
+    if (value) {
+      fetchStudentDetails(value);
+    } else {
+      setEditStudent(null);
+    }
+  };
+
+  // Handle form submission
+  const onSubmit = async (data) => {
+    console.log("Form submitted with data:", data); // Debugging log
+    console.log("Form errors:", form.formState.errors); // Debugging log
+
+    if (!editStudent) {
+      toast.error("Please select a student to update.");
+      return;
+    }
+
+    try {
+      // Only send performance and projectsDone for update
+      const updateData = {
+        performance: data.performance,
+        projectsDone: data.projectsDone,
+      };
+      console.log("Update data to send:", updateData); // Debugging log
+
+      // Update existing student
+      const response = await axios.put(
+        `http://localhost:5002/api/performance/${editStudent._id}`,
+        updateData
+      );
+      console.log("Update response:", response.data); // Debugging log
+      setStudents(students.map((student) =>
+        student._id === editStudent._id ? { ...student, ...updateData } : student
+      ));
+      toast.success("Student updated successfully!");
+      setIsFormOpen(false);
+      form.reset();
+      setEditStudent(null);
+    } catch (error) {
+      console.error("Error updating student:", error.response?.data || error.message); // Debugging log
+      toast.error(error.response?.data?.message || "Failed to update student data.");
+    }
   };
 
   // Handle row selection for bulk delete
@@ -70,7 +203,7 @@ function Performance() {
     if (selectedRows.length === students.length) {
       setSelectedRows([]);
     } else {
-      setSelectedRows(students.map((student) => student.id));
+      setSelectedRows(students.map((student) => student._id));
     }
   };
 
@@ -81,10 +214,23 @@ function Performance() {
     }
   };
 
-  const handleConfirmBulkDelete = () => {
-    setStudents(students.filter((student) => !selectedRows.includes(student.id)));
-    setSelectedRows([]);
-    setIsDeleteModalOpen(false);
+  const handleConfirmBulkDelete = async () => {
+    try {
+      await Promise.all(
+        selectedRows.map(async (id) => {
+          await axios.delete(`http://localhost:5002/api/performance/${id}`);
+        })
+      );
+      const remainingStudents = students.filter((student) => !selectedRows.includes(student._id));
+      setStudents(remainingStudents);
+      setNameOptions([...new Set(remainingStudents.map((student) => student.name))]);
+      setSelectedRows([]);
+      setIsDeleteModalOpen(false);
+      toast.success("Selected students deleted successfully!");
+    } catch (error) {
+      console.error("Error deleting students:", error);
+      toast.error("Failed to delete selected students.");
+    }
   };
 
   // Handle individual delete
@@ -93,27 +239,49 @@ function Performance() {
     setIsDeleteModalOpen(true);
   };
 
-  const handleConfirmDelete = () => {
-    setStudents(students.filter((student) => student.id !== studentToDelete));
-    setStudentToDelete(null);
-    setIsDeleteModalOpen(false);
+  const handleConfirmDelete = async () => {
+    try {
+      await axios.delete(`http://localhost:5002/api/performance/${studentToDelete}`);
+      const remainingStudents = students.filter((student) => student._id !== studentToDelete);
+      setStudents(remainingStudents);
+      setNameOptions([...new Set(remainingStudents.map((student) => student.name))]);
+      setStudentToDelete(null);
+      setIsDeleteModalOpen(false);
+      toast.success("Student deleted successfully!");
+    } catch (error) {
+      console.error("Error deleting student:", error);
+      toast.error("Failed to delete student.");
+    }
   };
 
   // Handle edit click
   const handleEditClick = (student) => {
     setEditStudent(student);
     form.reset({
-      name: student.name,
-      email: student.email,
-      phone: student.phone,
-      performance: student.performance,
-      projectsDone: student.projectsDone,
+      name: student.name || "",
+      email: student.email || "",
+      phone: student.phone || "",
+      performance: student.performance || undefined,
+      projectsDone: student.projectsDone !== undefined ? student.projectsDone : undefined,
+      startYear: student.startYear || "",
+      endYear: student.endYear || "",
+      batch: student.batch || "",
+      course: student.course || "",
+      internship: student.internship || "",
+      company: student.company || "",
+      skills: student.skills || [],
+      hrRound: student.hrRound || "",
+      techRound: student.techRound || "",
+      resume: student.resume || "",
+      domain: student.domain || "",
+      hrContact: student.hrContact || "",
     });
     setIsFormOpen(true);
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-100 p-6">
+      <ToastContainer position="top-center" autoClose={3000} />
       {/* Top-right Create and Delete buttons */}
       <div className="flex justify-end mb-4 gap-2">
         <Button
@@ -124,7 +292,7 @@ function Performance() {
             setIsFormOpen(true);
           }}
         >
-          Create
+          Update Performance
         </Button>
         <Button
           className="bg-red-600 hover:bg-red-700 hover:shadow-md transition-all"
@@ -157,30 +325,34 @@ function Performance() {
               <TableHead className="text-teal-800 font-semibold">HR Round</TableHead>
               <TableHead className="text-teal-800 font-semibold">Tech Round</TableHead>
               <TableHead className="text-teal-800 font-semibold">Skills</TableHead>
+              <TableHead className="text-teal-800 font-semibold">Performance Rating</TableHead>
+              <TableHead className="text-teal-800 font-semibold">Projects Done</TableHead>
               <TableHead className="text-teal-800 font-semibold">Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {students.length > 0 ? (
               students.map((student) => (
-                <TableRow key={student.id} className="hover:bg-teal-50">
+                <TableRow key={student._id} className="hover:bg-teal-50">
                   <TableCell>
                     <input
                       type="checkbox"
-                      checked={selectedRows.includes(student.id)}
-                      onChange={() => handleRowSelect(student.id)}
+                      checked={selectedRows.includes(student._id)}
+                      onChange={() => handleRowSelect(student._id)}
                     />
                   </TableCell>
-                  <TableCell>{student.name}</TableCell>
-                  <TableCell>{student.phone}</TableCell>
-                  <TableCell>{student.email}</TableCell>
-                  <TableCell>-</TableCell>
-                  <TableCell>-</TableCell>
-                  <TableCell>-</TableCell>
-                  <TableCell>-</TableCell>
-                  <TableCell>-</TableCell>
-                  <TableCell>-</TableCell>
-                  <TableCell>-</TableCell>
+                  <TableCell>{student.name || "N/A"}</TableCell>
+                  <TableCell>{student.phone || "N/A"}</TableCell>
+                  <TableCell>{student.email || ""}</TableCell>
+                  <TableCell>{student.startYear || "N/A"}</TableCell>
+                  <TableCell>{student.endYear || "N/A"}</TableCell>
+                  <TableCell>{student.course || "N/A"}</TableCell>
+                  <TableCell>{student.internship || "N/A"}</TableCell>
+                  <TableCell>{student.hrRound || "N/A"}</TableCell>
+                  <TableCell>{student.techRound || "N/A"}</TableCell>
+                  <TableCell>{student.skills?.join(", ") || ""}</TableCell>
+                  <TableCell>{student.performance || ""}</TableCell>
+                  <TableCell>{student.projectsDone !== undefined ? student.projectsDone : ""}</TableCell>
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -200,8 +372,8 @@ function Performance() {
                           Edit
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          className="p-2 hover:bg-red-100 cursor-pointer text-red-600 flex items-center gap-2"
-                          onClick={() => handleDeleteClick(student.id)}
+                          className="p-2 hover:bg-red-100 text-red-600 flex items-center gap-2"
+                          onClick={() => handleDeleteClick(student._id)}
                         >
                           <Trash2 className="h-4 w-4" />
                           Delete
@@ -213,7 +385,7 @@ function Performance() {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={12} className="text-center text-gray-500">
+                <TableCell colSpan={14} className="text-center text-gray-500">
                   No data available
                 </TableCell>
               </TableRow>
@@ -224,13 +396,16 @@ function Performance() {
 
       {/* Form Dialog */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[500px]" aria-describedby="form-dialog-description">
           <DialogHeader>
-            <DialogTitle>{editStudent ? "Edit Student Details" : "Create Student Details"}</DialogTitle>
+            <DialogTitle>Update Student Performance</DialogTitle>
           </DialogHeader>
+          <p id="form-dialog-description" className="text-gray-600">
+            Select a student and update their performance details.
+          </p>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 py-4">
-              {/* Name Field */}
+              {/* Autocomplete Name Field */}
               <FormField
                 control={form.control}
                 name="name"
@@ -239,10 +414,30 @@ function Performance() {
                     <FormLabel className="text-right text-teal-800">Name</FormLabel>
                     <div className="col-span-3">
                       <FormControl>
-                        <Input
-                          placeholder="Enter student name"
-                          className="border-teal-300 focus:border-teal-500 focus:ring-teal-500"
-                          {...field}
+                        <Autocomplete
+                          freeSolo
+                          options={nameOptions}
+                          onInputChange={handleNameChange}
+                          onChange={handleNameSelect}
+                          value={field.value || ""}
+                          renderInput={(params) => (
+                            <TextField
+                              {...params}
+                              label="Name"
+                              placeholder="Enter student name"
+                              variant="outlined"
+                              fullWidth
+                              error={!!form.formState.errors.name}
+                              helperText={form.formState.errors.name?.message}
+                              inputProps={{
+                                ...params.inputProps,
+                                onChange: (e) => {
+                                  field.onChange(e);
+                                  handleNameChange(e, e.target.value);
+                                },
+                              }}
+                            />
+                          )}
                         />
                       </FormControl>
                       <FormMessage className="text-red-500" />
@@ -250,7 +445,7 @@ function Performance() {
                   </FormItem>
                 )}
               />
-              {/* Email Field */}
+              {/* Email Field (Read-only) */}
               <FormField
                 control={form.control}
                 name="email"
@@ -264,6 +459,7 @@ function Performance() {
                           placeholder="Enter email"
                           className="border-teal-300 focus:border-teal-500 focus:ring-teal-500"
                           {...field}
+                          disabled
                         />
                       </FormControl>
                       <FormMessage className="text-red-500" />
@@ -271,7 +467,7 @@ function Performance() {
                   </FormItem>
                 )}
               />
-              {/* Phone Field */}
+              {/* Phone Field (Read-only) */}
               <FormField
                 control={form.control}
                 name="phone"
@@ -285,6 +481,7 @@ function Performance() {
                           placeholder="Enter phone number"
                           className="border-teal-300 focus:border-teal-500 focus:ring-teal-500"
                           {...field}
+                          disabled
                         />
                       </FormControl>
                       <FormMessage className="text-red-500" />
@@ -301,8 +498,8 @@ function Performance() {
                     <FormLabel className="text-right text-teal-800">Performance</FormLabel>
                     <div className="col-span-3">
                       <FormControl>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <SelectTrigger className="border-teal-300 focus:border-teal-500 focus:ring-teal-500">
+                        <Select onValueChange={field.onChange} value={field.value || ""}>
+                          <SelectTrigger className="border-teal-300 focus:border-teal-500 focus:ring-teal-300">
                             <SelectValue placeholder="Select performance" />
                           </SelectTrigger>
                           <SelectContent>
@@ -317,7 +514,7 @@ function Performance() {
                   </FormItem>
                 )}
               />
-              {/* Number of Projects Slider */}
+              {/* Number of Projects */}
               <FormField
                 control={form.control}
                 name="projectsDone"
@@ -331,14 +528,13 @@ function Performance() {
                             min={0}
                             max={50}
                             step={1}
-                            value={[field.value]}
+                            value={[field.value !== undefined ? field.value : 0]}
                             onValueChange={(value) => field.onChange(value[0])}
                             className="w-full"
                           />
-                          <span className="text-teal-800">{field.value}</span>
+                          <span className="text-teal-800">{field.value !== undefined ? field.value : ""}</span>
                         </div>
                       </FormControl>
-                      <FormMessage className="text-red-500" />
                     </div>
                   </FormItem>
                 )}
@@ -347,7 +543,7 @@ function Performance() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="bg-gray-200 hover:bg-gray-300"
+                  className="border-gray-300"
                   onClick={() => setIsFormOpen(false)}
                 >
                   Cancel
@@ -356,7 +552,7 @@ function Performance() {
                   type="submit"
                   className="bg-teal-600 hover:bg-teal-700"
                 >
-                  {editStudent ? "Update" : "Submit"}
+                  Update
                 </Button>
               </DialogFooter>
             </form>
@@ -366,11 +562,11 @@ function Performance() {
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-[425px]" aria-describedby="delete-dialog-description">
           <DialogHeader>
             <DialogTitle>Confirm Delete</DialogTitle>
           </DialogHeader>
-          <p className="text-gray-600">
+          <p id="delete-dialog-description" className="text-gray-600">
             This action cannot be undone. Are you sure you want to delete {studentToDelete ? "this student" : "the selected students"}?
           </p>
           <DialogFooter>
@@ -380,13 +576,13 @@ function Performance() {
                 setIsDeleteModalOpen(false);
                 setStudentToDelete(null);
               }}
-              className="bg-gray-200 hover:bg-gray-300"
+              className="border-gray-300"
             >
               Cancel
             </Button>
             <Button
               onClick={studentToDelete ? handleConfirmDelete : handleConfirmBulkDelete}
-              className="bg-red-600 hover:bg-red-700"
+              className="bg-red-500 hover:bg-red-600"
             >
               Delete
             </Button>

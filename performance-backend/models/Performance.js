@@ -88,11 +88,11 @@ const performanceSchema = new mongoose.Schema({
     performance: {
         type: String,
         enum: ["Average", "Good", "Excellent"],
-        default: "Average",
+
     },
     projectsDone: {
         type: Number,
-        default: 0,
+
         min: [0, "Projects done cannot be less than 0"],
         max: [50, "Projects done cannot be more than 50"],
     },

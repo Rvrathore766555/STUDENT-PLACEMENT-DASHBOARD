@@ -1,0 +1,685 @@
+import React, { useState, useRef } from "react";
+import toast, { Toaster } from "react-hot-toast";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
+import axios from "axios";
+import { PlusCircle, Book, Upload, Pencil, Briefcase } from "lucide-react";
+
+// Define initial values for skillOptions and internshipOptions to reset them later
+const initialSkillOptions = [
+  "JavaScript",
+  "Python",
+  "React",
+  "Node.js",
+  "Machine Learning",
+  "Data Science",
+];
+
+const initialInternshipOptions = [
+  "Web Development Internship",
+  "Data Science Internship",
+  "AI Research Internship",
+  "Marketing Internship",
+];
+
+const InternshipForm = ({ onSubmitSuccess }) => {
+  const [currentStep, setCurrentStep] = useState(1);
+
+  // Step 1
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phoneNo, setPhoneNo] = useState("");
+  const [batch, setBatch] = useState(null);
+  const [startYear, setStartYear] = useState(null);
+  const [endYear, setEndYear] = useState(null);
+  const [courseName, setCourseName] = useState("");
+  const [skills, setSkills] = useState([]);
+  const [customSkill, setCustomSkill] = useState("");
+  const [showCustomSkillInput, setShowCustomSkillInput] = useState(false);
+
+  // Step 2
+  const [resume, setResume] = useState(null);
+  const fileInputRef = useRef(null);
+
+  // Step 3
+  const [hrRound, setHrRound] = useState("");
+  const [techRound, setTechRound] = useState("");
+
+  // Step 4
+  const [alignedInternship, setAlignedInternship] = useState("");
+  const [customInternship, setCustomInternship] = useState("");
+  const [showCustomInternshipInput, setShowCustomInternshipInput] = useState(false);
+
+  const [companyName, setCompanyName] = useState("");
+  const [domain, setDomain] = useState("");
+  const [hrContact, setHrContact] = useState("");
+
+  const [errors, setErrors] = useState({});
+
+  const [skillOptions, setSkillOptions] = useState(initialSkillOptions);
+  const [internshipOptions, setInternshipOptions] = useState(initialInternshipOptions);
+
+  const toggleSkill = (skill) => {
+    if (skills.includes(skill)) {
+      setSkills(skills.filter((s) => s !== skill));
+    } else {
+      setSkills([...skills, skill]);
+    }
+  };
+
+  const handleAddCustomSkill = () => {
+    if (!customSkill.trim()) {
+      toast.error("Please enter a skill");
+      return;
+    }
+    if (!/^[^0-9]{1,49}$/.test(customSkill.trim())) {
+      toast.error("Skill must be 1-49 characters long and cannot contain numbers");
+      return;
+    }
+    if (skillOptions.includes(customSkill.trim())) {
+      toast.error("Skill already exists");
+      return;
+    }
+    setSkillOptions([...skillOptions, customSkill.trim()]);
+    setSkills([...skills, customSkill.trim()]);
+    setCustomSkill("");
+    setShowCustomSkillInput(false);
+  };
+
+  const handleAddCustomInternship = () => {
+    if (!customInternship.trim()) {
+      toast.error("Please enter an internship");
+      return;
+    }
+    if (!/^[A-Za-z\s]{3,49}$/.test(customInternship.trim())) {
+      toast.error("Internship must be 3-49 characters long and contain only letters and spaces");
+      return;
+    }
+    if (internshipOptions.includes(customInternship.trim())) {
+      toast.error("Internship already exists");
+      return;
+    }
+    setInternshipOptions([...internshipOptions, customInternship.trim()]);
+    setAlignedInternship(customInternship.trim());
+    setCustomInternship("");
+    setShowCustomInternshipInput(false);
+  };
+
+  const handleResumeUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.type !== "application/pdf") {
+        toast.error("Only PDF files are allowed.");
+        e.target.value = null;
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error("File size should not exceed 10MB.");
+        e.target.value = null;
+        return;
+      }
+      setResume(file);
+    }
+  };
+
+  const handleNext = () => {
+    let stepErrors = {};
+
+    if (currentStep === 1) {
+      if (!name.trim()) {
+        stepErrors.name = "Name is required";
+      } else if (!/^[A-Za-z\s]+$/.test(name.trim())) {
+        stepErrors.name = "Name can only contain letters and spaces";
+      } else if (name.trim().length < 3 || name.trim().length > 49) {
+        stepErrors.name = "Please enter your full name";
+      }
+
+      if (!email.trim()) {
+        stepErrors.email = "Email is required";
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
+        stepErrors.email = "Invalid email format";
+      }
+
+      if (!phoneNo.trim()) {
+        stepErrors.phoneNo = "Phone number is required";
+      } else if (!/^\d{10}$/.test(phoneNo.trim())) {
+        stepErrors.phoneNo = "Phone number must be exactly 10 digits";
+      }
+
+      if (!batch) stepErrors.batch = "Batch year is required";
+      if (!startYear) stepErrors.startYear = "Start year is required";
+      if (!endYear) stepErrors.endYear = "End year is required";
+
+      if (startYear && endYear) {
+        if (endYear.getFullYear() < startYear.getFullYear()) {
+          stepErrors.endYear = "End year must be after or same as start year";
+        }
+      }
+
+      if (!courseName.trim()) {
+        stepErrors.courseName = "Course name is required";
+      } else if (!/^[A-Za-z\s]{3,64}$/.test(courseName.trim())) {
+        stepErrors.courseName = "Enter valid course name";
+      }
+
+      if (skills.length === 0) stepErrors.skills = "Select at least one skill";
+    } else if (currentStep === 2) {
+      if (!resume) stepErrors.resume = "Please upload resume";
+    } else if (currentStep === 3) {
+      if (!hrRound) stepErrors.hrRound = "Select HR Round option";
+      if (!techRound) stepErrors.techRound = "Select Technical Round option";
+    } else if (currentStep === 4) {
+      if (!alignedInternship) stepErrors.alignedInternship = "Select an internship";
+      if (!companyName.trim()) {
+        stepErrors.companyName = "Company name is required";
+      } else if (!/^[A-Za-z\s]{3,64}$/.test(companyName.trim())) {
+        stepErrors.companyName = "Enter valid company name";
+      }
+      if (!domain.trim()) {
+        stepErrors.domain = "Domain is required";
+      } else if (!/^[A-Za-z\s]{3,64}$/.test(domain.trim())) {
+        stepErrors.domain = "Invalid domain format";
+      }
+      if (hrContact.trim()) {
+        if (!/^\d{10}$/.test(hrContact.trim())) {
+          stepErrors.hrContact = "HR contact must be exactly 10 digits";
+        }
+      }
+    }
+
+    if (Object.keys(stepErrors).length > 0) {
+      setErrors(stepErrors);
+      return;
+    }
+
+    setErrors({});
+    setCurrentStep(currentStep + 1);
+  };
+
+  const handleBack = () => {
+    setErrors({});
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
+
+  const resetForm = () => {
+    setName("");
+    setEmail("");
+    setPhoneNo("");
+    setBatch(null);
+    setStartYear(null);
+    setEndYear(null);
+    setCourseName('');
+    setSkills([]);
+    setCustomSkill("");
+    setShowCustomSkillInput(false);
+    setResume(null);
+    setHrRound("");
+    setTechRound("");
+    setAlignedInternship("");
+    setCustomInternship("");
+    setShowCustomInternshipInput(false);
+    setCompanyName('');
+    setDomain("");
+    setHrContact("");
+    setErrors({});
+    setCurrentStep(1);
+    setSkillOptions(initialSkillOptions);
+    setInternshipOptions(initialInternshipOptions);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = null;
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    let stepErrors = {};
+    if (!alignedInternship) stepErrors.alignedInternship = "Select an internship";
+    if (!companyName.trim()) stepErrors.companyName = "Company name is required";
+    if (!domain.trim()) stepErrors.domain = "Domain is required";
+    if (hrContact.trim() && !/^\d{10}$/.test(hrContact.trim())) stepErrors.hrContact = "HR contact must be exactly 10 digits";
+
+    if (Object.keys(stepErrors).length > 0) {
+      setErrors(stepErrors);
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("name", name);
+    formData.append("email", email);
+    formData.append("phoneNo", phoneNo);
+    formData.append("batch", batch ? batch.getFullYear() : "");
+    formData.append("startYear", startYear ? startYear.getFullYear() : "");
+    formData.append("endYear", endYear ? endYear.getFullYear() : "");
+    formData.append("courseName", courseName);
+    formData.append("skills", JSON.stringify(skills));
+    formData.append("resume", resume);
+    formData.append("hrRound", hrRound);
+    formData.append("techRound", techRound);
+    formData.append("alignedInternship", alignedInternship);
+    formData.append("companyName", companyName);
+    formData.append("domain", domain);
+    formData.append("hrContact", hrContact);
+
+    try {
+      const response = await axios.post("http://localhost:5000/api/internships", formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+      toast.success(response.data.message || "Form submitted successfully!");
+      resetForm();
+      if (onSubmitSuccess) {
+        onSubmitSuccess();
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.error || "Failed to submit form");
+    }
+  };
+
+  const stepIcons = [
+    { icon: Book, label: "Personal" },
+    { icon: Upload, label: "Resume" },
+    { icon: Pencil, label: "Rounds" },
+    { icon: Briefcase, label: "Internship" },
+  ];
+
+  return (
+    <div className="bg-card rounded-xl shadow-lg border border-border py-4">
+      <Toaster
+        toastOptions={{
+          success: {
+            style: {
+              background: '#16a34a',
+              color: '#ffffff',
+              borderRadius: '8px',
+              padding: '12px 16px',
+              fontFamily: 'Inter, sans-serif',
+              fontSize: '14px',
+              fontWeight: '500',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+              border: '1px solid #15803d',
+            },
+            iconTheme: {
+              primary: '#ffffff',
+              secondary: '#16a34a',
+            },
+          },
+          error: {
+            style: {
+              background: '#0d9488',
+              color: '#ffffff',
+              borderRadius: '8px',
+              padding: '12px 16px',
+              fontFamily: 'Inter, sans-serif',
+              fontSize: '14px',
+              fontWeight: '500',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+              border: '1px solid #115e59',
+            },
+            iconTheme: {
+              primary: '#ffffff',
+              secondary: '#0d9488',
+            },
+          },
+        }}
+      />
+
+      <h2 className="text-2xl font-bold text-foreground mb-6 text-center">
+        Internship Application Form
+      </h2>
+
+      {/* Step Indicator */}
+      <div className="flex items-center justify-center mb-8 space-x-6">
+        {stepIcons.map(({ icon: Icon, label }, index) => (
+          <div key={index} className="flex flex-col items-center relative">
+            <div
+              className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
+                currentStep === index + 1
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-gray-100 text-gray-500"
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+            </div>
+            <span className="mt-2 text-xs font-medium text-foreground">{label}</span>
+            {index < stepIcons.length - 1 && (
+              <div
+                className={`absolute top-5 left-10 w-8 h-1 transition-all duration-300 ${
+                  currentStep > index + 1 ? "bg-primary" : "bg-gray-300"
+                }`}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Form Content */}
+      <div className="space-y-6">
+        {/* Step 1: Personal Details */}
+        <div className={`transition-all duration-500 ${currentStep === 1 ? 'block' : 'hidden'}`}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Name */}
+            <div className="flex flex-col">
+              <label className="text-sm font-medium text-foreground mb-2">Full Name:</label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+                placeholder="Enter your full name"
+              />
+              {errors.name && <p className="text-destructive text-sm mt-1">{errors.name}</p>}
+            </div>
+
+            {/* Email */}
+            <div className="flex flex-col">
+              <label className="text-sm font-medium text-foreground mb-2">Email:</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+                placeholder="Enter your email"
+              />
+              {errors.email && <p className="text-destructive text-sm mt-1">{errors.email}</p>}
+            </div>
+
+            {/* Phone Number */}
+            <div className="flex flex-col">
+              <label className="text-sm font-medium text-foreground mb-2">Phone No.:</label>
+              <input
+                type="tel"
+                value={phoneNo}
+                onChange={(e) => setPhoneNo(e.target.value)}
+                className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+                placeholder="Enter 10-digit phone number"
+              />
+              {errors.phoneNo && <p className="text-destructive text-sm mt-1">{errors.phoneNo}</p>}
+            </div>
+
+            {/* Batch Year */}
+            <div className="flex flex-col">
+              <label className="text-sm font-medium text-foreground mb-2">Batch Year:</label>
+              <DatePicker
+                selected={batch}
+                onChange={(date) => setBatch(date)}
+                showYearPicker
+                dateFormat="yyyy"
+                className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+                placeholderText="Select Year"
+              />
+              {errors.batch && <p className="text-destructive text-sm mt-1">{errors.batch}</p>}
+            </div>
+
+            {/* Start Year */}
+            <div className="flex flex-col">
+              <label className="text-sm font-medium text-foreground mb-2">Course Start Year:</label>
+              <DatePicker
+                selected={startYear}
+                onChange={(date) => setStartYear(date)}
+                showYearPicker
+                dateFormat="yyyy"
+                className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+                placeholderText="Select Year"
+              />
+              {errors.startYear && <p className="text-destructive text-sm mt-1">{errors.startYear}</p>}
+            </div>
+
+            {/* End Year */}
+            <div className="flex flex-col">
+              <label className="text-sm font-medium text-foreground mb-2">Course End Year:</label>
+              <DatePicker
+                selected={endYear}
+                onChange={(date) => setEndYear(date)}
+                showYearPicker
+                dateFormat="yyyy"
+                className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+                placeholderText="Select Year"
+              />
+              {errors.endYear && <p className="text-destructive text-sm mt-1">{errors.endYear}</p>}
+            </div>
+
+            {/* Course Name */}
+            <div className="flex flex-col">
+              <label className="text-sm font-medium text-foreground mb-2">Course Name:</label>
+              <input
+                type="text"
+                value={courseName}
+                onChange={(e) => setCourseName(e.target.value)}
+                className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+                placeholder="Enter course name"
+              />
+              {errors.courseName && <p className="text-destructive text-sm mt-1">{errors.courseName}</p>}
+            </div>
+
+            {/* Technical Skills (Full Width) */}
+            <div className="flex flex-col md:col-span-2">
+              <label className="text-sm font-medium text-foreground mb-2">Technical Skills:</label>
+              <div className="flex flex-wrap gap-3">
+                {skillOptions.map((skill) => (
+                  <button
+                    type="button"
+                    key={skill}
+                    onClick={() => toggleSkill(skill)}
+                    className={`px-4 py-2 rounded-lg font-medium transition-all duration-300 ${
+                      skills.includes(skill)
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                    }`}
+                  >
+                    {skill}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setShowCustomSkillInput(!showCustomSkillInput)}
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium transition-all duration-300 flex items-center gap-2"
+                >
+                  <PlusCircle className="w-4 h-4" /> Add Skill
+                </button>
+              </div>
+              {showCustomSkillInput && (
+                <div className="mt-4 flex gap-3">
+                  <input
+                    type="text"
+                    value={customSkill}
+                    onChange={(e) => setCustomSkill(e.target.value)}
+                    className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+                    placeholder="Enter custom skill (no numbers)"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddCustomSkill}
+                    className="px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium transition-all duration-300"
+                  >
+                    Submit Skill
+                  </button>
+                </div>
+              )}
+              {errors.skills && <p className="text-destructive text-sm mt-1">{errors.skills}</p>}
+            </div>
+          </div>
+        </div>
+
+        {/* Step 2: Resume Upload */}
+        <div className={`transition-all duration-500 ${currentStep === 2 ? 'block' : 'hidden'}`}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="flex flex-col md:col-span-2">
+              <label className="text-sm font-medium text-foreground mb-2">Upload Resume (PDF only, max 10MB):</label>
+              <input
+                type="file"
+                accept="application/pdf"
+                onChange={handleResumeUpload}
+                ref={fileInputRef}
+                className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+              />
+              {errors.resume && <p className="text-destructive text-sm mt-1">{errors.resume}</p>}
+              {resume && <p className="mt-2 text-primary font-medium">{`Uploaded: ${resume.name}`}</p>}
+            </div>
+          </div>
+        </div>
+
+        {/* Step 3: Rounds */}
+        <div className={`transition-all duration-500 ${currentStep === 3 ? 'block' : 'hidden'}`}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* HR Round */}
+            <div className="flex flex-col">
+              <label className="text-sm font-medium text-foreground mb-2">HR Round:</label>
+              <select
+                value={hrRound}
+                onChange={(e) => setHrRound(e.target.value)}
+                className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+              >
+                <option value="">Select HR Round</option>
+                <option value="Yes">Yes</option>
+                <option value="No">No</option>
+              </select>
+              {errors.hrRound && <p className="text-destructive text-sm mt-1">{errors.hrRound}</p>}
+            </div>
+
+            {/* Technical Round */}
+            <div className="flex flex-col">
+              <label className="text-sm font-medium text-foreground mb-2">Technical Round:</label>
+              <select
+                value={techRound}
+                onChange={(e) => setTechRound(e.target.value)}
+                className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+              >
+                <option value="">Select Technical Round</option>
+                <option value="Yes">Yes</option>
+                <option value="No">No</option>
+              </select>
+              {errors.techRound && <p className="text-destructive text-sm mt-1">{errors.techRound}</p>}
+            </div>
+          </div>
+        </div>
+
+        {/* Step 4: Internship Details */}
+        <div className={`transition-all duration-500 ${currentStep === 4 ? 'block' : 'hidden'}`}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Aligned Internship */}
+            <div className="flex flex-col">
+              <label className="text-sm font-medium text-foreground mb-2">Aligned Internship:</label>
+              <select
+                value={alignedInternship}
+                onChange={(e) => {
+                  if (e.target.value === "add_new") {
+                    setShowCustomInternshipInput(true);
+                  } else {
+                    setAlignedInternship(e.target.value);
+                    setShowCustomInternshipInput(false);
+                  }
+                }}
+                className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+              >
+                <option value="">Select Internship</option>
+                {internshipOptions.map((internship) => (
+                  <option key={internship} value={internship}>
+                    {internship}
+                  </option>
+                ))}
+                <option value="add_new">+ Add Internship</option>
+              </select>
+              {showCustomInternshipInput && (
+                <div className="mt-4 flex gap-3">
+                  <input
+                    type="text"
+                    value={customInternship}
+                    onChange={(e) => setCustomInternship(e.target.value)}
+                    className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+                    placeholder="Enter custom internship (letters only)"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddCustomInternship}
+                    className="px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium transition-all duration-300"
+                  >
+                    Submit Internship
+                  </button>
+                </div>
+              )}
+              {errors.alignedInternship && <p className="text-destructive text-sm mt-1">{errors.alignedInternship}</p>}
+            </div>
+
+            {/* Company Name */}
+            <div className="flex flex-col">
+              <label className="text-sm font-medium text-foreground mb-2">Company Name:</label>
+              <input
+                type="text"
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+                placeholder="Enter company name"
+              />
+              {errors.companyName && <p className="text-destructive text-sm mt-1">{errors.companyName}</p>}
+            </div>
+
+            {/* Domain */}
+            <div className="flex flex-col">
+              <label className="text-sm font-medium text-foreground mb-2">Domain:</label>
+              <input
+                type="text"
+                value={domain}
+                onChange={(e) => setDomain(e.target.value)}
+                className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+                placeholder="Enter domain"
+              />
+              {errors.domain && <p className="text-destructive text-sm mt-1">{errors.domain}</p>}
+            </div>
+
+            {/* HR Contact */}
+            <div className="flex flex-col">
+              <label className="text-sm font-medium text-foreground mb-2">HR Contact (Optional):</label>
+              <input
+                type="text"
+                value={hrContact}
+                onChange={(e) => setHrContact(e.target.value)}
+                className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+                placeholder="Enter HR contact"
+              />
+              {errors.hrContact && <p className="text-destructive text-sm mt-1">{errors.hrContact}</p>}
+            </div>
+          </div>
+        </div>
+
+        {/* Navigation Buttons */}
+        <div className="flex justify-between mt-8">
+          {currentStep > 1 && (
+            <button
+              type="button"
+              onClick={handleBack}
+              className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-medium transition-all duration-300 hover:bg-gray-300"
+            >
+              Back
+            </button>
+          )}
+          <div className="ml-auto flex gap-3">
+            {currentStep < 4 && (
+              <button
+                type="button"
+                onClick={handleNext}
+                className="btn-primary"
+              >
+                Next
+              </button>
+            )}
+            {currentStep === 4 && (
+              <button
+                type="button"
+                onClick={handleSubmit}
+                className="btn-primary"
+              >
+                Submit
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default InternshipForm;

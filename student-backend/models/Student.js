@@ -86,6 +86,13 @@ const studentSchema = new mongoose.Schema(
       trim: true,
       maxlength: [100, "Domain cannot be more than 100 characters"],
     },
+    internshipCompletionDate: {
+      type: String,
+      match: [
+        /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
+        "Internship completion date must be in DD/MM/YYYY format",
+      ],
+    },
   },
   { timestamps: true }
 );
@@ -105,6 +112,22 @@ studentSchema.pre("save", function (next) {
   if (endDate <= startDate) {
     return next(new Error("End date must be greater than start date"));
   }
+
+  // Validate internshipCompletionDate if it exists
+  if (this.internshipCompletionDate) {
+    const [compDay, compMonth, compYear] = this.internshipCompletionDate.split("/").map(Number);
+    const completionDate = new Date(compYear, compMonth - 1, compDay);
+
+    if (isNaN(completionDate)) {
+      return next(new Error("Invalid internship completion date format"));
+    }
+
+    // Optionally, you can add validation to ensure internshipCompletionDate is not before startYear
+    if (completionDate < startDate) {
+      return next(new Error("Internship completion date cannot be before start date"));
+    }
+  }
+
   next();
 });
 

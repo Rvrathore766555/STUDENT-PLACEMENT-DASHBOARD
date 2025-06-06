@@ -113,4 +113,47 @@ router.get("/", async (req, res) => {
   }
 });
 
+router.patch("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { internshipCompletionDate } = req.body;
+
+    if (!internshipCompletionDate) {
+      return res.status(400).json({ message: "Internship completion date is required." });
+    }
+
+    const dateRegex = /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/;
+    if (!dateRegex.test(internshipCompletionDate)) {
+      return res.status(400).json({ message: "Internship completion date must be in DD/MM/YYYY format." });
+    }
+
+    const [day, month, year] = internshipCompletionDate.split("/").map(Number);
+    const completionDate = new Date(year, month - 1, day);
+
+    if (isNaN(completionDate)) {
+      return res.status(400).json({ message: "Invalid internship completion date format." });
+    }
+
+    const updatedStudent = await Student.findByIdAndUpdate(
+      id,
+      { internshipCompletionDate },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedStudent) {
+      return res.status(404).json({ message: "Student not found." });
+    }
+
+    console.log("Updated student:", updatedStudent);
+    res.status(200).json(updatedStudent);
+  } catch (error) {
+    console.error("Error in PATCH /api/students/:id:", error);
+    if (error.name === "ValidationError") {
+      const errors = Object.values(error.errors).map((err) => err.message).join(", ");
+      return res.status(400).json({ message: `Validation failed: ${errors}` });
+    }
+    res.status(500).json({ message: "Server error while updating student.", error: error.message });
+  }
+});
+
 module.exports = router;

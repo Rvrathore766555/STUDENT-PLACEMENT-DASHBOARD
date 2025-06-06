@@ -33,7 +33,6 @@ const StudentOnboard = () => {
   });
   const [nameOptions, setNameOptions] = useState([]);
   const [openDialog, setOpenDialog] = useState(false);
-  const [completedDates, setCompletedDates] = useState({});
 
   // Fetch name suggestions from INTERNSHIP_RANVEER backend
   const fetchNameSuggestions = async (query) => {
@@ -224,6 +223,7 @@ const StudentOnboard = () => {
         ...response.data,
         startYear: parseDateString(response.data.startYear),
         endYear: parseDateString(response.data.endYear),
+        internshipCompletionDate: response.data.internshipCompletionDate ? parseDateString(response.data.internshipCompletionDate) : null,
       };
 
       // Add new student to the start of the array for last-in-first display
@@ -269,6 +269,7 @@ const StudentOnboard = () => {
           ...student,
           startYear: parseDateString(student.startYear),
           endYear: parseDateString(student.endYear),
+          internshipCompletionDate: student.internshipCompletionDate ? parseDateString(student.internshipCompletionDate) : null,
         })).reverse();
         setStudents(parsedStudents);
       } catch (error) {
@@ -280,13 +281,31 @@ const StudentOnboard = () => {
   }, []);
 
   // Handle button click to mark internship as completed
-  const handleCompleteClick = (index) => {
-    const today = new Date();
-    const formattedToday = formatDate(today);
-    setCompletedDates((prev) => ({
-      ...prev,
-      [index]: formattedToday,
-    }));
+  const handleCompleteClick = async (studentId, index) => {
+    try {
+      const today = new Date();
+      const formattedToday = formatDate(today);
+
+      // Update backend with internship completion date
+      const response = await axios.patch(
+        `http://localhost:5001/api/students/${studentId}`,
+        { internshipCompletionDate: formattedToday },
+        { timeout: 10000 }
+      );
+
+      // Update local state to reflect the change
+      setStudents((prevStudents) =>
+        prevStudents.map((student, i) =>
+          i === index
+            ? { ...student, internshipCompletionDate: parseDateString(formattedToday) }
+            : student
+        )
+      );
+      toast.success("Internship completion date updated successfully!");
+    } catch (error) {
+      console.error("Error updating internship completion date:", error.response || error);
+      toast.error("Failed to update internship completion date.");
+    }
   };
 
   const handleOpenDialog = () => {
@@ -479,15 +498,15 @@ const StudentOnboard = () => {
                   <td className="py-2 px-4 border-b">{student.hrContact || "N/A"}</td>
                   <td className="py-2 px-4 border-b">
                     <button
-                      onClick={() => handleCompleteClick(index)}
+                      onClick={() => handleCompleteClick(student._id, index)}
                       className={`px-2 py-1 rounded ${
-                        completedDates[index]
+                        student.internshipCompletionDate
                           ? "bg-red-500 text-white hover:bg-red-600"
                           : "bg-green-500 text-white hover:bg-green-600"
                       }`}
                     >
-                      {completedDates[index]
-                        ? completedDates[index]
+                      {student.internshipCompletionDate
+                        ? formatDate(student.internshipCompletionDate)
                         : `Complete on ${formatDate(student.endYear)}`}
                     </button>
                   </td>

@@ -22,7 +22,7 @@ const studentSchema = new mongoose.Schema(
       required: [true, "Please provide a phone number"],
       match: [/^\d{10}$/, "Phone number must be exactly 10 digits"],
     },
-    startYear: {
+    internshipstartdate: {
       type: String,
       required: [true, "Please provide a start date"],
       match: [
@@ -30,7 +30,7 @@ const studentSchema = new mongoose.Schema(
         "Start date must be in DD/MM/YYYY format",
       ],
     },
-    endYear: {
+    internshipenddate: {
       type: String,
       required: [true, "Please provide an end date"],
       match: [
@@ -99,11 +99,11 @@ const studentSchema = new mongoose.Schema(
 
 // Validate endYear is greater than startYear
 studentSchema.pre("save", function (next) {
-  const [startDay, startMonth, startYear] = this.startYear.split("/").map(Number);
-  const [endDay, endMonth, endYear] = this.endYear.split("/").map(Number);
+  const [startDay, startMonth, internshipstartdate] = this.internshipstartdate.split("/").map(Number);
+  const [endDay, endMonth, internshipenddate] = this.internshipsenddate.split("/").map(Number);
 
-  const startDate = new Date(startYear, startMonth - 1, startDay);
-  const endDate = new Date(endYear, endMonth - 1, endDay);
+  const startDate = new Date(internshipstartdate, startMonth - 1, startDay);
+  const endDate = new Date(internshipenddate, endMonth - 1, endDay);
 
   if (isNaN(startDate) || isNaN(endDate)) {
     return next(new Error("Invalid date format"));

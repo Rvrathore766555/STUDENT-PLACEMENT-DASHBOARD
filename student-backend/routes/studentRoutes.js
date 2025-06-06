@@ -8,8 +8,8 @@ router.post("/", async (req, res) => {
       name,
       email,
       phone,
-      startYear,
-      endYear,
+      internshipstartdate,
+      internshipenddate,
       batch,
       course,
       internship,
@@ -24,7 +24,7 @@ router.post("/", async (req, res) => {
 
     console.log("Incoming request body:", req.body);
 
-    if (!name || !email || !phone || !startYear || !endYear) {
+    if (!name || !email || !phone || !internshipstartdate || !internshipenddate) {
       return res.status(400).json({ message: "Name, email, phone, start date, and end date are required." });
     }
 
@@ -40,16 +40,16 @@ router.post("/", async (req, res) => {
 
     // Validate startYear and endYear format (DD/MM/YYYY)
     const dateRegex = /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/;
-    if (!dateRegex.test(startYear)) {
+    if (!dateRegex.test(internshipstartdate)) {
       return res.status(400).json({ message: "Start date must be in DD/MM/YYYY format." });
     }
-    if (!dateRegex.test(endYear)) {
+    if (!dateRegex.test(internshipenddate)) {
       return res.status(400).json({ message: "End date must be in DD/MM/YYYY format." });
     }
 
     // Validate that endYear is greater than startYear
-    const [startDay, startMonth, startYearNum] = startYear.split("/").map(Number);
-    const [endDay, endMonth, endYearNum] = endYear.split("/").map(Number);
+    const [startDay, startMonth, startYearNum] = internshipstartdate.split("/").map(Number);
+    const [endDay, endMonth, endYearNum] = internshipenddate.split("/").map(Number);
     const startDate = new Date(startYearNum, startMonth - 1, startDay);
     const endDate = new Date(endYearNum, endMonth - 1, endDay);
 
@@ -69,8 +69,8 @@ router.post("/", async (req, res) => {
       name: name.trim(),
       email: email.trim(),
       phone: phoneString,
-      startYear: startYear.trim(),
-      endYear: endYear.trim(),
+      internshipstartdate: internshipstartdate.trim(),
+      internshipenddate: internshipenddate.trim(),
       batch: batch ? batch.trim() : undefined,
       course: course ? course.trim() : undefined,
       internship: internship ? internship.trim() : undefined,

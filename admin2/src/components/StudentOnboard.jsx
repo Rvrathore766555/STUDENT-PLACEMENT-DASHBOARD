@@ -8,7 +8,6 @@ import DialogActions from "@mui/material/DialogActions";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
@@ -365,14 +364,13 @@ const StudentOnboard = () => {
                   onChange={(newValue) => {
                     setFormData((prev) => ({ ...prev, startYear: newValue }));
                   }}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      fullWidth
-                      required
-                      variant="outlined"
-                    />
-                  )}
+                  slotProps={{
+                    textField: {
+                      fullWidth: true,
+                      required: true,
+                      variant: "outlined",
+                    },
+                  }}
                 />
                 <DatePicker
                   label="Course End Date"
@@ -380,14 +378,13 @@ const StudentOnboard = () => {
                   onChange={(newValue) => {
                     setFormData((prev) => ({ ...prev, endYear: newValue }));
                   }}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      fullWidth
-                      required
-                      variant="outlined"
-                    />
-                  )}
+                  slotProps={{
+                    textField: {
+                      fullWidth: true,
+                      required: true,
+                      variant: "outlined",
+                    },
+                  }}
                 />
               </div>
             </LocalizationProvider>
@@ -428,13 +425,14 @@ const StudentOnboard = () => {
               <th className="py-2 px-4 border-b">Resume</th>
               <th className="py-2 px-4 border-b">Domain</th>
               <th className="py-2 px-4 border-b">HR Contact</th>
+              <th className="py-2 px-4 border-b">Finish Internship</th>
               <th className="py-2 px-4 border-b">Actions</th>
             </tr>
           </thead>
           <tbody>
             {students.length === 0 ? (
               <tr>
-                <td className="py-2 px-4 border-b" colSpan="16">
+                <td className="py-2 px-4 border-b" colSpan="17">
                   No data available
                 </td>
               </tr>
@@ -467,6 +465,13 @@ const StudentOnboard = () => {
                   </td>
                   <td className="py-2 px-4 border-b">{student.domain || "N/A"}</td>
                   <td className="py-2 px-4 border-b">{student.hrContact || "N/A"}</td>
+                  <td className="py-2 px-4 border-b">
+                    <button
+                      className="bg-green-500 text-white px-2 py-1 rounded hover:bg-green-600"
+                    >
+                      Complete on {formatDate(student.endYear)}
+                    </button>
+                  </td>
                   <td className="py-2 px-4 border-b"></td>
                 </tr>
               ))

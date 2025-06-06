@@ -24,8 +24,8 @@ router.post("/", async (req, res) => {
 
     console.log("Incoming request body:", req.body);
 
-    if (!name || !email || !phone || startYear === undefined || endYear === undefined) {
-      return res.status(400).json({ message: "Name, email, phone, start year, and end year are required." });
+    if (!name || !email || !phone || !startYear || !endYear) {
+      return res.status(400).json({ message: "Name, email, phone, start date, and end date are required." });
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -38,23 +38,27 @@ router.post("/", async (req, res) => {
       return res.status(400).json({ message: "Phone number must be exactly 10 digits." });
     }
 
-    const startYearNum = parseInt(startYear, 10);
-    const endYearNum = parseInt(endYear, 10);
-
-    if (isNaN(startYearNum) || isNaN(endYearNum)) {
-      return res.status(400).json({ message: "Start Year and End Year must be valid numbers." });
+    // Validate startYear and endYear format (DD/MM/YYYY)
+    const dateRegex = /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/;
+    if (!dateRegex.test(startYear)) {
+      return res.status(400).json({ message: "Start date must be in DD/MM/YYYY format." });
+    }
+    if (!dateRegex.test(endYear)) {
+      return res.status(400).json({ message: "End date must be in DD/MM/YYYY format." });
     }
 
-    if (startYearNum < 2000 || startYearNum > 2025) {
-      return res.status(400).json({ message: "Start Year must be between 2000 and 2025." });
+    // Validate that endYear is greater than startYear
+    const [startDay, startMonth, startYearNum] = startYear.split("/").map(Number);
+    const [endDay, endMonth, endYearNum] = endYear.split("/").map(Number);
+    const startDate = new Date(startYearNum, startMonth - 1, startDay);
+    const endDate = new Date(endYearNum, endMonth - 1, endDay);
+
+    if (isNaN(startDate) || isNaN(endDate)) {
+      return res.status(400).json({ message: "Invalid date format." });
     }
 
-    if (endYearNum < 2000 || endYearNum > 2025) {
-      return res.status(400).json({ message: "End Year must be between 2000 and 2025." });
-    }
-
-    if (endYearNum <= startYearNum) {
-      return res.status(400).json({ message: "End Year must be greater than Start Year." });
+    if (endDate <= startDate) {
+      return res.status(400).json({ message: "End date must be greater than start date." });
     }
 
     if (skills && !Array.isArray(skills)) {
@@ -65,8 +69,8 @@ router.post("/", async (req, res) => {
       name: name.trim(),
       email: email.trim(),
       phone: phoneString,
-      startYear: startYearNum,
-      endYear: endYearNum,
+      startYear: startYear.trim(),
+      endYear: endYear.trim(),
       batch: batch ? batch.trim() : undefined,
       course: course ? course.trim() : undefined,
       internship: internship ? internship.trim() : undefined,

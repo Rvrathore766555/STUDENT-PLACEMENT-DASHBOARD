@@ -23,16 +23,20 @@ const studentSchema = new mongoose.Schema(
       match: [/^\d{10}$/, "Phone number must be exactly 10 digits"],
     },
     startYear: {
-      type: Number,
-      required: [true, "Please provide a start year"],
-      min: [2000, "Start year cannot be before 2000"],
-      max: [2025, "Start year cannot be after 2025"],
+      type: String,
+      required: [true, "Please provide a start date"],
+      match: [
+        /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
+        "Start date must be in DD/MM/YYYY format",
+      ],
     },
     endYear: {
-      type: Number,
-      required: [true, "End year"],
-      min: [2000, "End year cannot be before 2000"],
-      max: [2025, "End year cannot be after 2025"],
+      type: String,
+      required: [true, "Please provide an end date"],
+      match: [
+        /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
+        "End date must be in DD/MM/YYYY format",
+      ],
     },
     batch: {
       type: String,
@@ -88,8 +92,18 @@ const studentSchema = new mongoose.Schema(
 
 // Validate endYear is greater than startYear
 studentSchema.pre("save", function (next) {
-  if (this.endYear <= this.startYear) {
-    return next(new Error("End year must be greater than start year"));
+  const [startDay, startMonth, startYear] = this.startYear.split("/").map(Number);
+  const [endDay, endMonth, endYear] = this.endYear.split("/").map(Number);
+
+  const startDate = new Date(startYear, startMonth - 1, startDay);
+  const endDate = new Date(endYear, endMonth - 1, endDay);
+
+  if (isNaN(startDate) || isNaN(endDate)) {
+    return next(new Error("Invalid date format"));
+  }
+
+  if (endDate <= startDate) {
+    return next(new Error("End date must be greater than start date"));
   }
   next();
 });

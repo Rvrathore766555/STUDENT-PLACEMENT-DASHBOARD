@@ -34,11 +34,13 @@ function Dashboard() {
   const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' });
   const [isAddDetailsModalOpen, setIsAddDetailsModalOpen] = useState(false);
 
+  const API_BASE_URL = 'http://localhost:5000/api/internships';
+
   const fetchInternships = async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get('http://localhost:5000/api/internships', {
+      const response = await axios.get(API_BASE_URL, {
         headers: { 'Content-Type': 'application/json' }
       });
       if (response.status !== 200) throw new Error(`Error: ${response.status} - ${response.data.message || 'Failed to fetch internships'}`);
@@ -140,22 +142,20 @@ function Dashboard() {
 
   const handleConfirmDelete = async () => {
     try {
-      const response = await fetch(`http://localhost:5000/api/internships/${internshipToDelete}`, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+      const response = await axios.delete(`${API_BASE_URL}/${internshipToDelete}`, {
+        headers: { 'Content-Type': 'application/json' }
       });
-      if (!response.ok) {
-        throw new Error('Failed to delete internship');
+      if (response.status !== 200) {
+        throw new Error(`Failed to delete internship: ${response.status} - ${response.data.message || response.statusText}`);
       }
       await fetchInternships();
       setIsDeleteModalOpen(false);
       setInternshipToDelete(null);
       showToast('Internship deleted successfully', 'success');
     } catch (err) {
-      setError(err.message);
-      showToast('Failed to delete internship', 'error');
+      const errorMessage = err.response?.data?.message || err.message || 'Failed to delete internship';
+      setError(errorMessage);
+      showToast(errorMessage, 'error');
     }
   };
 
@@ -163,14 +163,11 @@ function Dashboard() {
     try {
       await Promise.all(
         selectedRows.map(async (id) => {
-          const response = await fetch(`http://localhost:5000/api/internships/${id}`, {
-            method: 'DELETE',
-            headers: {
-              'Content-Type': 'application/json',
-            },
+          const response = await axios.delete(`${API_BASE_URL}/${id}`, {
+            headers: { 'Content-Type': 'application/json' }
           });
-          if (!response.ok) {
-            throw new Error(`Failed to delete internship with ID ${id}`);
+          if (response.status !== 200) {
+            throw new Error(`Failed to delete internship with ID ${id}: ${response.status} - ${response.data.message || response.statusText}`);
           }
         })
       );
@@ -179,8 +176,9 @@ function Dashboard() {
       setIsBulkDeleteModalOpen(false);
       showToast('Selected internships deleted successfully', 'success');
     } catch (err) {
-      setError(err.message);
-      showToast('Failed to delete selected internships', 'error');
+      const errorMessage = err.response?.data?.message || err.message || 'Failed to delete selected internships';
+      setError(errorMessage);
+      showToast(errorMessage, 'error');
     }
   };
 
@@ -208,20 +206,21 @@ function Dashboard() {
         alignedInternship: editFormData.alignedInternship || selectedInternship.alignedInternship,
         companyName: editFormData.companyName || selectedInternship.companyName,
         domain: editFormData.domain || selectedInternship.domain,
-        hrContact: editFormData.hrContact ? editFormData.hrContact : selectedInternship.hrContact,
+        hrContact: editFormData.hrContact || selectedInternship.hrContact,
       };
 
-      const response = await fetch(`http://localhost:5000/api/internships/${selectedInternship._id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(updatedData),
+      // Ensure the ID is correctly used in the URL without extra characters
+      const internshipId = selectedInternship?._id?.trim();
+      if (!internshipId) {
+        throw new Error('Invalid internship ID');
+      }
+
+      const response = await axios.put(`${API_BASE_URL}/${internshipId}`, updatedData, {
+        headers: { 'Content-Type': 'application/json' }
       });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to update internship');
+      if (response.status !== 200) {
+        throw new Error(`Failed to update internship: ${response.status} - ${response.data.message || response.statusText}`);
       }
 
       await fetchInternships();
@@ -230,8 +229,9 @@ function Dashboard() {
       setEditFormData({});
       showToast('Internship updated successfully', 'success');
     } catch (err) {
-      setError(err.message || 'Error updating internship');
-      showToast('Failed to update internship', 'error');
+      const errorMessage = err.response?.data?.message || err.message || 'Error updating internship';
+      setError(errorMessage);
+      showToast(errorMessage, 'error');
     }
   };
 
@@ -601,6 +601,36 @@ function Dashboard() {
                           id="phoneNo"
                           name="phoneNo"
                           value={editFormData.phoneNo}
+                          onChange={handleInputChange}
+                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                        />
+                      </div>
+                      <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="startYear" className="text-right font-medium text-primary-700">Start Year</Label>
+                        <Input
+                          id="startYear"
+                          name="startYear"
+                          value={editFormData.startYear}
+                          onChange={handleInputChange}
+                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                        />
+                      </div>
+                      <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="endYear" className="text-right font-medium text-primary-700">End Year</Label>
+                        <Input
+                          id="endYear"
+                          name="endYear"
+                          value={editFormData.endYear}
+                          onChange={handleInputChange}
+                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                        />
+                      </div>
+                      <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="domain" className="text-right font-medium text-primary-700">Domain</Label>
+                        <Input
+                          id="domain"
+                          name="domain"
+                          value={editFormData.domain}
                           onChange={handleInputChange}
                           className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
                         />

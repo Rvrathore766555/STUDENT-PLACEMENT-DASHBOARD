@@ -4,27 +4,92 @@ const studentSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, "Please provide a name"],
+      required: true,
       trim: true,
-      maxlength: [50, "Name cannot be more than 50 characters"],
+      minlength: 3,
+      maxlength: 50,
     },
     email: {
       type: String,
-      required: [true, "Please provide an email"],
-      match: [
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-        "Please provide a valid email address",
-      ],
-      unique: true,
+      required: true,
+      trim: true,
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Invalid email format"],
     },
-    phone: {
+    phoneNo: {
       type: String,
-      required: [true, "Please provide a phone number"],
+      required: true,
+      trim: true,
       match: [/^\d{10}$/, "Phone number must be exactly 10 digits"],
+    },
+    batch: {
+      type: Number,
+      required: true,
+    },
+    startYear: {
+      type: Number,
+      required: true,
+      min: 2000,
+      max: 2030,
+    },
+    endYear: {
+      type: Number,
+      required: true,
+      min: 2000,
+      max: 2030,
+    },
+    courseName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    skills: {
+      type: [String],
+      required: true,
+      validate: {
+        validator: (skills) => skills.length > 0,
+        message: "At least one skill is required",
+      },
+    },
+    resume: {
+      type: String,
+      required: true,
+    },
+    hrRound: {
+      type: String,
+      enum: ["Yes", "No"],
+      required: true,
+    },
+    techRound: {
+      type: String,
+      enum: ["Yes", "No"],
+      required: true,
+    },
+    alignedInternship: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    companyName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    domain: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    hrContact: {
+      type: String,
+      trim: true,
+      validate: {
+        validator: (value) => !value || /^\d{10}$/.test(value),
+        message: "HR contact must be a 10-digit number if provided",
+      },
     },
     internshipstartdate: {
       type: String,
-      required: [true, "Please provide a start date"],
+      required: true,
       match: [
         /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
         "Start date must be in DD/MM/YYYY format",
@@ -32,59 +97,11 @@ const studentSchema = new mongoose.Schema(
     },
     internshipenddate: {
       type: String,
-      required: [true, "Please provide an end date"],
+      required: true,
       match: [
         /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
         "End date must be in DD/MM/YYYY format",
       ],
-    },
-    batch: {
-      type: String,
-      trim: true,
-      maxlength: [50, "Batch cannot be more than 50 characters"],
-    },
-    course: {
-      type: String,
-      trim: true,
-      maxlength: [100, "Course cannot be more than 100 characters"],
-    },
-    internship: {
-      type: String,
-      trim: true,
-      maxlength: [100, "Internship cannot be more than 100 characters"],
-    },
-    company: {
-      type: String,
-      trim: true,
-      maxlength: [100, "Company cannot be more than 100 characters"],
-    },
-    skills: {
-      type: [String],
-      default: [],
-    },
-    hrRound: {
-      type: String,
-      trim: true,
-      maxlength: [100, "HR Round cannot be more than 100 characters"],
-    },
-    techRound: {
-      type: String,
-      trim: true,
-      maxlength: [100, "Tech Round cannot be more than 100 characters"],
-    },
-    resume: {
-      type: String,
-      trim: true,
-    },
-    hrContact: {
-      type: String,
-      trim: true,
-      maxlength: [100, "HR Contact cannot be more than 100 characters"],
-    },
-    domain: {
-      type: String,
-      trim: true,
-      maxlength: [100, "Domain cannot be more than 100 characters"],
     },
     internshipCompletionDate: {
       type: String,
@@ -97,10 +114,16 @@ const studentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Validate endYear is greater than startYear
+// Validate endYear is greater than startYear and internship dates
 studentSchema.pre("save", function (next) {
+  // Validate endYear > startYear
+  if (this.endYear <= this.startYear) {
+    return next(new Error("End year must be greater than start year"));
+  }
+
+  // Validate internshipenddate > internshipstartdate
   const [startDay, startMonth, internshipstartdate] = this.internshipstartdate.split("/").map(Number);
-  const [endDay, endMonth, internshipenddate] = this.internshipsenddate.split("/").map(Number);
+  const [endDay, endMonth, internshipenddate] = this.internshipenddate.split("/").map(Number);
 
   const startDate = new Date(internshipstartdate, startMonth - 1, startDay);
   const endDate = new Date(internshipenddate, endMonth - 1, endDay);
@@ -122,7 +145,6 @@ studentSchema.pre("save", function (next) {
       return next(new Error("Invalid internship completion date format"));
     }
 
-    // Optionally, you can add validation to ensure internshipCompletionDate is not before startYear
     if (completionDate < startDate) {
       return next(new Error("Internship completion date cannot be before start date"));
     }

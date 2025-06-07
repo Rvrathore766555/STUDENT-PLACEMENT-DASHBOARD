@@ -108,7 +108,7 @@ const StudentOnboard = () => {
           skills: student.skills || [],
           resume: student.resume || "",
           hrRound: student.hrRound || "",
-          techRound: statechnicalRound || "",
+          techRound: student.technicalRound || "",
           internship: student.alignedInternship || "",
           company: student.companyName || "",
           domain: student.domain || "",
@@ -166,14 +166,14 @@ const StudentOnboard = () => {
 
   const fetchStudents = async () => {
     try {
-      const response = await axios.get("http://localhost:5001/api/students", {
+      const response = await axios.get("http://localhost:5000/api/students", {
         timeout: 10000,
       });
       const parsedStudents = response.data.map((student) => ({
         ...student,
-        internshipstartdate: parseDateString(student.internshipstartdate),
-        internshipsenddate: parseDateString(student.internshipsenddate),
-        internshipCompletionDate: student.internshipCompletionDate ? parseDateString(student.internshipCompletionDate) : null,
+        internshipstartdate: student.internshipstartdate,
+        internshipsenddate: student.internshipsenddate,
+        internshipCompletionDate: student.internshipCompletionDate || null,
       }));
       // Sort by _id in descending order for LIFO behavior
       const sortedStudents = [...parsedStudents].sort((a, b) => b._id.localeCompare(a._id));
@@ -323,8 +323,8 @@ const StudentOnboard = () => {
         name: student.name || "",
         email: student.email || "",
         phone: student.phone || "",
-        internshipstartdate: formatDate(student.internshipstartdate) === "N/A" ? "" : formatDate(student.internshipstartdate),
-        internshipsenddate: formatDate(student.internshipsenddate) === "N/A" ? "" : formatDate(student.internshipsenddate),
+        internshipstartdate: student.internshipstartdate || "",
+        internshipsenddate: student.internshipsenddate || "",
         batch: student.batch || "",
         course: student.course || "",
         skills: Array.isArray(student.skills) ? student.skills : [],
@@ -579,33 +579,33 @@ const StudentOnboard = () => {
                     <td className="py-2 px-4 border-b">{student.name || "N/A"}</td>
                     <td className="py-2 px-4 border-b">{student.email || "N/A"}</td>
                     <td className="py-2 px-4 border-b">{student.phone || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{formatDate(student.internshipstartdate)}</td>
+                    <td className="py-2 px-4 border-b">{student.internshipstartdate || "N/A"}</td>
                     <td className="py-2 px-4 border-b">
                       <Button
                         onClick={() => handleCompleteClick(student._id, index, student)}
-                        disabled={!student._id}
+                        disabled={!student._id || completedRows.has(student._id)}
                         className={`px-2 py-1 rounded ${
                           completedRows.has(student._id)
                             ? "bg-red-500 text-white hover:bg-red-600"
                             : "bg-green-500 text-white hover:bg-green-600"
-                        } ${!student._id ? "opacity-50 cursor-not-allowed" : ""}`}
+                        } ${!student._id || completedRows.has(student._id) ? "opacity-50 cursor-not-allowed" : ""}`}
                       >
                         {completedRows.has(student._id)
-                          ? formatDate(student.internshipCompletionDate)
-                          : `Complete on ${formatDate(student.internshipsenddate)}`}
+                          ? student.internshipCompletionDate || "Completed"
+                          : student.internshipsenddate || "Complete"}
                       </Button>
                     </td>
                     <td className="py-2 px-4 border-b">{student.batch || "N/A"}</td>
                     <td className="py-2 px-4 border-b">{student.course || "N/A"}</td>
                     <td className="py-2 px-4 border-b">{student.internship || "N/A"}</td>
                     <td className="py-2 px-4 border-b">{student.company || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.skills.join(", ") || "N/A"}</td>
+                    <td className="py-2 px-4 border-b">{Array.isArray(student.skills) ? student.skills.join(", ") : "N/A"}</td>
                     <td className="py-2 px-4 border-b">{student.hrRound || "N/A"}</td>
                     <td className="py-2 px-4 border-b">{student.techRound || "N/A"}</td>
                     <td className="py-2 px-4 border-b">
                       {student.resume ? (
                         <a
-                          href={`http://localhost:5001/${student.resume}`}
+                          href={`http://localhost:5000/${student.resume}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-blue-500 hover:underline"

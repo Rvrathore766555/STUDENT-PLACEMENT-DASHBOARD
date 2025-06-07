@@ -21,8 +21,6 @@ import {
   CommandInput,
   CommandItem,
 } from "@/components/ui/command";
-// Note: The following import is causing the error because the Popover component is not installed.
-// To fix this, run: npx shadcn@latest add popover
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -92,10 +90,10 @@ function Performance() {
   useEffect(() => {
     const fetchStudents = async () => {
       try {
-        const response = await axios.get("http://localhost:5002/api/performance", {
+        const response = await axios.get("http://localhost:5000/api/performance", {
           timeout: 10000,
         });
-        setStudents(response.data);
+        setStudents(response.data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
         // Set names for autocomplete suggestions
         const names = [...new Set(response.data.map((student) => student.name))];
         setNameOptions(names);

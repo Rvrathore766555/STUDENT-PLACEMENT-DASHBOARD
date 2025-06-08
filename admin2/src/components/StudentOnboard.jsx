@@ -54,6 +54,7 @@ const StudentOnboard = () => {
   const [selectedStudents, setSelectedStudents] = useState(new Set());
   const tableRef = useRef(null);
 
+  // Function to fetch name suggestions for autocomplete
   const fetchNameSuggestions = async (query) => {
     try {
       const response = await axios.get(
@@ -70,12 +71,13 @@ const StudentOnboard = () => {
       );
       setNameOptions(names);
     } catch (error) {
-      console.error("Error fetching name suggestions from INTERNSHIP_RANVEER:", error.message);
+      console.error("Error fetching name suggestions:", error.message);
       toast.error("Failed to fetch name suggestions.");
       setNameOptions([]);
     }
   };
 
+  // Function to fetch student details based on selected name
   const fetchStudentDetails = async (selectedName) => {
     try {
       const response = await axios.get(
@@ -98,11 +100,12 @@ const StudentOnboard = () => {
         toast.error("No matching student found.");
       }
     } catch (error) {
-      console.error("Error fetching student details from INTERNSHIP_RANVEER:", error.message);
+      console.error("Error fetching student details:", error.message);
       toast.error("Failed to fetch student details.");
     }
   };
 
+  // Function to fetch full student data
   const fetchFullStudentData = async (selectedName) => {
     try {
       const response = await axios.get(
@@ -135,16 +138,18 @@ const StudentOnboard = () => {
         throw new Error("No matching student found.");
       }
     } catch (error) {
-      console.error("Error fetching full student data from INTERNSHIP_RANVEER:", error.message);
+      console.error("Error fetching full student data:", error.message);
       throw error;
     }
   };
 
+  // Handle input changes
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
   };
 
+  // Handle name input change for autocomplete
   const handleNameChange = (e) => {
     const value = e.target.value;
     setFormData({ ...formData, name: value || "" });
@@ -155,6 +160,7 @@ const StudentOnboard = () => {
     }
   };
 
+  // Handle name selection from autocomplete
   const handleNameSelect = (value) => {
     setFormData((prevFormData) => ({
       ...prevFormData,
@@ -167,6 +173,7 @@ const StudentOnboard = () => {
     }
   };
 
+  // Format date to DD/MM/YYYY
   const formatDate = (date) => {
     if (!date || !(date instanceof Date) || isNaN(date)) return "";
     const day = String(date.getDate()).padStart(2, "0");
@@ -175,32 +182,36 @@ const StudentOnboard = () => {
     return `${day}/${month}/${year}`;
   };
 
+  // Parse date string from DD/MM/YYYY
   const parseDateString = (dateString) => {
     if (!dateString || !/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/.test(dateString)) return null;
     const [day, month, year] = dateString.split("/").map(Number);
     return new Date(year, month - 1, day);
   };
 
+  // Fetch all students
   const fetchStudents = async () => {
     try {
       const response = await axios.get("http://localhost:5000/api/students", {
         timeout: 10000,
       });
-      const parsedStudents = response.data.map((student) => ({
+      const parsedStudents = response.data.data.map((student) => ({
         ...student,
         internshipstartdate: student.internshipstartdate,
         internshipenddate: student.internshipenddate,
         internshipCompletionDate: student.internshipCompletionDate || null,
+        isCompleted: student.isCompleted || false,
       }));
       const sortedStudents = [...parsedStudents].sort((a, b) => b._id.localeCompare(a._id));
       setStudents(sortedStudents);
-      setCompletedRows(new Set());
+      setCompletedRows(new Set(sortedStudents.filter((s) => s.isCompleted).map((s) => s._id)));
     } catch (error) {
       console.error("Error fetching students:", error.message);
       toast.error("Failed to fetch students.");
     }
   };
 
+  // Handle table scroll to show/hide arrows
   const handleScroll = () => {
     if (tableRef.current) {
       const { scrollTop, scrollHeight, clientHeight } = tableRef.current;
@@ -212,6 +223,7 @@ const StudentOnboard = () => {
     }
   };
 
+  // Handle form submission for onboarding
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
@@ -266,7 +278,7 @@ const StudentOnboard = () => {
       try {
         fullStudentData = await fetchFullStudentData(formData.name.trim());
       } catch (error) {
-        return toast.error("Failed to fetch complete student data from internship API: " + error.message);
+        return toast.error("Failed to fetch complete student data: " + error.message);
       }
 
       const submissionData = {
@@ -289,18 +301,11 @@ const StudentOnboard = () => {
         hrContact: fullStudentData.hrContact || "",
       };
 
-      console.log("Submitting data to Student backend:", submissionData);
-
       const response = await axios.post(
         "http://localhost:5000/api/students",
         submissionData,
         { timeout: 10000 }
       );
-
-      if (!response.data._id) {
-        console.error("Backend response does not contain _id:", response.data);
-        return toast.error("Failed to onboard student: No ID returned from backend.");
-      }
 
       setFormData({
         name: "",
@@ -313,20 +318,15 @@ const StudentOnboard = () => {
       });
       toast.success("Student onboarded successfully!");
       setOpenDialog(false);
-
       await fetchStudents();
     } catch (error) {
-      console.error("Error onboarding student:", {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status,
-      });
       const errorMessage =
-        error.response?.data?.message || "Failed to onboard student. Please check all input data.";
+        error.response?.data?.message || "Failed to onboard student.";
       toast.error(errorMessage);
     }
   };
 
+  // Handle edit action
   const handleEdit = (student) => {
     setEditStudentId(student._id);
     setFormData({
@@ -341,6 +341,7 @@ const StudentOnboard = () => {
     setEditDialog(true);
   };
 
+  // Handle edit form submission
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     try {
@@ -415,16 +416,11 @@ const StudentOnboard = () => {
         endYear,
       };
 
-      const response = await axios.patch(
+      await axios.patch(
         `http://localhost:5000/api/students/${editStudentId}`,
         updateData,
         { timeout: 10000 }
       );
-
-      if (!response.data._id) {
-        console.error("Backend response does not contain _id:", response.data);
-        return toast.error("Failed to update student: No ID returned from backend.");
-      }
 
       setFormData({
         name: "",
@@ -440,17 +436,13 @@ const StudentOnboard = () => {
       toast.success("Student updated successfully!");
       await fetchStudents();
     } catch (error) {
-      console.error("Error updating student:", {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status,
-      });
       const errorMessage =
-        error.response?.data?.message || "Failed to update student. Please check all input data.";
+        error.response?.data?.message || "Failed to update student.";
       toast.error(errorMessage);
     }
   };
 
+  // Handle single student deletion
   const handleDelete = async (studentId) => {
     if (!window.confirm("Are you sure you want to delete this student?")) return;
     try {
@@ -460,17 +452,13 @@ const StudentOnboard = () => {
       toast.success("Student deleted successfully!");
       await fetchStudents();
     } catch (error) {
-      console.error("Error deleting student:", {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status,
-      });
       const errorMessage =
-        error.response?.data?.message || "Failed to delete student due to server error.";
+        error.response?.data?.message || "Failed to delete student.";
       toast.error(errorMessage);
     }
   };
 
+  // Handle bulk deletion
   const handleBulkDelete = async () => {
     if (selectedStudents.size === 0) {
       toast.error("Please select at least one student to delete.");
@@ -487,22 +475,19 @@ const StudentOnboard = () => {
       setShowDeleteMode(false);
       await fetchStudents();
     } catch (error) {
-      console.error("Error deleting students:", {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status,
-      });
       const errorMessage =
-        error.response?.data?.message || "Failed to delete selected students due to server error.";
+        error.response?.data?.message || "Failed to delete selected students.";
       toast.error(errorMessage);
     }
   };
 
+  // Toggle delete mode
   const handleToggleDeleteMode = () => {
     setShowDeleteMode((prev) => !prev);
     setSelectedStudents(new Set());
   };
 
+  // Handle checkbox selection for bulk delete
   const handleCheckboxChange = (studentId) => {
     setSelectedStudents((prev) => {
       const newSet = new Set(prev);
@@ -515,72 +500,69 @@ const StudentOnboard = () => {
     });
   };
 
+  // Handle marking internship as complete
   const handleCompleteClick = async (studentId, index, student) => {
     try {
       if (!studentId) {
-        throw new Error("Invalid student ID. Please reload the page or re-onboard the student.");
+        throw new Error("Invalid student ID.");
+      }
+      if (student.isCompleted) {
+        toast.warn("Student already marked as complete.");
+        return;
       }
 
-      const today = new Date();
-      const formattedToday = formatDate(today);
-
-      const updateResponse = await axios.patch(
-        `http://localhost:5000/api/students/${studentId}`,
-        { internshipCompletionDate: formattedToday },
+      const response = await axios.post(
+        `http://localhost:5000/api/students/complete/${studentId}`,
+        {},
         { timeout: 10000 }
       );
 
-      if (!updateResponse.data) {
-        throw new Error("Failed to update internship completion date in student backend.");
-      }
-
-      console.log("Student backend updated successfully:", updateResponse.data);
-
-      const submissionData = {
-        name: student.name || "",
-        email: student.email || "",
-        phoneNo: student.phoneNo || "",
-        internshipstartdate: student.internshipstartdate || "",
-        internshipenddate: student.internshipenddate || "",
-        internshipCompletionDate: formattedToday,
-      };
-
-      console.log("Data being sent to PERFORMANCE_BACKEND:", submissionData);
-
-      const performanceResponse = await axios.post(
-        "http://localhost:5002/api/performance",
-        submissionData,
+      // Check if data was saved to performance table
+      const checkPerformance = await axios.get(
+        `http://localhost:5000/api/performance?studentId=${studentId}`,
         { timeout: 10000 }
       );
 
-      if (!performanceResponse.data) {
-        throw new Error("Failed to send data to performance backend.");
+      if (checkPerformance.data.data && checkPerformance.data.data.length > 0) {
+        setCompletedRows((prev) => new Set([...prev, studentId]));
+        await fetchStudents();
+        toast.success("Data added in performance!");
+      } else {
+        throw new Error("Data not found in performance table.");
       }
-
-      console.log("Performance backend response:", performanceResponse.data);
-
-      setCompletedRows((prev) => new Set([...prev, studentId]));
-      await fetchStudents();
-
-      toast.success("Internship completion date updated and data sent to performance backend successfully!");
     } catch (error) {
-      console.error("Error in handleCompleteClick:", error.response?.data || error.message);
-      const errorMessage =
-        error.response?.data?.message ||
-        error.message ||
-        "Failed to update internship completion date or send data to performance backend.";
-      toast.error(errorMessage);
+      console.error("Error in handleCompleteClick:", error.message);
+      // Even if server returns 500, check performance table
+      try {
+        const checkPerformance = await axios.get(
+          `http://localhost:5000/api/performance?studentId=${studentId}`,
+          { timeout: 10000 }
+        );
+        if (checkPerformance.data.data && checkPerformance.data.data.length > 0) {
+          setCompletedRows((prev) => new Set([...prev, studentId]));
+          await fetchStudents();
+          toast.success("Data added in performance!");
+        } else {
+          toast.error("Failed to mark internship as complete.");
+        }
+      } catch (checkError) {
+        console.error("Error checking performance:", checkError.message);
+        toast.error("Failed to mark internship as complete.");
+      }
     }
   };
 
+  // Handle end date button click (for compatibility)
   const handleEndDateButtonClick = (studentId) => {
     setCompletedRows((prev) => new Set([...prev, studentId]));
   };
 
+  // Open dialog for onboarding
   const handleOpenDialog = () => {
     setOpenDialog(true);
   };
 
+  // Close onboarding dialog
   const handleCloseDialog = () => {
     setOpenDialog(false);
     setFormData({
@@ -594,6 +576,7 @@ const StudentOnboard = () => {
     });
   };
 
+  // Close edit dialog
   const handleCloseEditDialog = () => {
     setEditDialog(false);
     setEditStudentId(null);
@@ -608,6 +591,7 @@ const StudentOnboard = () => {
     });
   };
 
+  // Fetch students on component mount
   useEffect(() => {
     fetchStudents();
   }, []);
@@ -626,9 +610,9 @@ const StudentOnboard = () => {
         </Button>
         <Button
           onClick={handleToggleDeleteMode}
-          className={`text-white ${showDeleteMode ? 'bg-gray-500 hover:bg-gray-600' : 'bg-red-500 hover:bg-red-600'}`}
+          className={showDeleteMode ? "bg-gray-500 text-white hover:bg-gray-600" : "bg-blue-500 text-white hover:bg-blue-600"}
         >
-          {showDeleteMode ? 'Cancel Delete' : 'Delete'}
+          {showDeleteMode ? "Cancel Delete" : "Delete"}
         </Button>
         {showDeleteMode && (
           <Button
@@ -796,200 +780,199 @@ const StudentOnboard = () => {
               />
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className={cn(
-                      "w-full justify-start text-left font-normal",
-                      !formData.internshipstartdate && "text-muted-foreground"
-                    )}
                   >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {formData.internshipstartdate ? format(formData.internshipstartdate, "PPP") : <span>Internship Start Date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    selected={formData.internshipstartdate}
-                    onSelect={(newValue) => {
-                      setFormData((prev) => ({ ...prev, internshipstartdate: newValue }));
-                    }}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-              <Popover>
-                <PopoverTrigger asChild>
                   <Button
-                    variant="outline"
-                    className={cn(
-                      "w-full justify-start text-left font-normal",
-                      !formData.internshipenddate && "text-muted-foreground"
-                    )}
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {formData.internshipenddate ? format(formData.internshipenddate, "PPP") : <span>Internship End Date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    selected={formData.internshipenddate}
-                    onSelect={(newValue) => {
-                      setFormData((prev) => ({ ...prev, internshipenddate: newValue }));
-                    }}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-              <Input
-                placeholder="Start Year"
-                name="startYear"
-                value={formData.startYear}
-                onChange={handleInputChange}
-                className="w-full"
-                required
-              />
-              <Input
-                placeholder="End Year"
-                name="endYear"
-                value={formData.endYear}
-                onChange={handleInputChange}
-                className="w-full"
-                required
-              />
-            </div>
-            <DialogFooter>
-              <Button
-                onClick={handleCloseEditDialog}
-                className="bg-red-500 text-white hover:bg-red-600"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                className="bg-blue-500 text-white hover:bg-blue-600"
-              >
-                Save
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal",
+                        !formData.internshipstartdate && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {formData.internshipstartdate ? format(formData.internshipstartdate, "PPP") : <span>Internship Start Date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                    <Calendar
+                      mode="single"
+                      selected={formData.internshipstartdate}
+                      onSelect={(newValue) => {
+                        setFormData((prev) => ({ ...prev, internshipstartdate: newValue }));
+                      }}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-full justify-start text-left font-normal",
+                        !formData.internshipenddate && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {formData.internshipenddate ? format(formData.internshipenddate, "PPP") : <span>Internship End Date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                    <Calendar
+                      mode="single"
+                      selected={formData.internshipenddate}
+                      onSelect={(newValue) => {
+                        setFormData((prev) => ({ ...prev, internshipenddate: newValue }));
+                      }}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+                <Input
+                  placeholder="Start Year"
+                  name="startYear"
+                  value={formData.startYear}
+                  onChange={handleInputChange}
+                  className="w-full"
+                  required
+                />
+                <Input
+                  placeholder="End Year"
+                  name="endYear"
+                  value={formData.endYear}
+                  onChange={handleInputChange}
+                  className="w-full"
+                  required
+                />
+              </div>
+              <DialogFooter>
+                <Button
+                  onClick={handleCloseEditDialog}
+                  className="bg-red-500 text-white hover:bg-red-600"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  className="bg-blue-500 text-white hover:bg-blue-600"
+                >
+                  Save
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
 
-      <div className="overflow-x-auto">
-        <div
-          className="max-h-[400px] overflow-y-auto"
-          ref={tableRef}
-          onScroll={handleScroll}
-        >
-          <table className="min-w-full bg-white border border-gray-200">
-            <thead className="sticky top-0 bg-white z-10">
-              <tr>
-                {showDeleteMode && (
-                  <th className="py-2 px-4 border-b">Select</th>
-                )}
-                <th className="py-2 px-4 border-b">
-                  <div className="flex items-center">
-                    Name
-                    {showScrollUp && (
-                      <ArrowUp className="ml-2 h-4 w-4 text-gray-500" />
-                    )}
-                    {showScrollDown && (
-                      <ArrowDown className="ml-2 h-4 w-4 text-gray-500" />
-                    )}
-                  </div>
-                </th>
-                <th className="py-2 px-4 border-b">Batch</th>
-                <th className="py-2 px-4 border-b">Course</th>
-                <th className="py-2 px-4 border-b">Internship</th>
-                <th className="py-2 px-4 border-b">Internship Start Date</th>
-                <th className="py-2 px-4 border-b">Internship End Date</th>
-                <th className="py-2 px-4 border-b">Company</th>
-                <th className="py-2 px-4 border-b">Skills</th>
-                <th className="py-2 px-4 border-b">HR Round</th>
-                <th className="py-2 px-4 border-b">Tech Round</th>
-                <th className="py-2 px-4 border-b">Resume</th>
-                <th className="py-2 px-4 border-b">HR Contact</th>
-                <th className="py-2 px-4 border-b">Email ID</th>
-                <th className="py-2 px-4 border-b">Phone Number</th>
-                <th className="py-2 px-4 border-b">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {students.length === 0 ? (
+        <div className="overflow-x-auto">
+          <div
+            className="max-h-[400px] overflow-y-auto"
+            ref={tableRef}
+            onScroll={handleScroll}
+          >
+            <table className="min-w-full bg-white border border-gray-200">
+              <thead className="sticky top-0 bg-white z-10">
                 <tr>
-                  <td className="py-2 px-4 border-b" colSpan={showDeleteMode ? 16 : 15}>
-                    No data available
-                  </td>
+                  {showDeleteMode && (
+                    <th className="py-2 px-4 border-b">Select</th>
+                  )}
+                  <th className="py-2 px-4 border-b">
+                    <div className="flex items-center">
+                      Name
+                      {showScrollUp && (
+                        <ArrowUp className="ml-2 h-4 w-4 text-gray-500" />
+                      )}
+                      {showScrollDown && (
+                        <ArrowDown className="ml-2 h-4 w-4 text-gray-500" />
+                      )}
+                    </div>
+                  </th>
+                  <th className="py-2 px-4 border-b">Batch</th>
+                  <th className="py-2 px-4 border-b">Course</th>
+                  <th className="py-2 px-4 border-b">Internship</th>
+                  <th className="py-2 px-4 border-b">Internship Start Date</th>
+                  <th className="py-2 px-4 border-b">Internship Completion</th>
+                  <th className="py-2 px-4 border-b">Company</th>
+                  <th className="py-2 px-4 border-b">Skills</th>
+                  <th className="py-2 px-4 border-b">HR Round</th>
+                  <th className="py-2 px-4 border-b">Tech Round</th>
+                  <th className="py-2 px-4 border-b">Resume</th>
+                  <th className="py-2 px-4 border-b">HR Contact</th>
+                  <th className="py-2 px-4 border-b">Email ID</th>
+                  <th className="py-2 px-4 border-b">Phone Number</th>
+                  <th className="py-2 px-4 border-b">Actions</th>
                 </tr>
-              ) : (
-                students.map((student, index) => (
-                  <tr key={student._id || index}>
-                    {showDeleteMode && (
-                      <td className="py-2 px-4 border-b">
-                        <input
-                          type="checkbox"
-                          checked={selectedStudents.has(student._id)}
-                          onChange={() => handleCheckboxChange(student._id)}
-                          className="h-4 w-4"
-                        />
-                      </td>
-                    )}
-                    <td className="py-2 px-4 border-b">{student.name || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.batch || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.courseName || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.alignedInternship || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.internshipstartdate || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">
-                      <Button
-                        onClick={() => handleEndDateButtonClick(student._id)}
-                        disabled={!student._id || completedRows.has(student._id)}
-                        className={`px-2 py-1 rounded ${
-                          completedRows.has(student._id)
-                            ? "bg-red-500 text-white hover:bg-red-600"
-                            : "bg-green-500 text-white hover:bg-green-600"
-                        } ${!student._id || completedRows.has(student._id) ? "opacity-50 cursor-not-allowed" : ""}`}
-                      >
-                        {completedRows.has(student._id)
-                          ? student.internshipenddate || "N/A"
-                          : `Complete on ${student.internshipenddate || "N/A"}`}
-                      </Button>
-                    </td>
-                    <td className="py-2 px-4 border-b">{student.companyName || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{Array.isArray(student.skills) ? student.skills.join(", ") : student.skills || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.hrRound || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.techRound || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.resume || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.hrContact || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.email || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.phoneNo || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleEdit(student)}>
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleDelete(student._id)}>
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+              </thead>
+              <tbody>
+                {students.length === 0 ? (
+                  <tr>
+                    <td className="py-2 px-4 border-b" colSpan={showDeleteMode ? 16 : 15}>
+                      No data available
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  students.map((student, index) => (
+                    <tr key={student._id || index}>
+                      {showDeleteMode && (
+                        <td className="py-2 px-4 border-b">
+                          <input
+                            type="checkbox"
+                            checked={selectedStudents.has(student._id)}
+                            onChange={() => handleCheckboxChange(student._id)}
+                            className="h-4 w-4"
+                          />
+                        </td>
+                      )}
+                      <td className="py-2 px-4 border-b">{student.name || "N/A"}</td>
+                      <td className="py-2 px-4 border-b">{student.batch || "-"}</td>
+                      <td className="py-2 px-4 border-b">{student.courseName || "N/A"}</td>
+                      <td className="py-2 px-4 border-b">{student.alignedInternship || "N/A"}</td>
+                      <td className="py-2 px-4 border-b">{student.internshipstartdate || "N/A"}</td>
+                      <td className="py-2 px-4 border-b">
+                        <Button
+                          onClick={() => handleCompleteClick(student._id, index, student)}
+                          disabled={student.isCompleted}
+                          className={`px-2 py-1 rounded ${
+                            student.isCompleted
+                              ? "bg-red-500 text-white hover:bg-red-600"
+                              : "bg-green-500 text-white hover:bg-green-600"
+                          } ${student.isCompleted ? "opacity-50 cursor-not-allowed" : ""}`}
+                        >
+                          {student.isCompleted ? "Completed" : "Complete"}
+                        </Button>
+                      </td>
+                      <td className="py-2 px-4 border-b">{student.companyName || "N/A"}</td>
+                      <td className="py-2 px-4 border-b">{Array.isArray(student.skills) ? student.skills.join(", ") : student.skills || "N/A"}</td>
+                      <td className="py-2 px-4 border-b">{student.hrRound || "N/A"}</td>
+                      <td className="py-2 px-4 border-b">{student.techRound || "N/A"}</td>
+                      <td className="py-2 px-4 border-b">{student.resume || "N/A"}</td>
+                      <td className="py-2 px-4 border-b">{student.hrContact || "N/A"}</td>
+                      <td className="py-2 px-4 border-b">{student.email || "N/A"}</td>
+                      <td className="py-2 px-4 border-b">{student.phoneNo || "N/A"}</td>
+                      <td className="py-2 px-4 border-b">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleEdit(student)}>
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleDelete(student._id)}>
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
-    </div>
-  );
-};
+    );
+  };
 
-export default StudentOnboard;
+  export default StudentOnboard;

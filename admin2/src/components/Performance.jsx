@@ -29,27 +29,33 @@ import { cn } from "@/lib/utils";
 const formSchema = z.object({
   name: z.string().min(1, { message: "Name is required" }),
   email: z.string().email({ message: "Invalid email address" }).optional(),
-  phone: z.string().length(10, { message: "Phone number must be 10 digits" }).regex(/^[0-9]+$/, "Phone number must contain only digits").optional(),
+  phoneNo: z.string().length(10, { message: "Phone number must be 10 digits" }).regex(/^[0-9]+$/, "Phone number must contain only digits").optional(),
   performance: z.enum(["Average", "Good", "Excellent"]).optional(),
   projectsDone: z.number().min(0).max(50).optional(),
-  startYear: z.string().regex(
+  internshipstartdate: z.string().regex(
     /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
     "Start date must be in DD/MM/YYYY format"
   ).optional(),
-  endYear: z.string().regex(
+  internshipenddate: z.string().regex(
     /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
     "End date must be in DD/MM/YYYY format"
   ).optional(),
-  batch: z.string().optional(),
-  course: z.string().optional(),
-  internship: z.string().optional(),
-  company: z.string().optional(),
+  internshipCompletionDate: z.string().regex(
+    /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
+    "Completion date must be in DD/MM/YYYY format"
+  ).optional(),
+  batch: z.number().optional(),
+  courseName: z.string().optional(),
+  alignedInternship: z.string().optional(),
+  companyName: z.string().optional(),
   skills: z.array(z.string()).optional(),
-  hrRound: z.string().optional(),
-  techRound: z.string().optional(),
+  hrRound: z.enum(["Yes", "No"]).optional(),
+  techRound: z.enum(["Yes", "No"]).optional(),
   resume: z.string().optional(),
   domain: z.string().optional(),
-  hrContact: z.string().optional(),
+  hrContact: z.string().length(10, { message: "HR contact must be 10 digits" }).regex(/^[0-9]+$/, "HR contact must contain only digits").optional(),
+  startYear: z.number().min(2000).max(2030).optional(),
+  endYear: z.number().min(2000).max(2030).optional(),
 });
 
 function Performance() {
@@ -59,7 +65,7 @@ function Performance() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [studentToDelete, setStudentToDelete] = useState(null);
   const [editStudent, setEditStudent] = useState(null);
-  const [nameOptions, setNameOptions] = useState([]); // For autocomplete suggestions
+  const [nameOptions, setNameOptions] = useState([]);
   const [openCombobox, setOpenCombobox] = useState(false);
 
   // Initialize form
@@ -68,35 +74,37 @@ function Performance() {
     defaultValues: {
       name: "",
       email: "",
-      phone: "",
+      phoneNo: "",
       performance: undefined,
       projectsDone: undefined,
-      startYear: "",
-      endYear: "",
-      batch: "",
-      course: "",
-      internship: "",
-      company: "",
+      internshipstartdate: "",
+      internshipenddate: "",
+      internshipCompletionDate: "",
+      batch: undefined,
+      courseName: "",
+      alignedInternship: "",
+      companyName: "",
       skills: [],
-      hrRound: "",
-      techRound: "",
+      hrRound: undefined,
+      techRound: undefined,
       resume: "",
       domain: "",
       hrContact: "",
+      startYear: undefined,
+      endYear: undefined,
     },
   });
 
-  // Fetch students from PERFORMANCE_BACKEND for table display
+  // Fetch students
   useEffect(() => {
     const fetchStudents = async () => {
       try {
         const response = await axios.get("http://localhost:5000/api/performance", {
           timeout: 10000,
         });
-        setStudents(response.data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
-        // Set names for autocomplete suggestions
-        const names = [...new Set(response.data.map((student) => student.name))];
-        setNameOptions(names);
+        const data = response.data.data || [];
+        setStudents(data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+        setNameOptions([...new Set(data.map((student) => student.name))]);
         toast.success("Students data fetched successfully!");
       } catch (error) {
         console.error("Error fetching students:", error);
@@ -106,31 +114,34 @@ function Performance() {
     fetchStudents();
   }, []);
 
-  // Fetch student details for auto-fill when a name is selected
+  // Fetch student details for auto-fill
   const fetchStudentDetails = async (selectedName) => {
     try {
-      const response = await axios.get("http://localhost:5002/api/performance");
-      const student = response.data.find((item) => item.name === selectedName);
+      const response = await axios.get("http://localhost:5000/api/performance");
+      const student = response.data.data.find((item) => item.name === selectedName);
       if (student) {
-        setEditStudent(student); // Set editStudent to enable update mode
+        setEditStudent(student);
         form.reset({
           name: student.name || "",
           email: student.email || "",
-          phone: student.phone || "",
+          phoneNo: student.phoneNo || "",
           performance: student.performance || undefined,
           projectsDone: student.projectsDone !== undefined ? student.projectsDone : undefined,
-          startYear: student.startYear || "",
-          endYear: student.endYear || "",
-          batch: student.batch || "",
-          course: student.course || "",
-          internship: student.internship || "",
-          company: student.company || "",
+          internshipstartdate: student.internshipstartdate || "",
+          internshipenddate: student.internshipenddate || "",
+          internshipCompletionDate: student.internshipCompletionDate || "",
+          batch: student.batch || undefined,
+          courseName: student.courseName || "",
+          alignedInternship: student.alignedInternship || "",
+          companyName: student.companyName || "",
           skills: student.skills || [],
-          hrRound: student.hrRound || "",
-          techRound: student.techRound || "",
+          hrRound: student.hrRound || undefined,
+          techRound: student.techRound || undefined,
           resume: student.resume || "",
           domain: student.domain || "",
           hrContact: student.hrContact || "",
+          startYear: student.startYear || undefined,
+          endYear: student.endYear || undefined,
         });
       } else {
         toast.error("No matching student found.");
@@ -142,7 +153,7 @@ function Performance() {
     }
   };
 
-  // Handle name change for combobox input
+  // Handle name change
   const handleNameChange = (value) => {
     form.setValue("name", value || "");
     const filteredOptions = students
@@ -151,64 +162,76 @@ function Performance() {
     setNameOptions([...new Set(filteredOptions)]);
   };
 
-  // Handle name selection from combobox
+  // Handle name selection
   const handleNameSelect = (value) => {
     form.setValue("name", value || "");
-    form.setValue("email", "");
-    form.setValue("phone", "");
     if (value) {
       fetchStudentDetails(value);
     } else {
       setEditStudent(null);
+      form.reset({
+        name: "",
+        email: "",
+        phoneNo: "",
+        performance: undefined,
+        projectsDone: undefined,
+        internshipstartdate: "",
+        internshipenddate: "",
+        internshipCompletionDate: "",
+        batch: undefined,
+        courseName: "",
+        alignedInternship: "",
+        companyName: "",
+        skills: [],
+        hrRound: undefined,
+        techRound: undefined,
+        resume: "",
+        domain: "",
+        hrContact: "",
+        startYear: undefined,
+        endYear: undefined,
+      });
     }
     setOpenCombobox(false);
   };
 
   // Handle form submission
   const onSubmit = async (data) => {
-    console.log("Form submitted with data:", data); // Debugging log
-    console.log("Form errors:", form.formState.errors); // Debugging log
-
-    if (!editStudent) {
-      toast.error("Please select a student to update.");
+    if (!editStudent?._id) {
+      toast.error("Please select a valid student to update.");
       return;
     }
 
     try {
-      // Only send performance and projectsDone for update
       const updateData = {
         performance: data.performance,
         projectsDone: data.projectsDone,
       };
-      console.log("Update data to send:", updateData); // Debugging log
-
-      // Update existing student
       const response = await axios.put(
-        `http://localhost:5002/api/performance/${editStudent._id}`,
+        `http://localhost:5000/api/performance/${editStudent._id}`,
         updateData
       );
-      console.log("Update response:", response.data); // Debugging log
       setStudents(students.map((student) =>
-        student._id === editStudent._id ? { ...student, ...updateData } : student
+        student._id === editStudent._id ? { ...student, ...response.data.data } : student
       ));
+      setNameOptions([...new Set(students.map((student) => student.name))]);
       toast.success("Student updated successfully!");
       setIsFormOpen(false);
       form.reset();
       setEditStudent(null);
     } catch (error) {
-      console.error("Error updating student:", error.response?.data || error.message); // Debugging log
-      toast.error(error.response?.data?.message || "Failed to update student data.");
+      toast.error(error.response?.data?.error || "Failed to update student data.");
     }
   };
 
-  // Handle row selection for bulk delete
+  // Handle row selection
   const handleRowSelect = (id) => {
     setSelectedRows((prev) =>
       prev.includes(id) ? prev.filter((rowId) => rowId !== id) : [...prev, id]
     );
   };
 
-  // Handle select all rows
+  // Handle select all
   const handleSelectAll = () => {
     if (selectedRows.length === students.length) {
       setSelectedRows([]);
@@ -227,9 +250,9 @@ function Performance() {
   const handleConfirmBulkDelete = async () => {
     try {
       await Promise.all(
-        selectedRows.map(async (id) => {
-          await axios.delete(`http://localhost:5002/api/performance/${id}`);
-        })
+        selectedRows.map((id) =>
+          axios.delete(`http://localhost:5000/api/performance/${id}`)
+        )
       );
       const remainingStudents = students.filter((student) => !selectedRows.includes(student._id));
       setStudents(remainingStudents);
@@ -238,7 +261,6 @@ function Performance() {
       setIsDeleteModalOpen(false);
       toast.success("Selected students deleted successfully!");
     } catch (error) {
-      console.error("Error deleting students:", error);
       toast.error("Failed to delete selected students.");
     }
   };
@@ -251,7 +273,7 @@ function Performance() {
 
   const handleConfirmDelete = async () => {
     try {
-      await axios.delete(`http://localhost:5002/api/performance/${studentToDelete}`);
+      await axios.delete(`http://localhost:5000/api/performance/${studentToDelete}`);
       const remainingStudents = students.filter((student) => student._id !== studentToDelete);
       setStudents(remainingStudents);
       setNameOptions([...new Set(remainingStudents.map((student) => student.name))]);
@@ -259,7 +281,6 @@ function Performance() {
       setIsDeleteModalOpen(false);
       toast.success("Student deleted successfully!");
     } catch (error) {
-      console.error("Error deleting student:", error);
       toast.error("Failed to delete student.");
     }
   };
@@ -270,21 +291,24 @@ function Performance() {
     form.reset({
       name: student.name || "",
       email: student.email || "",
-      phone: student.phone || "",
+      phoneNo: student.phoneNo || "",
       performance: student.performance || undefined,
       projectsDone: student.projectsDone !== undefined ? student.projectsDone : undefined,
-      startYear: student.startYear || "",
-      endYear: student.endYear || "",
-      batch: student.batch || "",
-      course: student.course || "",
-      internship: student.internship || "",
-      company: student.company || "",
+      internshipstartdate: student.internshipstartdate || "",
+      internshipenddate: student.internshipenddate || "",
+      internshipCompletionDate: student.internshipCompletionDate || "",
+      batch: student.batch || undefined,
+      courseName: student.courseName || "",
+      alignedInternship: student.alignedInternship || "",
+      companyName: student.companyName || "",
       skills: student.skills || [],
-      hrRound: student.hrRound || "",
-      techRound: student.techRound || "",
+      hrRound: student.hrRound || undefined,
+      techRound: student.techRound || undefined,
       resume: student.resume || "",
       domain: student.domain || "",
       hrContact: student.hrContact || "",
+      startYear: student.startYear || undefined,
+      endYear: student.endYear || undefined,
     });
     setIsFormOpen(true);
   };
@@ -292,7 +316,7 @@ function Performance() {
   return (
     <div className="min-h-screen flex flex-col bg-gray-100 p-6">
       <ToastContainer position="top-center" autoClose={3000} />
-      {/* Top-right Create and Delete buttons */}
+      {/* Top-right buttons */}
       <div className="flex justify-end mb-4 gap-2">
         <Button
           className="bg-teal-600 hover:bg-teal-700 hover:shadow-md transition-all"
@@ -330,6 +354,7 @@ function Performance() {
               <TableHead className="text-teal-800 font-semibold">Email</TableHead>
               <TableHead className="text-teal-800 font-semibold">Start Date</TableHead>
               <TableHead className="text-teal-800 font-semibold">End Date</TableHead>
+              <TableHead className="text-teal-800 font-semibold">Completion Date</TableHead>
               <TableHead className="text-teal-800 font-semibold">Course</TableHead>
               <TableHead className="text-teal-800 font-semibold">Internship</TableHead>
               <TableHead className="text-teal-800 font-semibold">HR Round</TableHead>
@@ -352,17 +377,18 @@ function Performance() {
                     />
                   </TableCell>
                   <TableCell>{student.name || "N/A"}</TableCell>
-                  <TableCell>{student.phone || "N/A"}</TableCell>
-                  <TableCell>{student.email || ""}</TableCell>
-                  <TableCell>{student.startYear || "N/A"}</TableCell>
-                  <TableCell>{student.endYear || "N/A"}</TableCell>
-                  <TableCell>{student.course || "N/A"}</TableCell>
-                  <TableCell>{student.internship || "N/A"}</TableCell>
+                  <TableCell>{student.phoneNo || "N/A"}</TableCell>
+                  <TableCell>{student.email || "N/A"}</TableCell>
+                  <TableCell>{student.internshipstartdate || "N/A"}</TableCell>
+                  <TableCell>{student.internshipenddate || "N/A"}</TableCell>
+                  <TableCell>{student.internshipCompletionDate || "N/A"}</TableCell>
+                  <TableCell>{student.courseName || "N/A"}</TableCell>
+                  <TableCell>{student.alignedInternship || "N/A"}</TableCell>
                   <TableCell>{student.hrRound || "N/A"}</TableCell>
                   <TableCell>{student.techRound || "N/A"}</TableCell>
-                  <TableCell>{student.skills?.join(", ") || ""}</TableCell>
-                  <TableCell>{student.performance || ""}</TableCell>
-                  <TableCell>{student.projectsDone !== undefined ? student.projectsDone : ""}</TableCell>
+                  <TableCell>{student.skills?.join(", ") || "N/A"}</TableCell>
+                  <TableCell>{student.performance || "N/A"}</TableCell>
+                  <TableCell>{student.projectsDone !== undefined ? student.projectsDone : "N/A"}</TableCell>
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -395,7 +421,7 @@ function Performance() {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={14} className="text-center text-gray-500">
+                <TableCell colSpan={15} className="text-center text-gray-500">
                   No data available
                 </TableCell>
               </TableRow>
@@ -497,7 +523,7 @@ function Performance() {
               {/* Phone Field (Read-only) */}
               <FormField
                 control={form.control}
-                name="phone"
+                name="phoneNo"
                 render={({ field }) => (
                   <FormItem className="grid grid-cols-4 items-center gap-4">
                     <FormLabel className="text-right text-teal-800">Phone No.</FormLabel>

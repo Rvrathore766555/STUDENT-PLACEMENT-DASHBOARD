@@ -30,8 +30,8 @@ const formSchema = z.object({
   name: z.string().min(1, { message: "Name is required" }),
   email: z.string().email({ message: "Invalid email address" }).optional(),
   phoneNo: z.string().length(10, { message: "Phone number must be 10 digits" }).regex(/^[0-9]+$/, "Phone number must contain only digits").optional(),
-  performance: z.enum(["Average", "Good", "Excellent"]).optional(),
-  projectsDone: z.number().min(0).max(50).optional(),
+  performance: z.enum(["Average", "Good", "Excellent"], { message: "Performance rating is required" }),
+  projectsDone: z.number().min(0).max(50, { message: "Projects done must be between 0 and 50" }),
   internshipstartdate: z.string().regex(
     /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
     "Start date must be in DD/MM/YYYY format"
@@ -75,8 +75,8 @@ function Performance() {
       name: "",
       email: "",
       phoneNo: "",
-      performance: undefined,
-      projectsDone: undefined,
+      performance: "Average",
+      projectsDone: 0,
       internshipstartdate: "",
       internshipenddate: "",
       internshipCompletionDate: "",
@@ -96,28 +96,29 @@ function Performance() {
   });
 
   // Fetch students
+  const fetchStudents = async () => {
+    try {
+      const response = await axios.get("http://localhost:5000/api/performance", {
+        timeout: 10000,
+      });
+      const data = response.data.data || [];
+      setStudents(data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+      setNameOptions([...new Set(data.map((student) => student.name))]);
+      toast.success("Students data fetched successfully!");
+    } catch (error) {
+      console.error("Error fetching students:", error);
+      toast.error("Failed to fetch students data.");
+    }
+  };
+
   useEffect(() => {
-    const fetchStudents = async () => {
-      try {
-        const response = await axios.get("http://localhost:5000/api/performance", {
-          timeout: 10000,
-        });
-        const data = response.data.data || [];
-        setStudents(data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
-        setNameOptions([...new Set(data.map((student) => student.name))]);
-        toast.success("Students data fetched successfully!");
-      } catch (error) {
-        console.error("Error fetching students:", error);
-        toast.error("Failed to fetch students data.");
-      }
-    };
     fetchStudents();
   }, []);
 
   // Fetch student details for auto-fill
   const fetchStudentDetails = async (selectedName) => {
     try {
-      const response = await axios.get("http://localhost:5000/api/performance");
+      const response = await axios.get(`http://localhost:5000/api/performance?name=${encodeURIComponent(selectedName)}`);
       const student = response.data.data.find((item) => item.name === selectedName);
       if (student) {
         setEditStudent(student);
@@ -125,8 +126,8 @@ function Performance() {
           name: student.name || "",
           email: student.email || "",
           phoneNo: student.phoneNo || "",
-          performance: student.performance || undefined,
-          projectsDone: student.projectsDone !== undefined ? student.projectsDone : undefined,
+          performance: student.performance || "Average",
+          projectsDone: student.projectsDone !== undefined ? student.projectsDone : 0,
           internshipstartdate: student.internshipstartdate || "",
           internshipenddate: student.internshipenddate || "",
           internshipCompletionDate: student.internshipCompletionDate || "",
@@ -173,8 +174,8 @@ function Performance() {
         name: "",
         email: "",
         phoneNo: "",
-        performance: undefined,
-        projectsDone: undefined,
+        performance: "Average",
+        projectsDone: 0,
         internshipstartdate: "",
         internshipenddate: "",
         internshipCompletionDate: "",
@@ -209,18 +210,20 @@ function Performance() {
       };
       const response = await axios.put(
         `http://localhost:5000/api/performance/${editStudent._id}`,
-        updateData
+        updateData,
+        { timeout: 10000 }
       );
       setStudents(students.map((student) =>
         student._id === editStudent._id ? { ...student, ...response.data.data } : student
       ));
-      setNameOptions([...new Set(students.map((student) => student.name))]);
-      toast.success("Student updated successfully!");
+      toast.success("Performance updated successfully!");
       setIsFormOpen(false);
       form.reset();
       setEditStudent(null);
+      await fetchStudents(); // Refresh table data
     } catch (error) {
-      toast.error(error.response?.data?.error || "Failed to update student data.");
+      console.error("Error updating performance:", error);
+      toast.error(error.response?.data?.error || "Failed to update performance.");
     }
   };
 
@@ -254,13 +257,12 @@ function Performance() {
           axios.delete(`http://localhost:5000/api/performance/${id}`)
         )
       );
-      const remainingStudents = students.filter((student) => !selectedRows.includes(student._id));
-      setStudents(remainingStudents);
-      setNameOptions([...new Set(remainingStudents.map((student) => student.name))]);
+      await fetchStudents();
       setSelectedRows([]);
       setIsDeleteModalOpen(false);
       toast.success("Selected students deleted successfully!");
     } catch (error) {
+      console.error("Error deleting students:", error);
       toast.error("Failed to delete selected students.");
     }
   };
@@ -274,13 +276,12 @@ function Performance() {
   const handleConfirmDelete = async () => {
     try {
       await axios.delete(`http://localhost:5000/api/performance/${studentToDelete}`);
-      const remainingStudents = students.filter((student) => student._id !== studentToDelete);
-      setStudents(remainingStudents);
-      setNameOptions([...new Set(remainingStudents.map((student) => student.name))]);
+      await fetchStudents();
       setStudentToDelete(null);
       setIsDeleteModalOpen(false);
       toast.success("Student deleted successfully!");
     } catch (error) {
+      console.error("Error deleting student:", error);
       toast.error("Failed to delete student.");
     }
   };
@@ -292,8 +293,8 @@ function Performance() {
       name: student.name || "",
       email: student.email || "",
       phoneNo: student.phoneNo || "",
-      performance: student.performance || undefined,
-      projectsDone: student.projectsDone !== undefined ? student.projectsDone : undefined,
+      performance: student.performance || "Average",
+      projectsDone: student.projectsDone !== undefined ? student.projectsDone : 0,
       internshipstartdate: student.internshipstartdate || "",
       internshipenddate: student.internshipenddate || "",
       internshipCompletionDate: student.internshipCompletionDate || "",
@@ -585,9 +586,10 @@ function Performance() {
                             onValueChange={(value) => field.onChange(value[0])}
                             className="w-full"
                           />
-                          <span className="text-teal-800">{field.value !== undefined ? field.value : ""}</span>
+                          <span className="text-teal-800">{field.value !== undefined ? field.value : 0}</span>
                         </div>
                       </FormControl>
+                      <FormMessage className="text-red-500" />
                     </div>
                   </FormItem>
                 )}
@@ -597,7 +599,11 @@ function Performance() {
                   type="button"
                   variant="outline"
                   className="border-gray-300"
-                  onClick={() => setIsFormOpen(false)}
+                  onClick={() => {
+                    setIsFormOpen(false);
+                    setEditStudent(null);
+                    form.reset();
+                  }}
                 >
                   Cancel
                 </Button>

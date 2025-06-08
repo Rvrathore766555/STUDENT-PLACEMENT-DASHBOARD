@@ -9,7 +9,7 @@ const {
 
 router.get("/", getAllPerformances);
 router.post("/", createPerformance);
-router.patch("/:id", updatePerformance);
+router.put("/:id", updatePerformance); // Changed from patch to put
 router.delete("/:id", deletePerformance);
 
 module.exports = router;

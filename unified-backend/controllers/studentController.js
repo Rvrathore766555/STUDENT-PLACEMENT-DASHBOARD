@@ -116,8 +116,7 @@ exports.markAsComplete = async(req, res, next) => {
             internshipstartdate: student.internshipstartdate || "",
             internshipenddate: student.internshipenddate || "",
             internshipCompletionDate: formattedToday,
-            performance: "Average",
-            projectsDone: 0,
+
         };
 
         // Create performance record

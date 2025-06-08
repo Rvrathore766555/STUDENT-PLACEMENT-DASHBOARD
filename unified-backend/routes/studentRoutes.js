@@ -1,3 +1,4 @@
+// routes/studentRoutes.js
 const express = require("express");
 const router = express.Router();
 const {
@@ -12,6 +13,6 @@ router.get("/", getAllStudents);
 router.post("/", createStudent);
 router.patch("/:id", updateStudent);
 router.delete("/:id", deleteStudent);
-router.post("/complete/:id", markAsComplete);
+router.put("/complete/:id", markAsComplete); // Yeh line fix kiya
 
 module.exports = router;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -8,8 +8,7 @@ import { Slider } from "@/components/ui/slider";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { MoreVertical, Edit, Trash2 } from "lucide-react";
+import { MoreVertical, Edit, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import axios from "axios";
 import { toast, ToastContainer } from "react-toastify";
@@ -67,6 +66,9 @@ function Performance() {
   const [editStudent, setEditStudent] = useState(null);
   const [nameOptions, setNameOptions] = useState([]);
   const [openCombobox, setOpenCombobox] = useState(false);
+  const [showScrollUp, setShowScrollUp] = useState(false);
+  const [showScrollDown, setShowScrollDown] = useState(false);
+  const tableRef = useRef(null);
 
   // Initialize form
   const form = useForm({
@@ -104,9 +106,8 @@ function Performance() {
       const data = response.data.data || [];
       setStudents(data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
       setNameOptions([...new Set(data.map((student) => student.name))]);
-      toast.success("Students data fetched successfully!");
     } catch (error) {
-      console.error("Error fetching students:", error);
+      console.error("Error fetching students:", error.message, error.stack);
       toast.error("Failed to fetch students data.");
     }
   };
@@ -115,9 +116,22 @@ function Performance() {
     fetchStudents();
   }, []);
 
+  // Handle table scroll to show/hide arrows
+  const handleScroll = () => {
+    if (tableRef.current) {
+      const { scrollTop, scrollHeight, clientHeight } = tableRef.current;
+      const isNearTop = scrollTop < 50;
+      const isNearBottom = scrollTop + clientHeight >= scrollHeight - 50;
+
+      setShowScrollUp(!isNearTop);
+      setShowScrollDown(!isNearBottom);
+    }
+  };
+
   // Fetch student details for auto-fill
   const fetchStudentDetails = async (selectedName) => {
     try {
+      console.log(`Fetching details for name: ${selectedName}`);
       const response = await axios.get(`http://localhost:5000/api/performance?name=${encodeURIComponent(selectedName)}`);
       const student = response.data.data.find((item) => item.name === selectedName);
       if (student) {
@@ -145,11 +159,12 @@ function Performance() {
           endYear: student.endYear || undefined,
         });
       } else {
+        console.warn(`No matching student found for name: ${selectedName}`);
         toast.error("No matching student found.");
         setEditStudent(null);
       }
     } catch (error) {
-      console.error("Error fetching student details:", error);
+      console.error("Error fetching student details:", error.message, error.stack);
       toast.error("Failed to fetch student details.");
     }
   };
@@ -204,6 +219,7 @@ function Performance() {
     }
 
     try {
+      console.log(`Updating performance for student ID: ${editStudent._id}`, data);
       const updateData = {
         performance: data.performance,
         projectsDone: data.projectsDone,
@@ -213,16 +229,18 @@ function Performance() {
         updateData,
         { timeout: 10000 }
       );
-      setStudents(students.map((student) =>
-        student._id === editStudent._id ? { ...student, ...response.data.data } : student
-      ));
+      setStudents((prev) =>
+        prev.map((student) =>
+          student._id === editStudent._id ? { ...student, ...response.data.data } : student
+        )
+      );
       toast.success("Performance updated successfully!");
       setIsFormOpen(false);
       form.reset();
       setEditStudent(null);
-      await fetchStudents(); // Refresh table data
+      await fetchStudents();
     } catch (error) {
-      console.error("Error updating performance:", error);
+      console.error("Error updating performance:", error.message, error.response?.data);
       toast.error(error.response?.data?.error || "Failed to update performance.");
     }
   };
@@ -252,6 +270,7 @@ function Performance() {
 
   const handleConfirmBulkDelete = async () => {
     try {
+      console.log(`Deleting bulk students: ${selectedRows}`);
       await Promise.all(
         selectedRows.map((id) =>
           axios.delete(`http://localhost:5000/api/performance/${id}`)
@@ -262,7 +281,7 @@ function Performance() {
       setIsDeleteModalOpen(false);
       toast.success("Selected students deleted successfully!");
     } catch (error) {
-      console.error("Error deleting students:", error);
+      console.error("Error deleting bulk students:", error.message, error.stack);
       toast.error("Failed to delete selected students.");
     }
   };
@@ -275,13 +294,14 @@ function Performance() {
 
   const handleConfirmDelete = async () => {
     try {
+      console.log(`Deleting student: ${studentToDelete}`);
       await axios.delete(`http://localhost:5000/api/performance/${studentToDelete}`);
       await fetchStudents();
       setStudentToDelete(null);
       setIsDeleteModalOpen(false);
       toast.success("Student deleted successfully!");
     } catch (error) {
-      console.error("Error deleting student:", error);
+      console.error("Error deleting student:", error.message, error.stack);
       toast.error("Failed to delete student.");
     }
   };
@@ -315,12 +335,13 @@ function Performance() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-100 p-6">
+    <div className="container mx-auto p-4">
       <ToastContainer position="top-center" autoClose={3000} />
+      <h1 className="text-2xl font-bold mb-4">Student Performance</h1>
       {/* Top-right buttons */}
       <div className="flex justify-end mb-4 gap-2">
         <Button
-          className="bg-teal-600 hover:bg-teal-700 hover:shadow-md transition-all"
+          className="bg-blue-500 text-white hover:bg-blue-600 font-semibold"
           onClick={() => {
             setEditStudent(null);
             form.reset();
@@ -330,7 +351,7 @@ function Performance() {
           Update Performance
         </Button>
         <Button
-          className="bg-red-600 hover:bg-red-700 hover:shadow-md transition-all"
+          className="bg-red-500 text-white hover:bg-red-600 font-semibold"
           onClick={handleBulkDeleteClick}
           disabled={selectedRows.length === 0}
         >
@@ -339,96 +360,111 @@ function Performance() {
       </div>
 
       {/* Table */}
-      <div className="mt-6">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="text-teal-800 font-semibold">
-                <input
-                  type="checkbox"
-                  checked={selectedRows.length === students.length && students.length > 0}
-                  onChange={handleSelectAll}
-                />
-              </TableHead>
-              <TableHead className="text-teal-800 font-semibold">Name</TableHead>
-              <TableHead className="text-teal-800 font-semibold">Phone Number</TableHead>
-              <TableHead className="text-teal-800 font-semibold">Email</TableHead>
-              <TableHead className="text-teal-800 font-semibold">Start Date</TableHead>
-              <TableHead className="text-teal-800 font-semibold">End Date</TableHead>
-              <TableHead className="text-teal-800 font-semibold">Completion Date</TableHead>
-              <TableHead className="text-teal-800 font-semibold">Course</TableHead>
-              <TableHead className="text-teal-800 font-semibold">Internship</TableHead>
-              <TableHead className="text-teal-800 font-semibold">HR Round</TableHead>
-              <TableHead className="text-teal-800 font-semibold">Tech Round</TableHead>
-              <TableHead className="text-teal-800 font-semibold">Skills</TableHead>
-              <TableHead className="text-teal-800 font-semibold">Performance Rating</TableHead>
-              <TableHead className="text-teal-800 font-semibold">Projects Done</TableHead>
-              <TableHead className="text-teal-800 font-semibold">Action</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {students.length > 0 ? (
-              students.map((student) => (
-                <TableRow key={student._id} className="hover:bg-teal-50">
-                  <TableCell>
-                    <input
-                      type="checkbox"
-                      checked={selectedRows.includes(student._id)}
-                      onChange={() => handleRowSelect(student._id)}
-                    />
-                  </TableCell>
-                  <TableCell>{student.name || "N/A"}</TableCell>
-                  <TableCell>{student.phoneNo || "N/A"}</TableCell>
-                  <TableCell>{student.email || "N/A"}</TableCell>
-                  <TableCell>{student.internshipstartdate || "N/A"}</TableCell>
-                  <TableCell>{student.internshipenddate || "N/A"}</TableCell>
-                  <TableCell>{student.internshipCompletionDate || "N/A"}</TableCell>
-                  <TableCell>{student.courseName || "N/A"}</TableCell>
-                  <TableCell>{student.alignedInternship || "N/A"}</TableCell>
-                  <TableCell>{student.hrRound || "N/A"}</TableCell>
-                  <TableCell>{student.techRound || "N/A"}</TableCell>
-                  <TableCell>{student.skills?.join(", ") || "N/A"}</TableCell>
-                  <TableCell>{student.performance || "N/A"}</TableCell>
-                  <TableCell>{student.projectsDone !== undefined ? student.projectsDone : "N/A"}</TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          className="hover:bg-teal-100 p-2 rounded-full"
-                        >
-                          <MoreVertical className="h-4 w-4 text-teal-600" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent className="bg-white border border-teal-300 rounded-md shadow-lg">
-                        <DropdownMenuItem
-                          className="p-2 hover:bg-teal-100 cursor-pointer text-teal-800 flex items-center gap-2"
-                          onClick={() => handleEditClick(student)}
-                        >
-                          <Edit className="h-4 w-4" />
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="p-2 hover:bg-red-100 text-red-600 flex items-center gap-2"
-                          onClick={() => handleDeleteClick(student._id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={15} className="text-center text-gray-500">
-                  No data available
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+      <div className="overflow-x-auto">
+        <div
+          className="max-h-[400px] overflow-y-auto"
+          ref={tableRef}
+          onScroll={handleScroll}
+        >
+          <table className="min-w-full bg-white border border-gray-200">
+            <thead className="sticky top-0 bg-white z-10">
+              <tr>
+                <th className="py-2 px-4 border-b">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4"
+                    checked={selectedRows.length === students.length && students.length > 0}
+                    onChange={handleSelectAll}
+                  />
+                </th>
+                <th className="py-2 px-4 border-b">
+                  <div className="flex items-center">
+                    Name
+                    {showScrollUp && (
+                      <ArrowUp className="ml-2 h-4 w-4 text-gray-500" />
+                    )}
+                    {showScrollDown && (
+                      <ArrowDown className="ml-2 h-4 w-4 text-gray-500" />
+                    )}
+                  </div>
+                </th>
+                <th className="py-2 px-4 border-b">Phone Number</th>
+                <th className="py-2 px-4 border-b">Email</th>
+                <th className="py-2 px-4 border-b">Start Date</th>
+                <th className="py-2 px-4 border-b">End Date</th>
+                <th className="py-2 px-4 border-b">Completion Date</th>
+                <th className="py-2 px-4 border-b">Course</th>
+                <th className="py-2 px-4 border-b">Internship</th>
+                <th className="py-2 px-4 border-b">HR Round</th>
+                <th className="py-2 px-4 border-b">Tech Round</th>
+                <th className="py-2 px-4 border-b">Skills</th>
+                <th className="py-2 px-4 border-b">Performance Rating</th>
+                <th className="py-2 px-4 border-b">Projects Done</th>
+                <th className="py-2 px-4 border-b">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {students.length > 0 ? (
+                students.map((student) => (
+                  <tr key={student._id} className="border-b">
+                    <td className="py-2 px-4 border-b">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4"
+                        checked={selectedRows.includes(student._id)}
+                        onChange={() => handleRowSelect(student._id)}
+                      />
+                    </td>
+                    <td className="py-2 px-4 border-b">{student.name || "N/A"}</td>
+                    <td className="py-2 px-4 border-b">{student.phoneNo || "N/A"}</td>
+                    <td className="py-2 px-4 border-b">{student.email || "N/A"}</td>
+                    <td className="py-2 px-4 border-b">{student.internshipstartdate || "N/A"}</td>
+                    <td className="py-2 px-4 border-b">{student.internshipenddate || "N/A"}</td>
+                    <td className="py-2 px-4 border-b">{student.internshipCompletionDate || "N/A"}</td>
+                    <td className="py-2 px-4 border-b">{student.courseName || "N/A"}</td>
+                    <td className="py-2 px-4 border-b">{student.alignedInternship || "N/A"}</td>
+                    <td className="py-2 px-4 border-b">{student.hrRound || "N/A"}</td>
+                    <td className="py-2 px-4 border-b">{student.techRound || "N/A"}</td>
+                    <td className="py-2 px-4 border-b">{student.skills?.join(", ") || "N/A"}</td>
+                    <td className="py-2 px-4 border-b">{student.performance || "N/A"}</td>
+                    <td className="py-2 px-4 border-b">{student.projectsDone !== undefined ? student.projectsDone : "N/A"}</td>
+                    <td className="py-2 px-4 border-b">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="outline" className="h-8 w-8 p-0">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent className="bg-white border border-gray-200 rounded-md shadow-lg">
+                          <DropdownMenuItem
+                            className="px-2 py-2 hover:bg-gray-100 cursor-pointer flex items-center gap-2"
+                            onClick={() => handleEditClick(student)}
+                          >
+                            <Edit className="h-4 w-4" />
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            className="px-2 py-2 hover:bg-red-100 cursor-pointer flex items-center gap-2 text-red-600"
+                            onClick={() => handleDeleteClick(student._id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={15} className="py-2 px-4 border-b text-center text-gray-500">
+                    No data available
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Form Dialog */}
@@ -436,10 +472,10 @@ function Performance() {
         <DialogContent className="sm:max-w-[500px]" aria-describedby="form-dialog-description">
           <DialogHeader>
             <DialogTitle>Update Student Performance</DialogTitle>
+            <p id="form-dialog-description" className="text-gray-600">
+              Select a student and update their performance details.
+            </p>
           </DialogHeader>
-          <p id="form-dialog-description" className="text-gray-600">
-            Select a student and update their performance details.
-          </p>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 py-4">
               {/* Combobox Name Field */}
@@ -448,7 +484,7 @@ function Performance() {
                 name="name"
                 render={({ field }) => (
                   <FormItem className="grid grid-cols-4 items-center gap-4">
-                    <FormLabel className="text-right text-teal-800">Name</FormLabel>
+                    <FormLabel className="text-right font-semibold">Name</FormLabel>
                     <div className="col-span-3">
                       <FormControl>
                         <Popover open={openCombobox} onOpenChange={setOpenCombobox}>
@@ -458,7 +494,7 @@ function Performance() {
                               role="combobox"
                               aria-expanded={openCombobox}
                               className={cn(
-                                "w-full justify-between border-teal-300 focus:border-teal-500 focus:ring-teal-500",
+                                "w-full justify-between border-gray-200",
                                 !field.value && "text-muted-foreground"
                               )}
                             >
@@ -505,13 +541,13 @@ function Performance() {
                 name="email"
                 render={({ field }) => (
                   <FormItem className="grid grid-cols-4 items-center gap-4">
-                    <FormLabel className="text-right text-teal-800">Email</FormLabel>
+                    <FormLabel className="text-right font-semibold">Email</FormLabel>
                     <div className="col-span-3">
                       <FormControl>
                         <Input
                           type="email"
                           placeholder="Enter email"
-                          className="border-teal-300 focus:border-teal-500 focus:ring-teal-500"
+                          className="border-gray-200"
                           {...field}
                           disabled
                         />
@@ -527,13 +563,13 @@ function Performance() {
                 name="phoneNo"
                 render={({ field }) => (
                   <FormItem className="grid grid-cols-4 items-center gap-4">
-                    <FormLabel className="text-right text-teal-800">Phone No.</FormLabel>
+                    <FormLabel className="text-right font-semibold">Phone No.</FormLabel>
                     <div className="col-span-3">
                       <FormControl>
                         <Input
                           type="tel"
                           placeholder="Enter phone number"
-                          className="border-teal-300 focus:border-teal-500 focus:ring-teal-500"
+                          className="border-gray-200"
                           {...field}
                           disabled
                         />
@@ -549,11 +585,11 @@ function Performance() {
                 name="performance"
                 render={({ field }) => (
                   <FormItem className="grid grid-cols-4 items-center gap-4">
-                    <FormLabel className="text-right text-teal-800">Performance</FormLabel>
+                    <FormLabel className="text-right font-semibold">Performance</FormLabel>
                     <div className="col-span-3">
                       <FormControl>
                         <Select onValueChange={field.onChange} value={field.value || ""}>
-                          <SelectTrigger className="border-teal-300 focus:border-teal-500 focus:ring-teal-300">
+                          <SelectTrigger className="border-gray-200">
                             <SelectValue placeholder="Select performance" />
                           </SelectTrigger>
                           <SelectContent>
@@ -574,7 +610,7 @@ function Performance() {
                 name="projectsDone"
                 render={({ field }) => (
                   <FormItem className="grid grid-cols-4 items-center gap-4">
-                    <FormLabel className="text-right text-teal-800">Number of Projects</FormLabel>
+                    <FormLabel className="text-right font-semibold">Number of Projects</FormLabel>
                     <div className="col-span-3">
                       <FormControl>
                         <div className="flex items-center gap-4">
@@ -586,7 +622,7 @@ function Performance() {
                             onValueChange={(value) => field.onChange(value[0])}
                             className="w-full"
                           />
-                          <span className="text-teal-800">{field.value !== undefined ? field.value : 0}</span>
+                          <span className="font-semibold">{field.value !== undefined ? field.value : 0}</span>
                         </div>
                       </FormControl>
                       <FormMessage className="text-red-500" />
@@ -598,7 +634,7 @@ function Performance() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="border-gray-300"
+                  className="border-gray-300 hover:bg-gray-100"
                   onClick={() => {
                     setIsFormOpen(false);
                     setEditStudent(null);
@@ -609,7 +645,7 @@ function Performance() {
                 </Button>
                 <Button
                   type="submit"
-                  className="bg-teal-600 hover:bg-teal-700"
+                  className="bg-blue-500 hover:bg-blue-600 font-semibold"
                 >
                   Update
                 </Button>
@@ -624,10 +660,10 @@ function Performance() {
         <DialogContent className="sm:max-w-[425px]" aria-describedby="delete-dialog-description">
           <DialogHeader>
             <DialogTitle>Confirm Delete</DialogTitle>
+            <p id="delete-dialog-description" className="text-gray-600">
+              This action cannot be undone. Are you sure you want to delete {studentToDelete ? "this student" : "the selected students"}?
+            </p>
           </DialogHeader>
-          <p id="delete-dialog-description" className="text-gray-600">
-            This action cannot be undone. Are you sure you want to delete {studentToDelete ? "this student" : "the selected students"}?
-          </p>
           <DialogFooter>
             <Button
               variant="outline"
@@ -635,13 +671,13 @@ function Performance() {
                 setIsDeleteModalOpen(false);
                 setStudentToDelete(null);
               }}
-              className="border-gray-300"
+              className="border-gray-300 hover:bg-gray-100"
             >
               Cancel
             </Button>
             <Button
               onClick={studentToDelete ? handleConfirmDelete : handleConfirmBulkDelete}
-              className="bg-red-500 hover:bg-red-600"
+              className="bg-red-500 hover:bg-red-600 font-semibold"
             >
               Delete
             </Button>

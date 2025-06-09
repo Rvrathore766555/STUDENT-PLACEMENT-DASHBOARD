@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { toast, Toaster } from "react-hot-toast";
@@ -586,15 +585,14 @@ const StudentOnboard = () => {
         return;
       }
 
-      const currentDate = new Date();
-      const formattedCurrentDate = formatDateToDDMMYYYY(currentDate);
+      const internshipEndDate = student.internshipenddate;
       console.log(
-        `Marking complete for student ID: ${studentId} with completion date: ${formattedCurrentDate}`
+        `Marking complete for student ID: ${studentId} with end date: ${internshipEndDate}`
       );
 
       const response = await axios.put(
         `http://localhost:5000/api/students/complete/${studentId}`,
-        { internshipCompletionDate: formattedCurrentDate },
+        { internshipCompletionDate: internshipEndDate },
         { timeout: 10000 }
       );
 
@@ -999,16 +997,13 @@ const StudentOnboard = () => {
                         <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
                           {student.alignedInternship || "N/A"}
                         </TableCell>
-                        <TableCell className="p-4 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
-                          <span className={student.isCompleted ? "text-primary-800" : "text-red-600"}>
-                            {student.internshipstartdate || "N/A"}
-                          </span>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                          {student.internshipstartdate || "N/A"}
                         </TableCell>
-                        <TableCell className="p-4">
+                        <TableCell className="p-4 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
                           {student.isCompleted ? (
-                            <span className="text-red-600 font-medium text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
-                              {student.internshipCompletionDate ||
-                                formatDateToDDMMYYYY(new Date())}
+                            <span className="text-red-600">
+                              {student.internshipenddate || "N/A"}
                             </span>
                           ) : (
                             <Button
@@ -1016,7 +1011,7 @@ const StudentOnboard = () => {
                                 handleCompleteClick(student._id, index, student)
                               }
                               disabled={student.isCompleted}
-                              className="px-2 py-1 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px] bg-red-500 text-white hover:bg-red-600"
+                              className="px-2 py-1 bg-green-500 hover:bg-green-600 text-white rounded-full transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                             >
                               Complete
                             </Button>

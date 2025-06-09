@@ -1122,7 +1122,6 @@ function Dashboard() {
           )}
           {selectedView === "fetch-details" && <StudentOnboard />}
           {selectedView === "performance" && <Performance />}
-<<<<<<< Updated upstream
           {selectedView === "placement" && (
             <Card className="card-hover border-primary-100/50 backdrop-blur-md">
               <CardHeader>
@@ -1152,10 +1151,8 @@ function Dashboard() {
             </Card>
           )}
 
-=======
           {selectedView === "placement-details" && <PlacementDetails />}
           {selectedView === "final-record" && <FinalRecord />}
->>>>>>> Stashed changes
           <Dialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
             <DialogContent className="sm:max-w-[425px] bg-white/90 rounded-xl shadow-2xl backdrop-blur-md border border-primary-100/50 animate-in slide-in-from-bottom">
               <DialogHeader>

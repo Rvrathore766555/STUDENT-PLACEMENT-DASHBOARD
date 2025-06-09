@@ -7,6 +7,7 @@ const studentRoutes = require("./routes/studentRoutes");
 const performanceRoutes = require("./routes/performanceRoutes");
 const internshipRoutes = require("./routes/internshipRoutes");
 const errorHandler = require("./middleware/errorHandler");
+const path = require("path"); // Add path module
 
 dotenv.config();
 
@@ -36,6 +37,9 @@ app.use(
 );
 
 app.use(express.json());
+
+// Serve static files from the uploads directory
+app.use("/uploads", express.static(path.join(__dirname, "uploads"))); // Add this line
 
 app.use("/api/students", studentRoutes);
 app.use("/api/performance", performanceRoutes);

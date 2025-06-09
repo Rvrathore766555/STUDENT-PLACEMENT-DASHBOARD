@@ -292,15 +292,15 @@ function Dashboard() {
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <aside className={`bg-gradient-to-b from-primary-900 to-primary-800 text-primary-foreground p-4 transition-all duration-500 ease-in-out-back ${isSidebarOpen ? 'w-64' : 'w-16'} shadow-xl backdrop-blur-md`}>
+        <aside className={`bg-gradient-to-b from-primary-900 to-primary-800 text-primary-foreground p-6 transition-all duration-500 ease-in-out-back ${isSidebarOpen ? 'w-64' : 'w-16'} shadow-xl backdrop-blur-md`}>
           <nav>
-            <ul className="space-y-2">
+            <ul className="space-y-4">
               {isSidebarOpen ? (
                 <>
                   <li>
                     <Button
                       variant="ghost"
-                      className="flex items-center gap-3 rounded-xl px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
+                      className="w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
                       onClick={() => {
                         setSelectedView(null);
                         setIsEditing(false);
@@ -315,7 +315,7 @@ function Dashboard() {
                     <div>
                       <Button
                         variant="ghost"
-                        className="flex items-center justify-between rounded-xl px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
+                        className="w-full justify-between rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
                         onClick={() => setIsInternshipMenuOpen(!isInternshipMenuOpen)}
                       >
                         <div className="flex items-center gap-3">
@@ -325,32 +325,32 @@ function Dashboard() {
                         <ChevronDown className={`h-4 w-4 text-accent-400 transition-transform duration-300 ease-in-out-quart ${isInternshipMenuOpen ? 'rotate-180' : ''}`} />
                       </Button>
                       {isInternshipMenuOpen && (
-                        <ul className="ml-6 mt-2 space-y-1 animate-in slide-in-from-top">
+                        <ul className="mt-2 space-y-2 pl-4 border-l-2 border-primary-600/30">
                           <li>
                             <Button
                               variant="ghost"
-                              className="w-full text-left text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm"
+                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handleStudentDetailsClick}
                             >
-                              Student Details
+                              <span className="ml-3">Student Details</span>
                             </Button>
                           </li>
                           <li>
                             <Button
                               variant="ghost"
-                              className="w-full text-left text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm"
+                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handleStudentOnboardClick}
                             >
-                              Student Onboard
+                              <span className="ml-3">Student Onboard</span>
                             </Button>
                           </li>
                           <li>
                             <Button
                               variant="ghost"
-                              className="w-full text-left text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm"
+                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handlePerformanceClick}
                             >
-                              Performance
+                              <span className="ml-3">Performance</span>
                             </Button>
                           </li>
                         </ul>
@@ -360,7 +360,7 @@ function Dashboard() {
                   <li>
                     <Button
                       variant="ghost"
-                      className="flex items-center gap-3 rounded-xl px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
+                      className="w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
                     >
                       <Briefcase className="h-5 w-5 text-accent-400" />
                       Placement
@@ -369,7 +369,7 @@ function Dashboard() {
                   <li>
                     <Button
                       variant="ghost"
-                      className="flex items-center gap-3 rounded-xl px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
+                      className="w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
                     >
                       <Users className="h-5 w-5 text-accent-400" />
                       Role
@@ -382,7 +382,7 @@ function Dashboard() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-xl backdrop-blur-sm"
+                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
                     >
                       <Award className="h-5 w-5 text-accent-400" />
                     </Button>
@@ -391,7 +391,7 @@ function Dashboard() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-xl backdrop-blur-sm"
+                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
                     >
                       <Users className="h-5 w-5 text-accent-400" />
                     </Button>
@@ -400,7 +400,7 @@ function Dashboard() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-xl backdrop-blur-sm"
+                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
                     >
                       <Briefcase className="h-5 w-5 text-accent-400" />
                     </Button>
@@ -409,7 +409,7 @@ function Dashboard() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-xl backdrop-blur-sm"
+                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
                     >
                       <Users className="h-5 w-5 text-accent-400" />
                     </Button>

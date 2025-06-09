@@ -32,7 +32,7 @@ function Dashboard() {
   const [editFormData, setEditFormData] = useState({});
   const [selectedRows, setSelectedRows] = useState([]);
   const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' });
-  const [isAddDetailsModalOpen, setIsAddDetailsModalOpen] = useState(false);
+  const [isAddingDetails, setIsAddingDetails] = useState(false);
 
   const API_BASE_URL = 'http://localhost:5000/api/internships';
 
@@ -85,24 +85,27 @@ function Dashboard() {
   const handleStudentDetailsClick = () => {
     setSelectedView('student-details');
     setIsEditing(false);
+    setIsAddingDetails(false);
   };
 
   const handleStudentOnboardClick = () => {
     setSelectedView('fetch-details');
     setIsEditing(false);
+    setIsAddingDetails(false);
   };
 
   const handlePerformanceClick = () => {
     setSelectedView('performance');
     setIsEditing(false);
+    setIsAddingDetails(false);
   };
 
   const handleAddDetails = () => {
-    setIsAddDetailsModalOpen(true);
+    setIsAddingDetails(true);
   };
 
   const handleFormSubmitSuccess = () => {
-    setIsAddDetailsModalOpen(false);
+    setIsAddingDetails(false);
     fetchInternships();
     showToast('Internship added successfully', 'success');
   };
@@ -117,7 +120,7 @@ function Dashboard() {
       companyName: internship.companyName || '',
       skills: Array.isArray(internship.skills) ? internship.skills.join(', ') : '',
       hrRound: internship.hrRound || '',
-      techRound: internship.techRound || '',
+      techRound: internship.tcpRound || '',
       resume: internship.resume || '',
       hrContact: internship.hrContact || '',
       email: internship.email || '',
@@ -127,6 +130,7 @@ function Dashboard() {
       domain: internship.domain || ''
     });
     setIsEditing(true);
+    setIsAddingDetails(false);
   };
 
   const handleDeleteClick = (internshipId) => {
@@ -209,7 +213,6 @@ function Dashboard() {
         hrContact: editFormData.hrContact || selectedInternship.hrContact,
       };
 
-      // Ensure the ID is correctly used in the URL without extra characters
       const internshipId = selectedInternship?._id?.trim();
       if (!internshipId) {
         throw new Error('Invalid internship ID');
@@ -241,6 +244,10 @@ function Dashboard() {
     setEditFormData({});
   };
 
+  const handleAddCancel = () => {
+    setIsAddingDetails(false);
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-background to-secondary/50 font-sans">
       <header className="bg-gradient-to-r from-primary-900 to-primary-700 text-primary-foreground p-4 flex justify-between items-center shadow-lg sticky top-0 z-50 backdrop-blur-md">
@@ -248,7 +255,7 @@ function Dashboard() {
           <Button
             variant="ghost"
             size="icon"
-            className="hover:bg-gray-600/50 hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-full backdrop-blur-sm bunch"
+            className="hover:bg-gray-600/50 hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-full backdrop-blur-sm"
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
           >
             <Menu className="h-6 w-6" />
@@ -294,7 +301,11 @@ function Dashboard() {
                     <Button
                       variant="ghost"
                       className="flex items-center gap-3 rounded-xl px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
-                      onClick={() => setSelectedView(null)}
+                      onClick={() => {
+                        setSelectedView(null);
+                        setIsEditing(false);
+                        setIsAddingDetails(false);
+                      }}
                     >
                       <Award className="h-5 w-5 text-accent-400" />
                       Dashboard
@@ -327,7 +338,7 @@ function Dashboard() {
                           <li>
                             <Button
                               variant="ghost"
-                              className="w-full text-left text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-300 hover:scale-105 transform hover:shadow-md text-sm"
+                              className="w-full text-left text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm"
                               onClick={handleStudentOnboardClick}
                             >
                               Student Onboard
@@ -459,7 +470,7 @@ function Dashboard() {
               <CardHeader>
                 <div className="flex justify-between items-center">
                   <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">Student Internship Details</CardTitle>
-                  {!isEditing && (
+                  {!isEditing && !isAddingDetails && (
                     <div className="flex gap-2">
                       <Button
                         className="btn-primary flex items-center gap-2"
@@ -652,6 +663,20 @@ function Dashboard() {
                       </Button>
                     </div>
                   </div>
+                ) : isAddingDetails ? (
+                  <div className="grid gap-6 py-4 max-w-[1200px] mx-auto">
+                    <h2 className="text-xl font-bold text-primary-900 mb-4">Add Internship Details</h2>
+                    <InternshipForm onSubmitSuccess={handleFormSubmitSuccess} />
+                    <div className="flex justify-end gap-2 mt-6">
+                      <Button
+                        variant="outline"
+                        onClick={handleAddCancel}
+                        className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
                 ) : (
                   <>
                     {isLoading && (
@@ -831,15 +856,6 @@ function Dashboard() {
                   Delete
                 </Button>
               </DialogFooter>
-            </DialogContent>
-          </Dialog>
-
-          <Dialog open={isAddDetailsModalOpen} onOpenChange={setIsAddDetailsModalOpen}>
-            <DialogContent className="max-w-[1250px] max-h-[85vh] overflow-y-auto bg-white/90 rounded-xl shadow-2xl backdrop-blur-md border border-primary-100/50">
-              <DialogHeader>
-                <DialogTitle className="text-xl font-bold text-primary-900">Add Internship Details</DialogTitle>
-              </DialogHeader>
-              <InternshipForm onSubmitSuccess={handleFormSubmitSuccess} />
             </DialogContent>
           </Dialog>
         </main>

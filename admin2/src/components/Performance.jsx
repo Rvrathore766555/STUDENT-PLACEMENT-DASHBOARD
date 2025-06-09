@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -8,11 +9,11 @@ import { Slider } from "@/components/ui/slider";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { MoreVertical, Edit, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { MoreVertical, Edit, Trash2, ArrowUp, ArrowDown, Check, ChevronsUpDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Checkbox } from "@/components/ui/checkbox";
 import axios from "axios";
-import { toast, ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { toast, Toaster } from "react-hot-toast";
 import {
   Command,
   CommandEmpty,
@@ -21,7 +22,6 @@ import {
   CommandItem,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Form validation schema
@@ -58,10 +58,10 @@ const formSchema = z.object({
 });
 
 function Performance() {
-  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
   const [students, setStudents] = useState([]);
   const [selectedRows, setSelectedRows] = useState([]);
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [showDeleteMode, setShowDeleteMode] = useState(false);
   const [studentToDelete, setStudentToDelete] = useState(null);
   const [editStudent, setEditStudent] = useState(null);
   const [nameOptions, setNameOptions] = useState([]);
@@ -235,7 +235,7 @@ function Performance() {
         )
       );
       toast.success("Performance updated successfully!");
-      setIsFormOpen(false);
+      setIsUpdating(false);
       form.reset();
       setEditStudent(null);
       await fetchStudents();
@@ -262,13 +262,12 @@ function Performance() {
   };
 
   // Handle bulk delete
-  const handleBulkDeleteClick = () => {
-    if (selectedRows.length > 0) {
-      setIsDeleteModalOpen(true);
+  const handleBulkDelete = async () => {
+    if (selectedRows.length === 0) {
+      toast.error("Please select at least one student to delete.");
+      return;
     }
-  };
-
-  const handleConfirmBulkDelete = async () => {
+    if (!window.confirm(`Are you sure you want to delete ${selectedRows.length} student(s)?`)) return;
     try {
       console.log(`Deleting bulk students: ${selectedRows}`);
       await Promise.all(
@@ -278,8 +277,8 @@ function Performance() {
       );
       await fetchStudents();
       setSelectedRows([]);
-      setIsDeleteModalOpen(false);
-      toast.success("Selected students deleted successfully!");
+      setShowDeleteMode(false);
+      toast.success(`Successfully deleted ${selectedRows.length} student(s)!`);
     } catch (error) {
       console.error("Error deleting bulk students:", error.message, error.stack);
       toast.error("Failed to delete selected students.");
@@ -287,18 +286,12 @@ function Performance() {
   };
 
   // Handle individual delete
-  const handleDeleteClick = (studentId) => {
-    setStudentToDelete(studentId);
-    setIsDeleteModalOpen(true);
-  };
-
-  const handleConfirmDelete = async () => {
+  const handleDelete = async (studentId) => {
+    if (!window.confirm("Are you sure you want to delete this student?")) return;
     try {
-      console.log(`Deleting student: ${studentToDelete}`);
-      await axios.delete(`http://localhost:5000/api/performance/${studentToDelete}`);
+      console.log(`Deleting student: ${studentId}`);
+      await axios.delete(`http://localhost:5000/api/performance/${studentId}`);
       await fetchStudents();
-      setStudentToDelete(null);
-      setIsDeleteModalOpen(false);
       toast.success("Student deleted successfully!");
     } catch (error) {
       console.error("Error deleting student:", error.message, error.stack);
@@ -331,360 +324,353 @@ function Performance() {
       startYear: student.startYear || undefined,
       endYear: student.endYear || undefined,
     });
-    setIsFormOpen(true);
+    setIsUpdating(true);
+  };
+
+  // Handle cancel
+  const handleCancel = () => {
+    setIsUpdating(false);
+    setEditStudent(null);
+    form.reset();
+  };
+
+  // Toggle delete mode
+  const handleToggleDeleteMode = () => {
+    setShowDeleteMode((prev) => !prev);
+    setSelectedRows([]);
   };
 
   return (
-    <div className="container mx-auto p-4">
-      <ToastContainer position="top-center" autoClose={3000} />
-      <h1 className="text-2xl font-bold mb-4">Student Performance</h1>
-      {/* Top-right buttons */}
-      <div className="flex justify-end mb-4 gap-2">
-        <Button
-          className="bg-blue-500 text-white hover:bg-blue-600 font-semibold"
-          onClick={() => {
-            setEditStudent(null);
-            form.reset();
-            setIsFormOpen(true);
-          }}
-        >
-          Update Performance
-        </Button>
-        <Button
-          className="bg-red-500 text-white hover:bg-red-600 font-semibold"
-          onClick={handleBulkDeleteClick}
-          disabled={selectedRows.length === 0}
-        >
-          Delete
-        </Button>
-      </div>
-
-      {/* Table */}
-      <div className="overflow-x-auto">
-        <div
-          className="max-h-[400px] overflow-y-auto"
-          ref={tableRef}
-          onScroll={handleScroll}
-        >
-          <table className="min-w-full bg-white border border-gray-200">
-            <thead className="sticky top-0 bg-white z-10">
-              <tr>
-                <th className="py-2 px-4 border-b">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4"
-                    checked={selectedRows.length === students.length && students.length > 0}
-                    onChange={handleSelectAll}
-                  />
-                </th>
-                <th className="py-2 px-4 border-b">
-                  <div className="flex items-center">
-                    Name
-                    {showScrollUp && (
-                      <ArrowUp className="ml-2 h-4 w-4 text-gray-500" />
-                    )}
-                    {showScrollDown && (
-                      <ArrowDown className="ml-2 h-4 w-4 text-gray-500" />
-                    )}
-                  </div>
-                </th>
-                <th className="py-2 px-4 border-b">Phone Number</th>
-                <th className="py-2 px-4 border-b">Email</th>
-                <th className="py-2 px-4 border-b">Start Date</th>
-                <th className="py-2 px-4 border-b">End Date</th>
-                <th className="py-2 px-4 border-b">Completion Date</th>
-                <th className="py-2 px-4 border-b">Course</th>
-                <th className="py-2 px-4 border-b">Internship</th>
-                <th className="py-2 px-4 border-b">HR Round</th>
-                <th className="py-2 px-4 border-b">Tech Round</th>
-                <th className="py-2 px-4 border-b">Skills</th>
-                <th className="py-2 px-4 border-b">Performance Rating</th>
-                <th className="py-2 px-4 border-b">Projects Done</th>
-                <th className="py-2 px-4 border-b">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {students.length > 0 ? (
-                students.map((student) => (
-                  <tr key={student._id} className="border-b">
-                    <td className="py-2 px-4 border-b">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4"
-                        checked={selectedRows.includes(student._id)}
-                        onChange={() => handleRowSelect(student._id)}
-                      />
-                    </td>
-                    <td className="py-2 px-4 border-b">{student.name || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.phoneNo || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.email || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.internshipstartdate || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.internshipenddate || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.internshipCompletionDate || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.courseName || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.alignedInternship || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.hrRound || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.techRound || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.skills?.join(", ") || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.performance || "N/A"}</td>
-                    <td className="py-2 px-4 border-b">{student.projectsDone !== undefined ? student.projectsDone : "N/A"}</td>
-                    <td className="py-2 px-4 border-b">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="outline" className="h-8 w-8 p-0">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent className="bg-white border border-gray-200 rounded-md shadow-lg">
-                          <DropdownMenuItem
-                            className="px-2 py-2 hover:bg-gray-100 cursor-pointer flex items-center gap-2"
-                            onClick={() => handleEditClick(student)}
-                          >
-                            <Edit className="h-4 w-4" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            className="px-2 py-2 hover:bg-red-100 cursor-pointer flex items-center gap-2 text-red-600"
-                            onClick={() => handleDeleteClick(student._id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={15} className="py-2 px-4 border-b text-center text-gray-500">
-                    No data available
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Form Dialog */}
-      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-        <DialogContent className="sm:max-w-[500px]" aria-describedby="form-dialog-description">
-          <DialogHeader>
-            <DialogTitle>Update Student Performance</DialogTitle>
-            <p id="form-dialog-description" className="text-gray-600">
-              Select a student and update their performance details.
-            </p>
-          </DialogHeader>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 py-4">
-              {/* Combobox Name Field */}
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem className="grid grid-cols-4 items-center gap-4">
-                    <FormLabel className="text-right font-semibold">Name</FormLabel>
-                    <div className="col-span-3">
-                      <FormControl>
-                        <Popover open={openCombobox} onOpenChange={setOpenCombobox}>
-                          <PopoverTrigger asChild>
-                            <Button
-                              variant="outline"
-                              role="combobox"
-                              aria-expanded={openCombobox}
-                              className={cn(
-                                "w-full justify-between border-gray-200",
-                                !field.value && "text-muted-foreground"
-                              )}
-                            >
-                              {field.value || "Select student name"}
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-full p-0">
-                            <Command>
-                              <CommandInput
-                                placeholder="Search student name..."
-                                onValueChange={(value) => handleNameChange(value)}
-                              />
-                              <CommandEmpty>No student found.</CommandEmpty>
-                              <CommandGroup>
-                                {nameOptions.map((name) => (
-                                  <CommandItem
-                                    key={name}
-                                    value={name}
-                                    onSelect={() => handleNameSelect(name)}
+    <main className="flex-1 p-6 bg-transparent overflow-auto relative">
+      <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
+      <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+        <CardHeader>
+          <div className="flex justify-between items-center">
+            <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+              {isUpdating ? "Update Student Performance" : "Student Performance"}
+            </CardTitle>
+            {!isUpdating && (
+              <div className="flex gap-2">
+                <Button
+                  onClick={() => setIsUpdating(true)}
+                  className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                >
+                  Update Performance
+                </Button>
+                <Button
+                                  onClick={handleToggleDeleteMode}
+                                  className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                                    showDeleteMode
+                                      ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground"
+                                      : ""
+                                  }`}
+                                >
+                                  {showDeleteMode ? "Cancel Delete" : "Delete"}
+                                </Button>
+                                {showDeleteMode && (
+                                  <Button
+                                    onClick={handleBulkDelete}
+                                    className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                                    disabled={selectedRows.length === 0}
                                   >
-                                    <Check
-                                      className={cn(
-                                        "mr-2 h-4 w-4",
-                                        field.value === name ? "opacity-100" : "opacity-0"
-                                      )}
+                                    <Trash2 className="h-4 w-4" />
+                                    Confirm Delete
+                                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent>
+          {isUpdating ? (
+            <div className="grid gap-6 py-4 max-w-[1200px] mx-auto">
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Combobox Name Field */}
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem className="grid grid-cols-4 items-center gap-4">
+                          <FormLabel className="text-right font-medium text-primary-700">Name</FormLabel>
+                          <div className="col-span-3">
+                            <FormControl>
+                              <Popover open={openCombobox} onOpenChange={setOpenCombobox}>
+                                <PopoverTrigger asChild>
+                                  <Button
+                                    variant="outline"
+                                    role="combobox"
+                                    aria-expanded={openCombobox}
+                                    className={cn(
+                                      "col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm justify-start text-left font-normal",
+                                      !field.value && "text-primary-600/50"
+                                    )}
+                                  >
+                                    {field.value || "Select student name"}
+                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                  </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-full p-0 bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md animate-in slide-in-from-top">
+                                  <Command>
+                                    <CommandInput
+                                      placeholder="Search student name..."
+                                      onValueChange={(value) => handleNameChange(value)}
                                     />
-                                    {name}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </Command>
-                          </PopoverContent>
-                        </Popover>
-                      </FormControl>
-                      <FormMessage className="text-red-500" />
-                    </div>
-                  </FormItem>
-                )}
-              />
-              {/* Email Field (Read-only) */}
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem className="grid grid-cols-4 items-center gap-4">
-                    <FormLabel className="text-right font-semibold">Email</FormLabel>
-                    <div className="col-span-3">
-                      <FormControl>
-                        <Input
-                          type="email"
-                          placeholder="Enter email"
-                          className="border-gray-200"
-                          {...field}
-                          disabled
-                        />
-                      </FormControl>
-                      <FormMessage className="text-red-500" />
-                    </div>
-                  </FormItem>
-                )}
-              />
-              {/* Phone Field (Read-only) */}
-              <FormField
-                control={form.control}
-                name="phoneNo"
-                render={({ field }) => (
-                  <FormItem className="grid grid-cols-4 items-center gap-4">
-                    <FormLabel className="text-right font-semibold">Phone No.</FormLabel>
-                    <div className="col-span-3">
-                      <FormControl>
-                        <Input
-                          type="tel"
-                          placeholder="Enter phone number"
-                          className="border-gray-200"
-                          {...field}
-                          disabled
-                        />
-                      </FormControl>
-                      <FormMessage className="text-red-500" />
-                    </div>
-                  </FormItem>
-                )}
-              />
-              {/* Performance Dropdown */}
-              <FormField
-                control={form.control}
-                name="performance"
-                render={({ field }) => (
-                  <FormItem className="grid grid-cols-4 items-center gap-4">
-                    <FormLabel className="text-right font-semibold">Performance</FormLabel>
-                    <div className="col-span-3">
-                      <FormControl>
-                        <Select onValueChange={field.onChange} value={field.value || ""}>
-                          <SelectTrigger className="border-gray-200">
-                            <SelectValue placeholder="Select performance" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="Average">Average</SelectItem>
-                            <SelectItem value="Good">Good</SelectItem>
-                            <SelectItem value="Excellent">Excellent</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
-                      <FormMessage className="text-red-500" />
-                    </div>
-                  </FormItem>
-                )}
-              />
-              {/* Number of Projects */}
-              <FormField
-                control={form.control}
-                name="projectsDone"
-                render={({ field }) => (
-                  <FormItem className="grid grid-cols-4 items-center gap-4">
-                    <FormLabel className="text-right font-semibold">Number of Projects</FormLabel>
-                    <div className="col-span-3">
-                      <FormControl>
-                        <div className="flex items-center gap-4">
-                          <Slider
-                            min={0}
-                            max={50}
-                            step={1}
-                            value={[field.value !== undefined ? field.value : 0]}
-                            onValueChange={(value) => field.onChange(value[0])}
-                            className="w-full"
+                                    <CommandEmpty>No student found.</CommandEmpty>
+                                    <CommandGroup>
+                                      {nameOptions.map((name) => (
+                                        <CommandItem
+                                          key={name}
+                                          value={name}
+                                          onSelect={() => handleNameSelect(name)}
+                                          className="hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart"
+                                        >
+                                          <Check
+                                            className={cn(
+                                              "mr-2 h-4 w-4",
+                                              field.value === name ? "opacity-100" : "opacity-0"
+                                            )}
+                                          />
+                                          {name}
+                                        </CommandItem>
+                                      ))}
+                                    </CommandGroup>
+                                  </Command>
+                                </PopoverContent>
+                              </Popover>
+                            </FormControl>
+                            <FormMessage className="text-destructive" />
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                    {/* Email Field (Read-only) */}
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem className="grid grid-cols-4 items-center gap-4">
+                          <FormLabel className="text-right font-medium text-primary-700">Email</FormLabel>
+                          <div className="col-span-3">
+                            <FormControl>
+                              <Input
+                                type="email"
+                                placeholder="Email"
+                                className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                                {...field}
+                                disabled
+                              />
+                            </FormControl>
+                            <FormMessage className="text-destructive" />
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                    {/* Phone Field (Read-only) */}
+                    <FormField
+                      control={form.control}
+                      name="phoneNo"
+                      render={({ field }) => (
+                        <FormItem className="grid grid-cols-4 items-center gap-4">
+                          <FormLabel className="text-right font-medium text-primary-700">Phone No.</FormLabel>
+                          <div className="col-span-3">
+                            <FormControl>
+                              <Input
+                                type="tel"
+                                placeholder="Phone Number"
+                                className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                                {...field}
+                                disabled
+                              />
+                            </FormControl>
+                            <FormMessage className="text-destructive" />
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                    {/* Performance Dropdown */}
+                    <FormField
+                      control={form.control}
+                      name="performance"
+                      render={({ field }) => (
+                        <FormItem className="grid grid-cols-4 items-center gap-4">
+                          <FormLabel className="text-right font-medium text-primary-700">Performance</FormLabel>
+                          <div className="col-span-3">
+                            <FormControl>
+                              <Select onValueChange={field.onChange} value={field.value || ""}>
+                                <SelectTrigger className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm">
+                                  <SelectValue placeholder="Select performance" />
+                                </SelectTrigger>
+                                <SelectContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md animate-in slide-in-from-top">
+                                  <SelectItem value="Average" className="hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart">Average</SelectItem>
+                                  <SelectItem value="Good" className="hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart">Good</SelectItem>
+                                  <SelectItem value="Excellent" className="hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart">Excellent</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </FormControl>
+                            <FormMessage className="text-destructive" />
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                    {/* Number of Projects */}
+                    <FormField
+                      control={form.control}
+                      name="projectsDone"
+                      render={({ field }) => (
+                        <FormItem className="grid grid-cols-4 items-center gap-4">
+                          <FormLabel className="text-right font-medium text-primary-700">Number of Projects</FormLabel>
+                          <div className="col-span-3">
+                            <FormControl>
+                              <div className="flex items-center gap-4">
+                                <Slider
+                                  min={0}
+                                  max={50}
+                                  step={1}
+                                  value={[field.value !== undefined ? field.value : 0]}
+                                  onValueChange={(value) => field.onChange(value[0])}
+                                  className="w-full"
+                                />
+                                <span className="font-medium text-primary-800">{field.value !== undefined ? field.value : 0}</span>
+                              </div>
+                            </FormControl>
+                            <FormMessage className="text-destructive" />
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2 mt-6">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleCancel}
+                      className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      className="btn-primary rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                    >
+                      Update
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </div>
+          ) : (
+            students.length === 0 ? (
+              <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
+                No data available
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md w-full table-auto shadow-[0_2px_8px_0_rgba(0,0,0,0.05)]">
+                  <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
+                    <TableRow className="border-b border-primary-200/50">
+                      {showDeleteMode && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
+                          <Checkbox
+                            checked={selectedRows.length === students.length}
+                            onCheckedChange={handleSelectAll}
+                            className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                           />
-                          <span className="font-semibold">{field.value !== undefined ? field.value : 0}</span>
+                        </TableHead>
+                      )}
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        <div className="flex items-center justify-center">
+                          Name
+                          {showScrollUp && (
+                            <ArrowUp className="ml-2 h-4 w-4 text-primary-600" />
+                          )}
+                          {showScrollDown && (
+                            <ArrowDown className="ml-2 h-4 w-4 text-primary-600" />
+                          )}
                         </div>
-                      </FormControl>
-                      <FormMessage className="text-red-500" />
-                    </div>
-                  </FormItem>
-                )}
-              />
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="border-gray-300 hover:bg-gray-100"
-                  onClick={() => {
-                    setIsFormOpen(false);
-                    setEditStudent(null);
-                    form.reset();
-                  }}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  className="bg-blue-500 hover:bg-blue-600 font-semibold"
-                >
-                  Update
-                </Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
-        <DialogContent className="sm:max-w-[425px]" aria-describedby="delete-dialog-description">
-          <DialogHeader>
-            <DialogTitle>Confirm Delete</DialogTitle>
-            <p id="delete-dialog-description" className="text-gray-600">
-              This action cannot be undone. Are you sure you want to delete {studentToDelete ? "this student" : "the selected students"}?
-            </p>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setIsDeleteModalOpen(false);
-                setStudentToDelete(null);
-              }}
-              className="border-gray-300 hover:bg-gray-100"
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={studentToDelete ? handleConfirmDelete : handleConfirmBulkDelete}
-              className="bg-red-500 hover:bg-red-600 font-semibold"
-            >
-              Delete
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Phone Number</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">Email</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Start Date</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">End Date</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Completion Date</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Course</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Internship</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">HR Round</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">Tech Round</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Skills</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Performance Rating</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Projects Done</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {students.map((student, index) => (
+                      <TableRow
+                        key={student._id}
+                        className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${index % 2 === 0 ? 'bg-white/90' : 'bg-primary-25/90'} backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-[0_4px_12px_0_rgba(0,0,0,0.05),0_2px_8px_0_rgba(0,0,0,0.03)]`}
+                      >
+                        {showDeleteMode && (
+                          <TableCell className="p-4">
+                            <Checkbox
+                              checked={selectedRows.includes(student._id)}
+                              onCheckedChange={() => handleRowSelect(student._id)}
+                              className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                            />
+                          </TableCell>
+                        )}
+                        <TableCell className="p-4 font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.name || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.phoneNo || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">{student.email || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipstartdate || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipenddate || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipCompletionDate || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.courseName || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.alignedInternship || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">{student.hrRound || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">{student.techRound || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.skills?.join(", ") || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.performance || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.projectsDone !== undefined ? student.projectsDone : "N/A"}</TableCell>
+                        <TableCell className="p-4">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                className="hover:bg-primary-50/50 focus:bg-primary-50/50 rounded-full p-2 backdrop-blur-sm transform hover:scale-110 transition-all duration-300 ease-in-out-quart"
+                              >
+                                <MoreVertical className="h-4 w-4 text-primary-600" strokeWidth={2} />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
+                              <DropdownMenuItem
+                                className="flex items-center gap-2 p-2 hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                onClick={() => handleEditClick(student)}
+                              >
+                                <Edit className="h-4 w-4 text-primary-600" />
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                onClick={() => handleDelete(student._id)}
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )
+          )}
+        </CardContent>
+      </Card>
+    </main>
   );
 }
 

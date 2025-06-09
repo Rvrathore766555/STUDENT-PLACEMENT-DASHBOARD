@@ -4,7 +4,14 @@ import { toast, Toaster } from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableHead,
+  TableRow,
+  TableCell,
+} from "@/components/ui/table";
 import {
   Select,
   SelectContent,
@@ -12,11 +19,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon, ArrowUp, ArrowDown, MoreVertical, Trash2, Edit } from "lucide-react";
+import {
+  CalendarIcon,
+  ArrowUp,
+  ArrowDown,
+  MoreVertical,
+  Trash2,
+  Edit,
+} from "lucide-react";
 import { format } from "date-fns";
 import {
   DropdownMenu,
@@ -60,7 +78,9 @@ const StudentOnboard = () => {
   const fetchNameSuggestions = async (query) => {
     try {
       const response = await axios.get(
-        `http://localhost:5000/api/internships?name=${encodeURIComponent(query)}`
+        `http://localhost:5000/api/internships?name=${encodeURIComponent(
+          query
+        )}`
       );
       if (!Array.isArray(response.data.data)) {
         console.error("Unexpected response format:", response.data);
@@ -68,9 +88,9 @@ const StudentOnboard = () => {
         setNameOptions([]);
         return;
       }
-      const names = [...new Set(response.data.data.map((item) => item.name))].filter((name) =>
-        name.toLowerCase().includes(query.toLowerCase())
-      );
+      const names = [
+        ...new Set(response.data.data.map((item) => item.name)),
+      ].filter((name) => name.toLowerCase().includes(query.toLowerCase()));
       setNameOptions(names);
     } catch (error) {
       console.error("Error fetching name suggestions:", error.message);
@@ -83,14 +103,18 @@ const StudentOnboard = () => {
   const fetchStudentDetails = async (selectedName) => {
     try {
       const response = await axios.get(
-        `http://localhost:5000/api/internships?name=${encodeURIComponent(selectedName)}`
+        `http://localhost:5000/api/internships?name=${encodeURIComponent(
+          selectedName
+        )}`
       );
       if (!Array.isArray(response.data.data)) {
         console.error("Unexpected response format:", response.data);
         toast.error("Invalid data format from internship API.");
         return;
       }
-      const student = response.data.data.find((item) => item.name === selectedName);
+      const student = response.data.data.find(
+        (item) => item.name === selectedName
+      );
       if (student) {
         setFormData((prevFormData) => ({
           ...prevFormData,
@@ -111,13 +135,17 @@ const StudentOnboard = () => {
   const fetchFullStudentData = async (selectedName) => {
     try {
       const response = await axios.get(
-        `http://localhost:5000/api/internships?name=${encodeURIComponent(selectedName)}`
+        `http://localhost:5000/api/internships?name=${encodeURIComponent(
+          selectedName
+        )}`
       );
       if (!Array.isArray(response.data.data)) {
         console.error("Unexpected response format:", response.data);
         throw new Error("Invalid data format from internship API.");
       }
-      const student = response.data.data.find((item) => item.name === selectedName);
+      const student = response.data.data.find(
+        (item) => item.name === selectedName
+      );
       if (student) {
         return {
           name: student.name || "",
@@ -187,7 +215,11 @@ const StudentOnboard = () => {
 
   // Parse date string from DD/MM/YYYY
   const parseDateString = (dateString) => {
-    if (!dateString || !/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/.test(dateString)) return null;
+    if (
+      !dateString ||
+      !/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/.test(dateString)
+    )
+      return null;
     const [day, month, year] = dateString.split("/").map(Number);
     return new Date(year, month - 1, day);
   };
@@ -205,9 +237,13 @@ const StudentOnboard = () => {
         internshipCompletionDate: student.internshipCompletionDate || null,
         isCompleted: student.isCompleted || false,
       }));
-      const sortedStudents = [...parsedStudents].sort((a, b) => b._id.localeCompare(a._id));
+      const sortedStudents = [...parsedStudents].sort((a, b) =>
+        b._id.localeCompare(a._id)
+      );
       setStudents(sortedStudents);
-      setCompletedRows(new Set(sortedStudents.filter((s) => s.isCompleted).map((s) => s._id)));
+      setCompletedRows(
+        new Set(sortedStudents.filter((s) => s.isCompleted).map((s) => s._id))
+      );
     } catch (error) {
       console.error("Error fetching students:", error.message);
       toast.error("Failed to fetch students.");
@@ -253,16 +289,24 @@ const StudentOnboard = () => {
       }
 
       if (!/^[A-Za-z\s]{3,50}$/.test(formData.name.trim())) {
-        return toast.error("Name must be 3-50 characters, letters and spaces only.");
+        return toast.error(
+          "Name must be 3-50 characters, letters and spaces only."
+        );
       }
 
       const internshipstartdateDate = formData.internshipstartdate;
       const internshipenddateDate = formData.internshipenddate;
 
-      if (!(internshipstartdateDate instanceof Date) || isNaN(internshipstartdateDate)) {
+      if (
+        !(internshipstartdateDate instanceof Date) ||
+        isNaN(internshipstartdateDate)
+      ) {
         return toast.error("Start Date must be a valid date.");
       }
-      if (!(internshipenddateDate instanceof Date) || isNaN(internshipenddateDate)) {
+      if (
+        !(internshipenddateDate instanceof Date) ||
+        isNaN(internshipenddateDate)
+      ) {
         return toast.error("End Date must be a valid date.");
       }
 
@@ -281,7 +325,9 @@ const StudentOnboard = () => {
       try {
         fullStudentData = await fetchFullStudentData(formData.name.trim());
       } catch (error) {
-        return toast.error("Failed to fetch complete student data: " + error.message);
+        return toast.error(
+          "Failed to fetch complete student data: " + error.message
+        );
       }
 
       const submissionData = {
@@ -294,7 +340,10 @@ const StudentOnboard = () => {
         startYear: parseInt(fullStudentData.startYear, 10) || 2000,
         endYear: parseInt(fullStudentData.endYear, 10) || 2001,
         courseName: fullStudentData.courseName || "",
-        skills: fullStudentData.skills.length > 0 ? fullStudentData.skills : ["Unknown"],
+        skills:
+          fullStudentData.skills.length > 0
+            ? fullStudentData.skills
+            : ["Unknown"],
         resume: fullStudentData.resume || "N/A",
         hrRound: fullStudentData.hrRound || "",
         techRound: fullStudentData.hrRound || "",
@@ -373,7 +422,9 @@ const StudentOnboard = () => {
       }
 
       if (!/^[A-Za-z\s]{3,50}$/.test(formData.name.trim())) {
-        return toast.error("Name must be 3-50 characters, letters and spaces only.");
+        return toast.error(
+          "Name must be 3-50 characters, letters and spaces only."
+        );
       }
 
       const startYear = parseInt(formData.startYear, 10);
@@ -391,10 +442,16 @@ const StudentOnboard = () => {
       const internshipstartdateDate = formData.internshipstartdate;
       const internshipenddateDate = formData.internshipenddate;
 
-      if (!(internshipstartdateDate instanceof Date) || isNaN(internshipstartdateDate)) {
+      if (
+        !(internshipstartdateDate instanceof Date) ||
+        isNaN(internshipstartdateDate)
+      ) {
         return toast.error("Start Date must be a valid date.");
       }
-      if (!(internshipenddateDate instanceof Date) || isNaN(internshipenddateDate)) {
+      if (
+        !(internshipenddateDate instanceof Date) ||
+        isNaN(internshipenddateDate)
+      ) {
         return toast.error("End Date must be a valid date.");
       }
 
@@ -447,7 +504,8 @@ const StudentOnboard = () => {
 
   // Handle single student deletion
   const handleDelete = async (studentId) => {
-    if (!window.confirm("Are you sure you want to delete this student?")) return;
+    if (!window.confirm("Are you sure you want to delete this student?"))
+      return;
     try {
       await axios.delete(`http://localhost:5000/api/students/${studentId}`, {
         timeout: 10000,
@@ -467,10 +525,17 @@ const StudentOnboard = () => {
       toast.error("Please select at least one student to delete.");
       return;
     }
-    if (!window.confirm(`Are you sure you want to delete ${selectedRows.length} student(s)?`)) return;
+    if (
+      !window.confirm(
+        `Are you sure you want to delete ${selectedRows.length} student(s)?`
+      )
+    )
+      return;
     try {
       const deletePromises = selectedRows.map((studentId) =>
-        axios.delete(`http://localhost:5000/api/students/${studentId}`, { timeout: 10000 })
+        axios.delete(`http://localhost:5000/api/students/${studentId}`, {
+          timeout: 10000,
+        })
       );
       await Promise.all(deletePromises);
       toast.success(`Successfully deleted ${selectedRows.length} student(s)!`);
@@ -522,7 +587,9 @@ const StudentOnboard = () => {
 
       const currentDate = new Date();
       const formattedCurrentDate = formatDateToDDMMYYYY(currentDate);
-      console.log(`Marking complete for student ID: ${studentId} with completion date: ${formattedCurrentDate}`);
+      console.log(
+        `Marking complete for student ID: ${studentId} with completion date: ${formattedCurrentDate}`
+      );
 
       const response = await axios.put(
         `http://localhost:5000/api/students/complete/${studentId}`,
@@ -534,8 +601,14 @@ const StudentOnboard = () => {
       await fetchStudents();
       toast.success("Data added in performance!");
     } catch (error) {
-      console.error("Error in handleCompleteClick:", error.message, error.stack);
-      toast.error(error.response?.data?.error || "Failed to mark internship as complete.");
+      console.error(
+        "Error in handleCompleteClick:",
+        error.message,
+        error.stack
+      );
+      toast.error(
+        error.response?.data?.error || "Failed to mark internship as complete."
+      );
     }
   };
 
@@ -573,10 +646,16 @@ const StudentOnboard = () => {
           </CardHeader>
           <CardContent>
             <div className="grid gap-6 py-4 max-w-[1200px] mx-auto">
-              <form onSubmit={isEditing ? handleEditSubmit : handleSubmit} className="space-y-6">
+              <form
+                onSubmit={isEditing ? handleEditSubmit : handleSubmit}
+                className="space-y-6"
+              >
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <label htmlFor="name" className="text-right font-medium text-primary-700">
+                    <label
+                      htmlFor="name"
+                      className="text-right font-medium text-primary-700"
+                    >
                       Name
                     </label>
                     <div className="col-span-3">
@@ -597,7 +676,11 @@ const StudentOnboard = () => {
                           </SelectTrigger>
                           <SelectContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md animate-in slide-in-from-top">
                             {nameOptions.map((name) => (
-                              <SelectItem key={name} value={name} className="hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart">
+                              <SelectItem
+                                key={name}
+                                value={name}
+                                className="hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart"
+                              >
                                 {name}
                               </SelectItem>
                             ))}
@@ -607,7 +690,10 @@ const StudentOnboard = () => {
                     </div>
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <label htmlFor="email" className="text-right font-medium text-primary-700">
+                    <label
+                      htmlFor="email"
+                      className="text-right font-medium text-primary-700"
+                    >
                       Email ID
                     </label>
                     <Input
@@ -622,7 +708,10 @@ const StudentOnboard = () => {
                     />
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
-                    <label htmlFor="phoneNo" className="text-right font-medium text-primary-700">
+                    <label
+                      htmlFor="phoneNo"
+                      className="text-right font-medium text-primary-700"
+                    >
                       Phone Number
                     </label>
                     <Input
@@ -646,11 +735,16 @@ const StudentOnboard = () => {
                           variant="outline"
                           className={cn(
                             "col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm justify-start text-left font-normal",
-                            !formData.internshipstartdate && "text-primary-600/50"
+                            !formData.internshipstartdate &&
+                              "text-primary-600/50"
                           )}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4 text-primary-600" />
-                          {formData.internshipstartdate ? format(formData.internshipstartdate, "PPP") : <span>Internship Start Date</span>}
+                          {formData.internshipstartdate ? (
+                            format(formData.internshipstartdate, "PPP")
+                          ) : (
+                            <span>Internship Start Date</span>
+                          )}
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0 bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md animate-in slide-in-from-top">
@@ -658,7 +752,10 @@ const StudentOnboard = () => {
                           mode="single"
                           selected={formData.internshipstartdate}
                           onSelect={(newValue) => {
-                            setFormData((prev) => ({ ...prev, internshipstartdate: newValue }));
+                            setFormData((prev) => ({
+                              ...prev,
+                              internshipstartdate: newValue,
+                            }));
                           }}
                           initialFocus
                         />
@@ -679,7 +776,11 @@ const StudentOnboard = () => {
                           )}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4 text-primary-600" />
-                          {formData.internshipenddate ? format(formData.internshipenddate, "PPP") : <span>Internship End Date</span>}
+                          {formData.internshipenddate ? (
+                            format(formData.internshipenddate, "PPP")
+                          ) : (
+                            <span>Internship End Date</span>
+                          )}
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0 bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md animate-in slide-in-from-top">
@@ -687,7 +788,10 @@ const StudentOnboard = () => {
                           mode="single"
                           selected={formData.internshipenddate}
                           onSelect={(newValue) => {
-                            setFormData((prev) => ({ ...prev, internshipenddate: newValue }));
+                            setFormData((prev) => ({
+                              ...prev,
+                              internshipenddate: newValue,
+                            }));
                           }}
                           initialFocus
                         />
@@ -697,7 +801,10 @@ const StudentOnboard = () => {
                   {isEditing && (
                     <>
                       <div className="grid grid-cols-4 items-center gap-4">
-                        <label htmlFor="startYear" className="text-right font-medium text-primary-700">
+                        <label
+                          htmlFor="startYear"
+                          className="text-right font-medium text-primary-700"
+                        >
                           Start Year
                         </label>
                         <Input
@@ -711,7 +818,10 @@ const StudentOnboard = () => {
                         />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
-                        <label htmlFor="endYear" className="text-right font-medium text-primary-700">
+                        <label
+                          htmlFor="endYear"
+                          className="text-right font-medium text-primary-700"
+                        >
                           End Year
                         </label>
                         <Input
@@ -762,14 +872,18 @@ const StudentOnboard = () => {
                 </Button>
                 <Button
                   onClick={handleToggleDeleteMode}
-                  className={`flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : "btn-primary"}`}
+                  className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                    showDeleteMode
+                      ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground"
+                      : ""
+                  }`}
                 >
                   {showDeleteMode ? "Cancel Delete" : "Delete"}
                 </Button>
                 {showDeleteMode && (
                   <Button
                     onClick={handleBulkDelete}
-                    className="btn-destructive flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                    className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                     disabled={selectedRows.length === 0}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -809,45 +923,89 @@ const StudentOnboard = () => {
                           )}
                         </div>
                       </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">Batch</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Course</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Internship</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Internship Start Date</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Internship Completion</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Company</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Skills</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">HR Round</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">Tech Round</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">Resume</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">HR Contact</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">Email ID</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Phone Number</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">Actions</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                        Batch
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        Course
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        Internship
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        Internship Start Date
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        Internship Completion
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
+                        Company
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
+                        Skills
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                        HR Round
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                        Tech Round
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                        Resume
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
+                        HR Contact
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">
+                        Email ID
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        Phone Number
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">
+                        Actions
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {students.map((student, index) => (
                       <TableRow
                         key={student._id || index}
-                        className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${index % 2 === 0 ? 'bg-white/90' : 'bg-primary-25/90'} backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-md`}
+                        className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
+                          index % 2 === 0 ? "bg-white/90" : "bg-primary-25/90"
+                        } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-md`}
                       >
                         {showDeleteMode && (
                           <TableCell className="p-4">
                             <Checkbox
                               checked={selectedRows.includes(student._id)}
-                              onCheckedChange={() => handleRowSelect(student._id)}
+                              onCheckedChange={() =>
+                                handleRowSelect(student._id)
+                              }
                               className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                             />
                           </TableCell>
                         )}
-                        <TableCell className="p-4 font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.name || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">{student.batch || "-"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.courseName || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.alignedInternship || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipstartdate || "N/A"}</TableCell>
+                        <TableCell className="p-4 font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                          {student.name || "N/A"}
+                        </TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
+                          {student.batch || "-"}
+                        </TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                          {student.courseName || "N/A"}
+                        </TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                          {student.alignedInternship || "N/A"}
+                        </TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                          {student.internshipstartdate || "N/A"}
+                        </TableCell>
                         <TableCell className="p-4">
                           <Button
-                            onClick={() => handleCompleteClick(student._id, index, student)}
+                            onClick={() =>
+                              handleCompleteClick(student._id, index, student)
+                            }
                             disabled={student.isCompleted}
                             className={`px-2 py-1 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px] ${
                               student.isCompleted
@@ -855,13 +1013,26 @@ const StudentOnboard = () => {
                                 : "btn-primary"
                             }`}
                           >
-                            {student.isCompleted ? student.internshipCompletionDate || formatDateToDDMMYYYY(new Date()) : "Complete"}
+                            {student.isCompleted
+                              ? student.internshipCompletionDate ||
+                                formatDateToDDMMYYYY(new Date())
+                              : "Complete"}
                           </Button>
                         </TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.companyName || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{Array.isArray(student.skills) ? student.skills.join(", ") : student.skills || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">{student.hrRound || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">{student.techRound || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">
+                          {student.companyName || "N/A"}
+                        </TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">
+                          {Array.isArray(student.skills)
+                            ? student.skills.join(", ")
+                            : student.skills || "N/A"}
+                        </TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
+                          {student.hrRound || "N/A"}
+                        </TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
+                          {student.techRound || "N/A"}
+                        </TableCell>
                         <TableCell className="p-4 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
                           {student.resume ? (
                             <a
@@ -872,11 +1043,19 @@ const StudentOnboard = () => {
                             >
                               View
                             </a>
-                          ) : "N/A"}
+                          ) : (
+                            "N/A"
+                          )}
                         </TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.hrContact || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">{student.email || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.phoneNo || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">
+                          {student.hrContact || "N/A"}
+                        </TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">
+                          {student.email || "N/A"}
+                        </TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                          {student.phoneNo || "N/A"}
+                        </TableCell>
                         <TableCell className="p-4">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -884,7 +1063,10 @@ const StudentOnboard = () => {
                                 variant="ghost"
                                 className="hover:bg-primary-50/50 focus:bg-primary-50/50 rounded-full p-2 backdrop-blur-sm transform hover:scale-110 transition-all duration-300 ease-in-out-quart"
                               >
-                                <MoreVertical className="h-4 w-4 text-primary-600" strokeWidth={2} />
+                                <MoreVertical
+                                  className="h-4 w-4 text-primary-600"
+                                  strokeWidth={2}
+                                />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">

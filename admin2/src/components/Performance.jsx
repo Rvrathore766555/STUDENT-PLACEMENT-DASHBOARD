@@ -9,7 +9,7 @@ import { Slider } from "@/components/ui/slider";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { MoreVertical, Trash2, ArrowUp, ArrowDown, Check, ChevronsUpDown } from "lucide-react";
+import { MoreVertical, Trash2, ArrowUp, ArrowDown, Check, ChevronsUpDown, Pencil } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import axios from "axios";
@@ -24,37 +24,11 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-// Form validation schema
-const formSchema = z.object({
+// Form validation schema for edit form
+const editFormSchema = z.object({
   name: z.string().min(1, { message: "Name is required" }),
-  email: z.string().email({ message: "Invalid email address" }).optional(),
-  phoneNo: z.string().length(10, { message: "Phone number must be 10 digits" }).regex(/^[0-9]+$/, "Phone number must contain only digits").optional(),
   performance: z.enum(["Average", "Good", "Excellent"], { message: "Performance rating is required" }),
   projectsDone: z.number().min(0).max(50, { message: "Projects done must be between 0 and 50" }),
-  internshipstartdate: z.string().regex(
-    /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
-    "Start date must be in DD/MM/YYYY format"
-  ).optional(),
-  internshipenddate: z.string().regex(
-    /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
-    "End date must be in DD/MM/YYYY format"
-  ).optional(),
-  internshipCompletionDate: z.string().regex(
-    /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
-    "Completion date must be in DD/MM/YYYY format"
-  ).optional(),
-  batch: z.number().optional(),
-  courseName: z.string().optional(),
-  alignedInternship: z.string().optional(),
-  companyName: z.string().optional(),
-  skills: z.array(z.string()).optional(),
-  hrRound: z.enum(["Yes", "No"]).optional(),
-  techRound: z.enum(["Yes", "No"]).optional(),
-  resume: z.string().optional(),
-  domain: z.string().optional(),
-  hrContact: z.string().length(10, { message: "HR contact must be 10 digits" }).regex(/^[0-9]+$/, "HR contact must contain only digits").optional(),
-  startYear: z.number().min(2000).max(2030).optional(),
-  endYear: z.number().min(2000).max(2030).optional(),
 });
 
 function Performance() {
@@ -63,9 +37,11 @@ function Performance() {
   const [showDeleteMode, setShowDeleteMode] = useState(false);
   const [showScrollUp, setShowScrollUp] = useState(false);
   const [showScrollDown, setShowScrollDown] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [selectedStudentId, setSelectedStudentId] = useState(null);
   const tableRef = useRef(null);
 
-  // Initialize form
+  // Initialize form for adding new students
   const form = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -89,6 +65,16 @@ function Performance() {
       hrContact: "",
       startYear: undefined,
       endYear: undefined,
+    },
+  });
+
+  // Initialize form for editing students
+  const editForm = useForm({
+    resolver: zodResolver(editFormSchema),
+    defaultValues: {
+      name: "",
+      performance: "Average",
+      projectsDone: 0,
     },
   });
 
@@ -176,11 +162,46 @@ function Performance() {
     }
   };
 
+  // Handle edit button click
+  const handleEdit = (student) => {
+    setSelectedStudentId(student._id);
+    editForm.reset({
+      name: student.name || "",
+      performance: student.performance || "Average",
+      projectsDone: student.projectsDone !== undefined ? student.projectsDone : 0,
+    });
+    setShowEditModal(true);
+  };
+
+  // Handle edit form submission
+  const handleEditSubmit = async (values) => {
+    try {
+      const response = await axios.put(`http://localhost:5000/api/performance/${selectedStudentId}`, {
+        performance: values.performance,
+        projectsDone: values.projectsDone,
+      });
+      if (response.data.success) {
+        await fetchStudents();
+        setShowEditModal(false);
+        setSelectedStudentId(null);
+        toast.success("Student performance updated successfully!");
+      } else {
+        toast.error(response.data.error || "Failed to update student performance.");
+      }
+    } catch (error) {
+      console.error("Error updating student:", error.message, error.stack);
+      toast.error("Failed to update student performance.");
+    }
+  };
+
   // Toggle delete mode
   const handleToggleDeleteMode = () => {
     setShowDeleteMode((prev) => !prev);
     setSelectedRows([]);
   };
+
+  // Check if other fields should be enabled based on name selection
+  const isEditFieldsEnabled = !!editForm.watch("name");
 
   return (
     <main className="flex-1 p-6 bg-transparent overflow-auto relative">
@@ -300,6 +321,13 @@ function Performance() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
                             <DropdownMenuItem
+                              className="flex items-center gap-2 p-2 hover:bg-blue-100/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                              onClick={() => handleEdit(student)}
+                            >
+                              <Pencil className="h-4 w-4 text-blue-600" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
                               className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
                               onClick={() => handleDelete(student._id)}
                             >
@@ -317,8 +345,184 @@ function Performance() {
           )}
         </CardContent>
       </Card>
+
+      {/* Edit Modal */}
+      {showEditModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <Card className="w-full max-w-md bg-white/90 backdrop-blur-md border-primary-100/50 rounded-xl shadow-xl">
+            <CardHeader>
+              <CardTitle className="text-2xl font-bold text-primary-900">Edit Student Performance</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Form {...editForm}>
+                <form onSubmit={editForm.handleSubmit(handleEditSubmit)} className="space-y-6">
+                  <FormField
+                    control={editForm.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-col">
+                        <FormLabel className="text-primary-900">Name</FormLabel>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <FormControl>
+                              <Button
+                                variant="outline"
+                                role="combobox"
+                                className={cn(
+                                  "w-full justify-between bg-white/90 border-primary-200/50 text-primary-900",
+                                  !field.value && "text-primary-500"
+                                )}
+                              >
+                                {field.value
+                                  ? students.find((student) => student.name === field.value)?.name || "Select student"
+                                  : "Select student"}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                            </FormControl>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-full p-0 bg-white/90 border-primary-100/50">
+                            <Command>
+                              <CommandInput placeholder="Search student..." className="h-9" />
+                              <CommandEmpty>No student found.</CommandEmpty>
+                              <CommandGroup>
+                                {students.map((student) => (
+                                  <CommandItem
+                                    key={student._id}
+                                    value={student.name}
+                                    onSelect={(currentValue) => {
+                                      field.onChange(currentValue);
+                                      const selected = students.find((s) => s.name === currentValue);
+                                      if (selected) {
+                                        setSelectedStudentId(selected._id);
+                                        editForm.setValue("performance", selected.performance || "Average");
+                                        editForm.setValue("projectsDone", selected.projectsDone !== undefined ? selected.projectsDone : 0);
+                                      }
+                                    }}
+                                  >
+                                    {student.name}
+                                    <Check
+                                      className={cn(
+                                        "ml-auto h-4 w-4",
+                                        field.value === student.name ? "opacity-100" : "opacity-0"
+                                      )}
+                                    />
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={editForm.control}
+                    name="performance"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-primary-900">Performance</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                          disabled={!isEditFieldsEnabled}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="bg-white/90 border-primary-200/50 text-primary-900">
+                              <SelectValue placeholder="Select performance" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent className="bg-white/90 border-primary-100/50">
+                            <SelectItem value="Average">Average</SelectItem>
+                            <SelectItem value="Good">Good</SelectItem>
+                            <SelectItem value="Excellent">Excellent</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={editForm.control}
+                    name="projectsDone"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-primary-900">Projects Done</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min="0"
+                            max="50"
+                            disabled={!isEditFieldsEnabled}
+                            {...field}
+                            onChange={(e) => field.onChange(Number(e.target.value))}
+                            className="bg-white/90 border-primary-200/50 text-primary-900"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <div className="flex gap-4 justify-end">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setShowEditModal(false);
+                        setSelectedStudentId(null);
+                      }}
+                      className="border-primary-200/50 text-primary-900 hover:bg-primary-50/50"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      className="bg-primary-500 hover:bg-primary-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                    >
+                      Save
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </main>
   );
 }
+
+// Original form validation schema
+const formSchema = z.object({
+  name: z.string().min(1, { message: "Name is required" }),
+  email: z.string().email({ message: "Invalid email address" }).optional(),
+  phoneNo: z.string().length(10, { message: "Phone number must be 10 digits" }).regex(/^[0-9]+$/, "Phone number must contain only digits").optional(),
+  performance: z.enum(["Average", "Good", "Excellent"], { message: "Performance rating is required" }),
+  projectsDone: z.number().min(0).max(50, { message: "Projects done must be between 0 and 50" }),
+  internshipstartdate: z.string().regex(
+    /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
+    "Start date must be in DD/MM/YYYY format"
+  ).optional(),
+  internshipenddate: z.string().regex(
+    /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
+    "End date must be in DD/MM/YYYY format"
+  ).optional(),
+  internshipCompletionDate: z.string().regex(
+    /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
+    "Completion date must be in DD/MM/YYYY format"
+  ).optional(),
+  batch: z.number().optional(),
+  courseName: z.string().optional(),
+  alignedInternship: z.string().optional(),
+  companyName: z.string().optional(),
+  skills: z.array(z.string()).optional(),
+  hrRound: z.enum(["Yes", "No"]).optional(),
+  techRound: z.enum(["Yes", "No"]).optional(),
+  resume: z.string().optional(),
+  domain: z.string().optional(),
+  hrContact: z.string().length(10, { message: "HR contact must be 10 digits" }).regex(/^[0-9]+$/, "HR contact must contain only digits").optional(),
+  startYear: z.number().min(2000).max(2030).optional(),
+  endYear: z.number().min(2000).max(2030).optional(),
+});
 
 export default Performance;

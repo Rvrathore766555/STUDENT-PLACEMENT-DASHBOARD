@@ -5,7 +5,6 @@ import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Slider } from "@/components/ui/slider";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -37,7 +36,7 @@ function Performance() {
   const [showDeleteMode, setShowDeleteMode] = useState(false);
   const [showScrollUp, setShowScrollUp] = useState(false);
   const [showScrollDown, setShowScrollDown] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
+  const [showEditForm, setShowEditForm] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   const tableRef = useRef(null);
 
@@ -170,7 +169,7 @@ function Performance() {
       performance: student.performance || "Average",
       projectsDone: student.projectsDone !== undefined ? student.projectsDone : 0,
     });
-    setShowEditModal(true);
+    setShowEditForm(true);
   };
 
   // Handle edit form submission
@@ -182,7 +181,7 @@ function Performance() {
       });
       if (response.data.success) {
         await fetchStudents();
-        setShowEditModal(false);
+        setShowEditForm(false);
         setSelectedStudentId(null);
         toast.success("Student performance updated successfully!");
       } else {
@@ -237,123 +236,9 @@ function Performance() {
           </div>
         </CardHeader>
         <CardContent>
-          {students.length === 0 ? (
-            <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
-              No data available
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md w-full table-auto shadow-[0_2px_8px_0_rgba(0,0,0,0.05)]">
-                <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
-                  <TableRow className="border-b border-primary-200/50">
-                    {showDeleteMode && (
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
-                        <Checkbox
-                          checked={selectedRows.length === students.length}
-                          onCheckedChange={handleSelectAll}
-                          className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                        />
-                      </TableHead>
-                    )}
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      <div className="flex items-center justify-center">
-                        Name
-                        {showScrollUp && (
-                          <ArrowUp className="ml-2 h-4 w-4 text-primary-600" />
-                        )}
-                        {showScrollDown && (
-                          <ArrowDown className="ml-2 h-4 w-4 text-primary-600" />
-                        )}
-                      </div>
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Phone Number</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">Email</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Start Date</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">End Date</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Completion Date</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Course</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Internship</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">HR Round</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">Tech Round</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Skills</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Performance Rating</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Projects Done</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">Action</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {students.map((student, index) => (
-                    <TableRow
-                      key={student._id}
-                      className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${index % 2 === 0 ? 'bg-white/90' : 'bg-primary-25/90'} backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-[0_4px_12px_0_rgba(0,0,0,0.05),0_2px_8px_0_rgba(0,0,0,0.03)]`}
-                    >
-                      {showDeleteMode && (
-                        <TableCell className="p-4">
-                          <Checkbox
-                            checked={selectedRows.includes(student._id)}
-                            onCheckedChange={() => handleRowSelect(student._id)}
-                            className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                          />
-                        </TableCell>
-                      )}
-                      <TableCell className="p-4 font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.name || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.phoneNo || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">{student.email || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipstartdate || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipenddate || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipCompletionDate || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.courseName || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.alignedInternship || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">{student.hrRound || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">{student.techRound || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.skills?.join(", ") || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.performance || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.projectsDone !== undefined ? student.projectsDone : "N/A"}</TableCell>
-                      <TableCell className="p-4">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              className="hover:bg-primary-50/50 focus:bg-primary-50/50 rounded-full p-2 backdrop-blur-sm transform hover:scale-110 transition-all duration-300 ease-in-out-quart"
-                            >
-                              <MoreVertical className="h-4 w-4 text-primary-600" strokeWidth={2} />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
-                            <DropdownMenuItem
-                              className="flex items-center gap-2 p-2 hover:bg-blue-100/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-                              onClick={() => handleEdit(student)}
-                            >
-                              <Pencil className="h-4 w-4 text-blue-600" />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-                              onClick={() => handleDelete(student._id)}
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Edit Modal */}
-      {showEditModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <Card className="w-full max-w-md bg-white/90 backdrop-blur-md border-primary-100/50 rounded-xl shadow-xl">
-            <CardHeader>
-              <CardTitle className="text-2xl font-bold text-primary-900">Edit Student Performance</CardTitle>
-            </CardHeader>
-            <CardContent>
+          {showEditForm ? (
+            <div className="w-full max-w-md mx-auto">
+              <h2 className="text-2xl font-bold text-primary-900 mb-6">Edit Student Performance</h2>
               <Form {...editForm}>
                 <form onSubmit={editForm.handleSubmit(handleEditSubmit)} className="space-y-6">
                   <FormField
@@ -468,7 +353,7 @@ function Performance() {
                       type="button"
                       variant="outline"
                       onClick={() => {
-                        setShowEditModal(false);
+                        setShowEditForm(false);
                         setSelectedStudentId(null);
                       }}
                       className="border-primary-200/50 text-primary-900 hover:bg-primary-50/50"
@@ -484,10 +369,115 @@ function Performance() {
                   </div>
                 </form>
               </Form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+            </div>
+          ) : students.length === 0 ? (
+            <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
+              No data available
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md w-full table-auto shadow-[0_2px_8px_0_rgba(0,0,0,0.05)]">
+                <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
+                  <TableRow className="border-b border-primary-200/50">
+                    {showDeleteMode && (
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
+                        <Checkbox
+                          checked={selectedRows.length === students.length}
+                          onCheckedChange={handleSelectAll}
+                          className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                        />
+                      </TableHead>
+                    )}
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                      <div className="flex items-center justify-center">
+                        Name
+                        {showScrollUp && (
+                          <ArrowUp className="ml-2 h-4 w-4 text-primary-600" />
+                        )}
+                        {showScrollDown && (
+                          <ArrowDown className="ml-2 h-4 w-4 text-primary-600" />
+                        )}
+                      </div>
+                    </TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Phone Number</TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">Email</TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Start Date</TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">End Date</TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Completion Date</TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Course</TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Internship</TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">HR Round</TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">Tech Round</TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Skills</TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Performance Rating</TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Projects Done</TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {students.map((student, index) => (
+                    <TableRow
+                      key={student._id}
+                      className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${index % 2 === 0 ? 'bg-white/90' : 'bg-primary-25/90'} backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-[0_4px_12px_0_rgba(0,0,0,0.05),0_2px_8px_0_rgba(0,0,0,0.03)]`}
+                    >
+                      {showDeleteMode && (
+                        <TableCell className="p-4">
+                          <Checkbox
+                            checked={selectedRows.includes(student._id)}
+                            onCheckedChange={() => handleRowSelect(student._id)}
+                            className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                          />
+                        </TableCell>
+                      )}
+                      <TableCell className="p-4 font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.name || "N/A"}</TableCell>
+                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.phoneNo || "N/A"}</TableCell>
+                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">{student.email || "N/A"}</TableCell>
+                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipstartdate || "N/A"}</TableCell>
+                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipenddate || "N/A"}</TableCell>
+                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipCompletionDate || "N/A"}</TableCell>
+                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.courseName || "N/A"}</TableCell>
+                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.alignedInternship || "N/A"}</TableCell>
+                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">{student.hrRound || "N/A"}</TableCell>
+                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">{student.techRound || "N/A"}</TableCell>
+                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.skills?.join(", ") || "N/A"}</TableCell>
+                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.performance || "N/A"}</TableCell>
+                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.projectsDone !== undefined ? student.projectsDone : "N/A"}</TableCell>
+                      <TableCell className="p-4">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              className="hover:bg-primary-50/50 focus:bg-primary-50/50 rounded-full p-2 backdrop-blur-sm transform hover:scale-110 transition-all duration-300 ease-in-out-quart"
+                            >
+                              <MoreVertical className="h-4 w-4 text-primary-600" strokeWidth={2} />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
+                            <DropdownMenuItem
+                              className="flex items-center gap-2 p-2 hover:bg-blue-100/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                              onClick={() => handleEdit(student)}
+                            >
+                              <Pencil className="h-4 w-4 text-blue-600" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                              onClick={() => handleDelete(student._id)}
+                            >
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </main>
   );
 }

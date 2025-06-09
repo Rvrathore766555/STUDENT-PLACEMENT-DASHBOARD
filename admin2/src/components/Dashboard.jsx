@@ -47,6 +47,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import StudentOnboard from "./StudentOnboard";
 import InternshipForm from "./InternshipForm";
 import Performance from "./Performance";
+import PlacementDetails from "./PlacementDetails";
+import FinalRecord from "./FinalRecord";
 import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
 import DatePicker from "react-datepicker";
@@ -60,6 +62,7 @@ function Dashboard() {
   const [error, setError] = useState(null);
   const [selectedView, setSelectedView] = useState(null);
   const [isInternshipMenuOpen, setIsInternshipMenuOpen] = useState(false);
+  const [isPlacementMenuOpen, setIsPlacementMenuOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [selectedInternship, setSelectedInternship] = useState(null);
   const [internshipToDelete, setInternshipToDelete] = useState(null);
@@ -142,6 +145,18 @@ function Dashboard() {
 
   const handlePerformanceClick = () => {
     setSelectedView("performance");
+    setIsEditing(false);
+    setIsAddingDetails(false);
+  };
+
+  const handlePlacementDetailsClick = () => {
+    setSelectedView("placement-details");
+    setIsEditing(false);
+    setIsAddingDetails(false);
+  };
+
+  const handleFinalRecordClick = () => {
+    setSelectedView("final-record");
     setIsEditing(false);
     setIsAddingDetails(false);
   };
@@ -463,13 +478,47 @@ function Dashboard() {
                     </div>
                   </li>
                   <li>
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
-                    >
-                      <Briefcase className="h-5 w-5 text-accent-400" />
-                      Placement
-                    </Button>
+                    <div>
+                      <Button
+                        variant="ghost"
+                        className="w-full justify-between rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
+                        onClick={() =>
+                          setIsPlacementMenuOpen(!isPlacementMenuOpen)
+                        }
+                      >
+                        <div className="flex items-center gap-3">
+                          <Briefcase className="h-5 w-5 text-accent-400" />
+                          Placement
+                        </div>
+                        <ChevronDown
+                          className={`h-4 w-4 text-accent-400 transition-transform duration-300 ease-in-out-quart ${
+                            isPlacementMenuOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </Button>
+                      {isPlacementMenuOpen && (
+                        <ul className="mt-2 space-y-2 pl-4 border-l-2 border-primary-600/30">
+                          <li>
+                            <Button
+                              variant="ghost"
+                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
+                              onClick={handlePlacementDetailsClick}
+                            >
+                              <span className="ml-3">Placement Details</span>
+                            </Button>
+                          </li>
+                          <li>
+                            <Button
+                              variant="ghost"
+                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
+                              onClick={handleFinalRecordClick}
+                            >
+                              <span className="ml-3">Final Record</span>
+                            </Button>
+                          </li>
+                        </ul>
+                      )}
+                    </div>
                   </li>
                   <li>
                     <Button
@@ -1073,6 +1122,7 @@ function Dashboard() {
           )}
           {selectedView === "fetch-details" && <StudentOnboard />}
           {selectedView === "performance" && <Performance />}
+<<<<<<< Updated upstream
           {selectedView === "placement" && (
             <Card className="card-hover border-primary-100/50 backdrop-blur-md">
               <CardHeader>
@@ -1102,6 +1152,10 @@ function Dashboard() {
             </Card>
           )}
 
+=======
+          {selectedView === "placement-details" && <PlacementDetails />}
+          {selectedView === "final-record" && <FinalRecord />}
+>>>>>>> Stashed changes
           <Dialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
             <DialogContent className="sm:max-w-[425px] bg-white/90 rounded-xl shadow-2xl backdrop-blur-md border border-primary-100/50 animate-in slide-in-from-bottom">
               <DialogHeader>

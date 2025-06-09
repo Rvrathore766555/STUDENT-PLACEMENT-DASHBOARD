@@ -188,15 +188,7 @@ export default function AdminLogin() {
           </Form>
 
           {/* OR Divider */}
-          <div className="my-8 text-center text-white/70 font-medium">
-            ── OR CONTINUE WITH ──
-          </div>
-
-          {/* Google SSO */}
-          <GoogleSSO
-            clientId="624036612696-j55uv85tncbt3lt4ggonj526upm8ke3u.apps.googleusercontent.com"
-            onCredentialResponse={handleGoogleCredentialResponse}
-          />
+         
         </CardContent>
       </Card>
     </div>

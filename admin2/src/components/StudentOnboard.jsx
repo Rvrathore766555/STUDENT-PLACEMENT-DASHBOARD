@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { toast, Toaster } from "react-hot-toast";
@@ -43,48 +44,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-// Temporary data for preview
-const tempStudents = [
-  {
-    _id: "1",
-    name: "John Doe",
-    batch: "2023",
-    courseName: "Computer Science",
-    alignedInternship: "Software Development",
-    internshipstartdate: "01/06/2025",
-    internshipCompletionDate: "01/08/2025",
-    isCompleted: true,
-    companyName: "Tech Corp",
-    skills: ["JavaScript", "React"],
-    hrRound: "Passed",
-    techRound: "Passed",
-    resume: "resumes/john_doe.pdf",
-    hrContact: "hr@techcorp.com",
-    email: "john.doe@example.com",
-    phoneNo: "1234567890",
-  },
-  {
-    _id: "2",
-    name: "Jane Smith",
-    batch: "2023",
-    courseName: "Data Science",
-    alignedInternship: "Data Analysis",
-    internshipstartdate: "01/06/2025",
-    internshipCompletionDate: null,
-    isCompleted: false,
-    companyName: "Data Inc",
-    skills: ["Python", "SQL"],
-    hrRound: "Pending",
-    techRound: "Pending",
-    resume: "resumes/jane_smith.pdf",
-    hrContact: "hr@datainc.com",
-    email: "jane.smith@example.com",
-    phoneNo: "0987654321",
-  },
-];
-
 const StudentOnboard = () => {
-  const [students, setStudents] = useState(tempStudents);
+  const [students, setStudents] = useState([]);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -98,7 +59,7 @@ const StudentOnboard = () => {
   const [isAdding, setIsAdding] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editStudentId, setEditStudentId] = useState(null);
-  const [completedRows, setCompletedRows] = useState(new Set(tempStudents.filter(s => s.isCompleted).map(s => s._id)));
+  const [completedRows, setCompletedRows] = useState(new Set());
   const [showScrollUp, setShowScrollUp] = useState(false);
   const [showScrollDown, setShowScrollDown] = useState(false);
   const [showDeleteMode, setShowDeleteMode] = useState(false);
@@ -671,8 +632,7 @@ const StudentOnboard = () => {
 
   // Fetch students on component mount
   useEffect(() => {
-    // Commenting out actual fetch for preview
-    // fetchStudents();
+    fetchStudents();
   }, []);
 
   return (

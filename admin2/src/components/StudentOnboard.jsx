@@ -43,8 +43,48 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+// Temporary data for preview
+const tempStudents = [
+  {
+    _id: "1",
+    name: "John Doe",
+    batch: "2023",
+    courseName: "Computer Science",
+    alignedInternship: "Software Development",
+    internshipstartdate: "01/06/2025",
+    internshipCompletionDate: "01/08/2025",
+    isCompleted: true,
+    companyName: "Tech Corp",
+    skills: ["JavaScript", "React"],
+    hrRound: "Passed",
+    techRound: "Passed",
+    resume: "resumes/john_doe.pdf",
+    hrContact: "hr@techcorp.com",
+    email: "john.doe@example.com",
+    phoneNo: "1234567890",
+  },
+  {
+    _id: "2",
+    name: "Jane Smith",
+    batch: "2023",
+    courseName: "Data Science",
+    alignedInternship: "Data Analysis",
+    internshipstartdate: "01/06/2025",
+    internshipCompletionDate: null,
+    isCompleted: false,
+    companyName: "Data Inc",
+    skills: ["Python", "SQL"],
+    hrRound: "Pending",
+    techRound: "Pending",
+    resume: "resumes/jane_smith.pdf",
+    hrContact: "hr@datainc.com",
+    email: "jane.smith@example.com",
+    phoneNo: "0987654321",
+  },
+];
+
 const StudentOnboard = () => {
-  const [students, setStudents] = useState([]);
+  const [students, setStudents] = useState(tempStudents);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -58,7 +98,7 @@ const StudentOnboard = () => {
   const [isAdding, setIsAdding] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editStudentId, setEditStudentId] = useState(null);
-  const [completedRows, setCompletedRows] = useState(new Set());
+  const [completedRows, setCompletedRows] = useState(new Set(tempStudents.filter(s => s.isCompleted).map(s => s._id)));
   const [showScrollUp, setShowScrollUp] = useState(false);
   const [showScrollDown, setShowScrollDown] = useState(false);
   const [showDeleteMode, setShowDeleteMode] = useState(false);
@@ -631,7 +671,8 @@ const StudentOnboard = () => {
 
   // Fetch students on component mount
   useEffect(() => {
-    fetchStudents();
+    // Commenting out actual fetch for preview
+    // fetchStudents();
   }, []);
 
   return (
@@ -998,26 +1039,28 @@ const StudentOnboard = () => {
                         <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
                           {student.alignedInternship || "N/A"}
                         </TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
-                          {student.internshipstartdate || "N/A"}
+                        <TableCell className="p-4 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                          <span className={student.isCompleted ? "text-primary-800" : "text-red-600"}>
+                            {student.internshipstartdate || "N/A"}
+                          </span>
                         </TableCell>
                         <TableCell className="p-4">
-                          <Button
-                            onClick={() =>
-                              handleCompleteClick(student._id, index, student)
-                            }
-                            disabled={student.isCompleted}
-                            className={`px-2 py-1 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px] ${
-                              student.isCompleted
-                                ? "bg-red-500 text-white hover:bg-red-600 opacity-50 cursor-not-allowed"
-                                : "btn-primary"
-                            }`}
-                          >
-                            {student.isCompleted
-                              ? student.internshipCompletionDate ||
-                                formatDateToDDMMYYYY(new Date())
-                              : "Complete"}
-                          </Button>
+                          {student.isCompleted ? (
+                            <span className="text-red-600 font-medium text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                              {student.internshipCompletionDate ||
+                                formatDateToDDMMYYYY(new Date())}
+                            </span>
+                          ) : (
+                            <Button
+                              onClick={() =>
+                                handleCompleteClick(student._id, index, student)
+                              }
+                              disabled={student.isCompleted}
+                              className="px-2 py-1 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px] bg-red-500 text-white hover:bg-red-600"
+                            >
+                              Complete
+                            </Button>
+                          )}
                         </TableCell>
                         <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">
                           {student.companyName || "N/A"}

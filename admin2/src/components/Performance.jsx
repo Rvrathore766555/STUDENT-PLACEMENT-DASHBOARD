@@ -384,15 +384,19 @@ function Performance() {
                       <FormItem>
                         <FormLabel className="text-primary-900">Projects Done</FormLabel>
                         <FormControl>
-                          <Input
-                            type="number"
-                            min="0"
-                            max="50"
-                            disabled={!isEditFieldsEnabled}
-                            {...field}
-                            onChange={(e) => field.onChange(Number(e.target.value))}
-                            className="bg-white/90 border-primary-200/50 text-primary-900"
-                          />
+                          <div className="flex flex-col gap-2">
+                            <input
+                              type="range"
+                              min="0"
+                              max="50"
+                              step="1"
+                              value={field.value}
+                              onChange={(e) => field.onChange(Number(e.target.value))}
+                              disabled={!isEditFieldsEnabled}
+                              className="w-full h-2 bg-primary-200 rounded-lg appearance-none cursor-pointer disabled:opacity-50"
+                            />
+                            <span className="text-primary-900 text-sm">{field.value}</span>
+                          </div>
                         </FormControl>
                         <FormMessage />
                       </FormItem>

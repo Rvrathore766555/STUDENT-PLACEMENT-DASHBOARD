@@ -71,15 +71,15 @@
 
 @layer components {
     .btn-primary {
-        @apply bg-primary hover:bg-primary-600 text-primary-foreground font-semibold rounded-xl px-4 py-2 transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-lg focus:ring-2 focus:ring-primary-400 focus:ring-opacity-50;
+        @apply bg-primary text-primary-foreground font-semibold rounded-xl px-4 py-2;
     }
     .btn-destructive {
-        @apply bg-destructive hover:bg-destructive-600 text-destructive-foreground font-semibold rounded-xl px-4 py-2 transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-lg focus:ring-2 focus:ring-destructive-400 focus:ring-opacity-50;
+        @apply bg-destructive text-destructive-foreground font-semibold rounded-xl px-4 py-2;
     }
     .card-hover {
-        @apply bg-card transition-all duration-300 ease-in-out-quart transform hover:scale-[1.02] hover:shadow-2xl;
+        @apply bg-card;
     }
     .sidebar-item {
-        @apply flex items-center gap-3 rounded-xl px-3 py-2 text-secondary-foreground hover:bg-secondary hover:text-secondary-foreground transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md;
+        @apply flex items-center gap-3 rounded-xl px-3 py-2 text-secondary-foreground;
     }
 }

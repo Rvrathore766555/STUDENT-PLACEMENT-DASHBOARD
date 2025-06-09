@@ -139,83 +139,8 @@ module.exports = {
             },
             boxShadow: {
                 'sm': '0 2px 4px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.1)',
-                'md': '0 4px 8px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.12)',
-                'lg': '0 10px 20px rgba(0, 0, 0, 0.1), 0 4px 8px rgba(0, 0, 0, 0.15)',
-                'xl': '0 15px 30px rgba(0, 0, 0, 0.12), 0 8px 16px rgba(0, 0, 0, 0.18)',
-                '2xl': '0 25px 50px rgba(0, 0, 0, 0.15), 0 12px 24px rgba(0, 0, 0, 0.2)',
-                '3xl': '0 35px 60px rgba(0, 0, 0, 0.2), 0 16px 32px rgba(0, 0, 0, 0.25)',
-            },
-            animation: {
-                'fade-in': 'fadeIn 0.4s ease-out',
-                'fade-out': 'fadeOut 0.4s ease-in',
-                'slide-in-from-top': 'slideInFromTop 0.4s ease-out',
-                'slide-in-from-bottom': 'slideInFromBottom 0.4s ease-out',
-                'slide-in-from-left': 'slideInFromLeft 0.4s ease-out',
-                'slide-in-from-right': 'slideInFromRight 0.4s ease-out',
-                'pulse': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-                'bounce': 'bounce 0.6s ease-in-out',
-                'scale-in': 'scaleIn 0.3s ease-out',
-                'rotate-in': 'rotateIn 0.3s ease-out',
-            },
-            keyframes: {
-                fadeIn: {
-                    '0%': { opacity: '0', transform: 'scale(0.95)' },
-                    '100%': { opacity: '1', transform: 'scale(1)' },
-                },
-                fadeOut: {
-                    '0%': { opacity: '1', transform: 'scale(1)' },
-                    '100%': { opacity: '0', transform: 'scale(0.95)' },
-                },
-                slideInFromTop: {
-                    '0%': { transform: 'translateY(-20px)', opacity: '0' },
-                    '100%': { transform: 'translateY(0)', opacity: '1' },
-                },
-                slideInFromBottom: {
-                    '0%': { transform: 'translateY(20px)', opacity: '0' },
-                    '100%': { transform: 'translateY(0)', opacity: '1' },
-                },
-                slideInFromLeft: {
-                    '0%': { transform: 'translateX(-20px)', opacity: '0' },
-                    '100%': { transform: 'translateX(0)', opacity: '1' },
-                },
-                slideInFromRight: {
-                    '0%': { transform: 'translateX(20px)', opacity: '0' },
-                    '100%': { transform: 'translateX(0)', opacity: '1' },
-                },
-                pulse: {
-                    '0%, 100%': { opacity: '1', transform: 'scale(1)' },
-                    '50%': { opacity: '0.85', transform: 'scale(1.02)' },
-                },
-                bounce: {
-                    '0%, 100%': { transform: 'translateY(0)' },
-                    '50%': { transform: 'translateY(-10px)' },
-                },
-                scaleIn: {
-                    '0%': { transform: 'scale(0.9)', opacity: '0' },
-                    '100%': { transform: 'scale(1)', opacity: '1' },
-                },
-                rotateIn: {
-                    '0%': { transform: 'rotate(-10deg)', opacity: '0' },
-                    '100%': { transform: 'rotate(0deg)', opacity: '1' },
-                },
-            },
-            backdropBlur: {
-                xs: '2px',
-                sm: '4px',
-                md: '8px',
-                lg: '12px',
-                xl: '16px',
-            },
-            transitionProperty: {
-                'height': 'height',
-                'width': 'width',
-                'spacing': 'margin, padding',
-            },
-            transitionTimingFunction: {
-                'in-out-quart': 'cubic-bezier(0.77, 0, 0.175, 1)',
-                'in-out-back': 'cubic-bezier(0.68, -0.55, 0.265, 1.55)',
             },
         },
     },
-    plugins: [require("tailwindcss-animate")],
+    plugins: [],
 }

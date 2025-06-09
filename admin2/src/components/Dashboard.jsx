@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom'; // Added for navigation
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,6 +34,7 @@ function Dashboard() {
   const [selectedRows, setSelectedRows] = useState([]);
   const [toastState, setToastState] = useState({ show: false, message: '', type: 'success' });
   const [isAddingDetails, setIsAddingDetails] = useState(false);
+  const navigate = useNavigate(); // Added for navigation
 
   const API_BASE_URL = 'http://localhost:5000/api/internships';
 
@@ -278,7 +280,10 @@ function Dashboard() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="mt-2 animate-in slide-in-from-top">
-              <DropdownMenuItem className="flex items-center gap-2">
+              <DropdownMenuItem
+                className="flex items-center gap-2"
+                onClick={() => navigate('/login')} // Navigate to login page
+              >
                 <User className="h-4 w-4" />
                 Profile
               </DropdownMenuItem>

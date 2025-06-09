@@ -38,6 +38,7 @@ function Performance() {
   const [showScrollDown, setShowScrollDown] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState(null);
+  const [showUpdateDropdown, setShowUpdateDropdown] = useState(false);
   const tableRef = useRef(null);
 
   // Initialize form for adding new students
@@ -170,6 +171,16 @@ function Performance() {
       projectsDone: student.projectsDone !== undefined ? student.projectsDone : 0,
     });
     setShowEditForm(true);
+    setShowUpdateDropdown(false);
+  };
+
+  // Handle update performance button click
+  const handleUpdatePerformance = () => {
+    if (students.length === 0) {
+      toast.error("No students available to update.");
+      return;
+    }
+    setShowUpdateDropdown((prev) => !prev);
   };
 
   // Handle edit form submission
@@ -212,6 +223,45 @@ function Performance() {
               Student Performance
             </CardTitle>
             <div className="flex gap-2">
+              <div className="relative">
+                <Button
+                  onClick={handleUpdatePerformance}
+                  className="bg-blue-500 hover:bg-blue-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                >
+                  <Pencil className="h-4 w-4" />
+                  Update Performance
+                </Button>
+                {showUpdateDropdown && (
+                  <Popover open={showUpdateDropdown} onOpenChange={setShowUpdateDropdown}>
+                    <PopoverTrigger asChild>
+                      <div className="absolute top-10 left-0 w-full h-0" />
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[200px] p-0 bg-white/90 border-primary-100/50">
+                      <Command>
+                        <CommandInput placeholder="Search student..." className="h-9" />
+                        <CommandEmpty>No student found.</CommandEmpty>
+                        <CommandGroup>
+                          {students.map((student) => (
+                            <CommandItem
+                              key={student._id}
+                              value={student.name}
+                              onSelect={() => handleEdit(student)}
+                            >
+                              {student.name}
+                              <Check
+                                className={cn(
+                                  "ml-auto h-4 w-4",
+                                  selectedStudentId === student._id ? "opacity-100" : "opacity-0"
+                                )}
+                              />
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                )}
+              </div>
               <Button
                 onClick={handleToggleDeleteMode}
                 className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${

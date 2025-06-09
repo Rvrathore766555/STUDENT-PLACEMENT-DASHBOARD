@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom"; // Added for navigation
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,6 +24,9 @@ import {
   Edit,
   Trash2,
   MoreVertical,
+  Book,
+  Upload,
+  Pencil,
 } from "lucide-react";
 import {
   Dialog,
@@ -48,7 +51,7 @@ import axios from "axios";
 import toast, { Toaster } from "react-hot-toast";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-import { PlusCircle, Book, Upload, Pencil } from "lucide-react";
+import { PlusCircle } from "lucide-react";
 
 function Dashboard() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -70,7 +73,7 @@ function Dashboard() {
     type: "success",
   });
   const [isAddingDetails, setIsAddingDetails] = useState(false);
-  const navigate = useNavigate(); // Added for navigation
+  const navigate = useNavigate();
 
   const API_BASE_URL = "http://localhost:5000/api/internships";
 
@@ -366,7 +369,7 @@ function Dashboard() {
             <DropdownMenuContent className="mt-2 animate-in slide-in-from-top">
               <DropdownMenuItem
                 className="flex items-center gap-2"
-                onClick={() => navigate("/login")} // Navigate to login page
+                onClick={() => navigate("/login")}
               >
                 <User className="h-4 w-4" />
                 Profile
@@ -431,7 +434,8 @@ function Dashboard() {
                               className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handleStudentDetailsClick}
                             >
-                              <span className="ml-3">Student Details</span>
+                              <Book className="h-4 w-4 text-accent-400 mr-2" />
+                              <span>Student Details</span>
                             </Button>
                           </li>
                           <li>
@@ -440,7 +444,8 @@ function Dashboard() {
                               className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handleStudentOnboardClick}
                             >
-                              <span className="ml-3">Student Onboard</span>
+                              <Upload className="h-4 w-4 text-accent-400 mr-2" />
+                              <span>Student Onboard</span>
                             </Button>
                           </li>
                           <li>
@@ -449,7 +454,8 @@ function Dashboard() {
                               className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handlePerformanceClick}
                             >
-                              <span className="ml-3">Performance</span>
+                              <Pencil className="h-4 w-4 text-accent-400 mr-2" />
+                              <span>Performance</span>
                             </Button>
                           </li>
                         </ul>
@@ -482,6 +488,11 @@ function Dashboard() {
                       variant="ghost"
                       size="icon"
                       className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
+                      onClick={() => {
+                        setSelectedView(null);
+                        setIsEditing(false);
+                        setIsAddingDetails(false);
+                      }}
                     >
                       <Award className="h-5 w-5 text-accent-400" />
                     </Button>
@@ -491,6 +502,7 @@ function Dashboard() {
                       variant="ghost"
                       size="icon"
                       className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
+                      onClick={handleStudentDetailsClick}
                     >
                       <Users className="h-5 w-5 text-accent-400" />
                     </Button>
@@ -500,6 +512,7 @@ function Dashboard() {
                       variant="ghost"
                       size="icon"
                       className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
+                      onClick={() => setSelectedView("placement")} // Placeholder for Placement view
                     >
                       <Briefcase className="h-5 w-5 text-accent-400" />
                     </Button>
@@ -509,6 +522,7 @@ function Dashboard() {
                       variant="ghost"
                       size="icon"
                       className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
+                      onClick={() => setSelectedView("role")} // Placeholder for Role view
                     >
                       <Users className="h-5 w-5 text-accent-400" />
                     </Button>
@@ -795,7 +809,7 @@ function Dashboard() {
                           className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
                         />
                       </div>
-                      <div className="grid grid-cols-4 items-center gap-4">
+                      <div className="grid grid-cols-4 items-center gap-4a">
                         <Label
                           htmlFor="startYear"
                           className="text-right font-medium text-primary-700"
@@ -1059,6 +1073,34 @@ function Dashboard() {
           )}
           {selectedView === "fetch-details" && <StudentOnboard />}
           {selectedView === "performance" && <Performance />}
+          {selectedView === "placement" && (
+            <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+              <CardHeader>
+                <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+                  Placement
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-primary-600">
+                  Placeholder for Placement content
+                </p>
+              </CardContent>
+            </Card>
+          )}
+          {selectedView === "role" && (
+            <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+              <CardHeader>
+                <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+                  Role
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-primary-600">
+                  Placeholder for Role content
+                </p>
+              </CardContent>
+            </Card>
+          )}
 
           <Dialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
             <DialogContent className="sm:max-w-[425px] bg-white/90 rounded-xl shadow-2xl backdrop-blur-md border border-primary-100/50 animate-in slide-in-from-bottom">

@@ -23,7 +23,7 @@ const upload = multer({
 // Get all internships
 exports.getAllInternships = async (req, res, next) => {
     try {
-        const internships = await Internship.find();
+        const internships = await Internship.find().sort({ createdAt: -1 });
         res.status(200).json({ data: internships });
     } catch (error) {
         console.error('Error fetching internships:', error);

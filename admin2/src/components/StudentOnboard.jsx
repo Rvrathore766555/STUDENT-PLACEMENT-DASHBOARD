@@ -25,6 +25,15 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -63,6 +72,9 @@ const StudentOnboard = () => {
   const [showScrollDown, setShowScrollDown] = useState(false);
   const [showDeleteMode, setShowDeleteMode] = useState(false);
   const [selectedRows, setSelectedRows] = useState([]);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deleteStudentId, setDeleteStudentId] = useState(null);
+  const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
   const tableRef = useRef(null);
 
   // Helper function to format date to DD/MM/YYYY
@@ -504,19 +516,33 @@ const StudentOnboard = () => {
 
   // Handle single student deletion
   const handleDelete = async (studentId) => {
-    if (!window.confirm("Are you sure you want to delete this student?"))
-      return;
+    setDeleteStudentId(studentId);
+    setShowDeleteDialog(true);
+  };
+
+  // Confirm single deletion
+  const confirmDelete = async () => {
     try {
-      await axios.delete(`http://localhost:5000/api/students/${studentId}`, {
+      await axios.delete(`http://localhost:5000/api/students/${deleteStudentId}`, {
         timeout: 10000,
       });
       toast.success("Student deleted successfully!");
+      setShowDeleteDialog(false);
+      setDeleteStudentId(null);
       await fetchStudents();
     } catch (error) {
       const errorMessage =
         error.response?.data?.error || "Failed to delete student.";
       toast.error(errorMessage);
+      setShowDeleteDialog(false);
+      setDeleteStudentId(null);
     }
+  };
+
+  // Cancel single deletion
+  const cancelDelete = () => {
+    setShowDeleteDialog(false);
+    setDeleteStudentId(null);
   };
 
   // Handle bulk deletion
@@ -525,12 +551,11 @@ const StudentOnboard = () => {
       toast.error("Please select at least one student to delete.");
       return;
     }
-    if (
-      !window.confirm(
-        `Are you sure you want to delete ${selectedRows.length} student(s)?`
-      )
-    )
-      return;
+    setShowBulkDeleteDialog(true);
+  };
+
+  // Confirm bulk deletion
+  const confirmBulkDelete = async () => {
     try {
       const deletePromises = selectedRows.map((studentId) =>
         axios.delete(`http://localhost:5000/api/students/${studentId}`, {
@@ -541,12 +566,19 @@ const StudentOnboard = () => {
       toast.success(`Successfully deleted ${selectedRows.length} student(s)!`);
       setSelectedRows([]);
       setShowDeleteMode(false);
+      setShowBulkDeleteDialog(false);
       await fetchStudents();
     } catch (error) {
       const errorMessage =
         error.response?.data?.error || "Failed to delete selected students.";
       toast.error(errorMessage);
+      setShowBulkDeleteDialog(false);
     }
+  };
+
+  // Cancel bulk deletion
+  const cancelBulkDelete = () => {
+    setShowBulkDeleteDialog(false);
   };
 
   // Toggle delete mode
@@ -1094,6 +1126,56 @@ const StudentOnboard = () => {
           </CardContent>
         </Card>
       )}
+      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
+          <DialogHeader>
+            <DialogTitle className="text-primary-900">Confirm Deletion</DialogTitle>
+            <DialogDescription className="text-primary-700">
+              Are you sure you want to delete this student? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={cancelDelete}
+              className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={confirmDelete}
+              className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
+        <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
+          <DialogHeader>
+            <DialogTitle className="text-primary-900">Confirm Bulk Deletion</DialogTitle>
+            <DialogDescription className="text-primary-700">
+              Are you sure you want to delete {selectedRows.length} student(s)? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={cancelBulkDelete}
+              className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={confirmBulkDelete}
+              className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+            >
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 };

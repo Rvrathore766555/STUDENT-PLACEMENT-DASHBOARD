@@ -22,6 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { MoreVertical, Trash2, Edit } from "lucide-react";
 import { Toaster, toast } from "react-hot-toast";
@@ -35,17 +36,33 @@ const PlacementDetails = () => {
   const [placements, setPlacements] = useState([]);
   const [showDeleteMode, setShowDeleteMode] = useState(false);
   const [selectedRows, setSelectedRows] = useState([]);
-  const [isAdding, setIsAdding] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [editingPlacement, setEditingPlacement] = useState(null);
-  const [isCreateStatusOpen, setIsCreateStatusOpen] = useState(false); // State for dialog box
+  const [isCreateStatusOpen, setIsCreateStatusOpen] = useState(false);
   const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    phoneNo: "",
     callResponse: "",
     interviewCount: 0,
     companyName: "",
+    customCompanyName: "",
     batch: "",
+    customBatch: "",
   });
+  const [nameSuggestions, setNameSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  // State for dropdown options
+  const [companyNameOptions, setCompanyNameOptions] = useState([
+    "ASD Academy",
+    "ASD Cyber Security",
+    "Add Company",
+  ]);
+  const [batchOptions, setBatchOptions] = useState([
+    "1-Year Diploma",
+    "Add Batch",
+  ]);
 
   // Fetch placements data from backend
   const fetchPlacements = async () => {
@@ -240,7 +257,7 @@ const PlacementDetails = () => {
     setEditingPlacement({ ...placement });
   };
 
-  // Handle form input change
+  // Handle form input change for edit form
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setEditingPlacement((prev) => ({
@@ -290,32 +307,203 @@ const PlacementDetails = () => {
     setIsCreateStatusOpen(true);
   };
 
-  // Handle dialog form input change
-  const handleDialogInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  // Handle dialog form submission
-  const handleDialogSubmit = (e) => {
-    e.preventDefault();
-    // For now, just close the dialog (we'll add saving logic later)
+  // Handle dialog close with form reset
+  const handleDialogClose = () => {
     setIsCreateStatusOpen(false);
     setFormData({
+      name: "",
+      email: "",
+      phoneNo: "",
       callResponse: "",
       interviewCount: 0,
       companyName: "",
+      customCompanyName: "",
       batch: "",
+      customBatch: "",
     });
-    toast.success("Form submitted (not saved yet)");
+    setNameSuggestions([]);
+    setShowSuggestions(false);
+  };
+
+  // Handle name input change for autocomplete
+  const handleNameInputChange = (e) => {
+    const value = e.target.value;
+    console.log("Name input changed:", value); // Debugging
+    setFormData((prev) => ({
+      ...prev,
+      name: value,
+      email: "",
+      phoneNo: "",
+    }));
+
+    if (value) {
+      const filteredSuggestions = placements
+        .filter((placement) =>
+          placement.name.toLowerCase().includes(value.toLowerCase())
+        )
+        .map((placement) => placement.name);
+      setNameSuggestions(filteredSuggestions);
+      setShowSuggestions(true);
+    } else {
+      setNameSuggestions([]);
+      setShowSuggestions(false);
+    }
+  };
+
+  // Handle name selection from suggestions
+  const handleNameSelect = (selectedName) => {
+    const selectedPlacement = placements.find(
+      (placement) => placement.name === selectedName
+    );
+    if (selectedPlacement) {
+      setFormData((prev) => ({
+        ...prev,
+        name: selectedName,
+        email: selectedPlacement.email,
+        phoneNo: selectedPlacement.phoneNo,
+      }));
+    }
+    setShowSuggestions(false);
+  };
+
+  // Handle dialog form input change
+  const handleDialogInputChange = (e) => {
+    const { name, value } = e.target;
+    console.log(`Input changed - ${name}: ${value}`); // Debugging
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+      // Reset custom fields if the dropdown value changes
+      customCompanyName: name === "companyName" && value !== "Add Company" ? "" : prev.customCompanyName,
+      customBatch: name === "batch" && value !== "Add Batch" ? "" : prev.customBatch,
+    }));
+  };
+
+  // Handle adding custom company name to dropdown
+  const handleAddCompany = () => {
+    if (!formData.customCompanyName.trim()) {
+      toast.error("Company name khali nahi ho sakta!");
+      return;
+    }
+    console.log("Adding company:", formData.customCompanyName); // Debugging
+    setCompanyNameOptions((prev) => {
+      if (!prev.includes(formData.customCompanyName)) {
+        return [...prev.filter(opt => opt !== "Add Company"), formData.customCompanyName, "Add Company"];
+      }
+      return prev;
+    });
+    setFormData((prev) => ({
+      ...prev,
+      companyName: formData.customCompanyName,
+      customCompanyName: "",
+    }));
+    toast.success("Company add ho gaya!");
+  };
+
+  // Handle adding custom batch to dropdown
+  const handleAddBatch = () => {
+    if (!formData.customBatch.trim()) {
+      toast.error("Batch name khali nahi ho sakta!");
+      return;
+    }
+    console.log("Adding batch:", formData.customBatch); // Debugging
+    setBatchOptions((prev) => {
+      if (!prev.includes(formData.customBatch)) {
+        return [...prev.filter(opt => opt !== "Add Batch"), formData.customBatch, "Add Batch"];
+      }
+      return prev;
+    });
+    setFormData((prev) => ({
+      ...prev,
+      batch: formData.customBatch,
+      customBatch: "",
+    }));
+    toast.success("Batch add ho gaya!");
+  };
+
+  // Handle dialog form submission with validation
+  const handleDialogSubmit = async (e) => {
+    e.preventDefault();
+    // Validation
+    if (!formData.name) {
+      toast.error("Please select a name");
+      return;
+    }
+    if (!formData.callResponse) {
+      toast.error("Please select a call response");
+      return;
+    }
+    if (!formData.companyName) {
+      toast.error("Please select a company name");
+      return;
+    }
+    if (formData.companyName === "Add Company") {
+      toast.error("Please add a company name before submitting");
+      return;
+    }
+    if (!formData.batch) {
+      toast.error("Please select a batch");
+      return;
+    }
+    if (formData.batch === "Add Batch") {
+      toast.error("Please add a batch before submitting");
+      return;
+    }
+    if (formData.interviewCount < 0) {
+      toast.error("Interview count cannot be negative");
+      return;
+    }
+
+    // Prepare data to send to the backend
+    const placementData = {
+      name: formData.name,
+      email: formData.email,
+      phoneNo: formData.phoneNo,
+      callResponse: formData.callResponse,
+      interviewCount: parseInt(formData.interviewCount),
+      companyName: formData.companyName,
+      batch: formData.batch,
+    };
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/placements`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(placementData),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to create placement");
+      }
+
+      toast.success(data.message || "Placement created successfully");
+      handleDialogClose(); // Close dialog and reset form
+      fetchPlacements(); // Refresh the placements list
+    } catch (err) {
+      toast.error(err.message);
+      console.error("Create Placement Error:", err.message);
+    }
   };
 
   return (
     <main className="flex-1 p-6 bg-transparent overflow-auto relative">
-      <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          duration: 3000,
+          style: {
+            background: '#fff',
+            color: '#333',
+            border: '1px solid #e5e7eb',
+            borderRadius: '8px',
+            padding: '12px',
+          },
+        }}
+      />
       {editingPlacement ? (
         <Card className="card-hover border-primary-100/50 backdrop-blur-md">
           <CardHeader>
@@ -770,11 +958,59 @@ const PlacementDetails = () => {
 
       {/* Dialog for Create Status */}
       <Dialog open={isCreateStatusOpen} onOpenChange={setIsCreateStatusOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-[425px]" aria-describedby="dialog-description">
           <DialogHeader>
             <DialogTitle>Placement Status Tracking</DialogTitle>
+            <DialogDescription id="dialog-description">
+              Fill in the details below to track the placement status of a student.
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleDialogSubmit} className="grid gap-4 py-4">
+            <div className="grid gap-2 relative">
+              <Label htmlFor="name">Name</Label>
+              <Input
+                id="name"
+                name="name"
+                value={formData.name}
+                onChange={handleNameInputChange}
+                className="border border-gray-300 rounded-md p-2 focus:ring-2 focus:ring-blue-500"
+                placeholder="Type to search names..."
+                autoComplete="off"
+              />
+              {showSuggestions && nameSuggestions.length > 0 && (
+                <ul className="absolute z-10 bg-white border border-gray-300 rounded-md mt-1 w-full max-h-40 overflow-y-auto">
+                  {nameSuggestions.map((name) => (
+                    <li
+                      key={name}
+                      onClick={() => handleNameSelect(name)}
+                      className="p-2 hover:bg-gray-100 cursor-pointer"
+                    >
+                      {name}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="email">Email (Auto-filled)</Label>
+              <Input
+                id="email"
+                name="email"
+                value={formData.email}
+                readOnly
+                className="border border-gray-300 rounded-md p-2 bg-gray-100"
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="phoneNo">Phone Number (Auto-filled)</Label>
+              <Input
+                id="phoneNo"
+                name="phoneNo"
+                value={formData.phoneNo}
+                readOnly
+                className="border border-gray-300 rounded-md p-2 bg-gray-100"
+              />
+            </div>
             <div className="grid gap-2">
               <Label htmlFor="callResponse">Status 1: Call Response</Label>
               <select
@@ -782,8 +1018,7 @@ const PlacementDetails = () => {
                 name="callResponse"
                 value={formData.callResponse}
                 onChange={handleDialogInputChange}
-                className="border border-gray-300 rounded-md p-2 w-full"
-                required
+                className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">Select Response</option>
                 <option value="Positive">Positive</option>
@@ -801,8 +1036,7 @@ const PlacementDetails = () => {
                 min="0"
                 value={formData.interviewCount}
                 onChange={handleDialogInputChange}
-                className="border border-gray-300 rounded-md p-2"
-                required
+                className="border border-gray-300 rounded-md p-2 focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <div className="grid gap-2">
@@ -812,14 +1046,48 @@ const PlacementDetails = () => {
                 name="companyName"
                 value={formData.companyName}
                 onChange={handleDialogInputChange}
-                className="border border-gray-300 rounded-md p-2 w-full"
-                required
+                className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
               >
-                <option value="">Select Company</option>
-                <option value="ASD Academy">ASD Academy</option>
-                <option value="ASD Cyber Security">ASD Cyber Security</option>
-                <option value="Others">Others</option>
+                <option value="">Company select karo</option>
+                {companyNameOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
               </select>
+              {formData.companyName === "Add Company" && (
+                <div className="mt-2 flex items-end gap-2">
+                  <div className="flex-1">
+                    <Label htmlFor="customCompanyName">New Company Name</Label>
+                    <Input
+                      id="customCompanyName"
+                      name="customCompanyName"
+                      value={formData.customCompanyName}
+                      onChange={(e) => {
+                        console.log("Custom company input:", e.target.value); // Debugging
+                        handleDialogInputChange(e);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddCompany();
+                        }
+                      }}
+                      className="border border-gray-300 rounded-md p-2 mt-1 focus:ring-2 focus:ring-blue-500"
+                      placeholder="New company name daalo"
+                      autoFocus
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={handleAddCompany}
+                    disabled={!formData.customCompanyName.trim()}
+                    className="bg-green-500 hover:bg-green-600 text-white rounded-xl h-10 disabled:opacity-50"
+                  >
+                    Add
+                  </Button>
+                </div>
+              )}
             </div>
             <div className="grid gap-2">
               <Label htmlFor="batch">Batch</Label>
@@ -828,18 +1096,53 @@ const PlacementDetails = () => {
                 name="batch"
                 value={formData.batch}
                 onChange={handleDialogInputChange}
-                className="border border-gray-300 rounded-md p-2 w-full"
-                required
+                className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
               >
-                <option value="">Select Batch</option>
-                <option value="1-Year Diploma">1-Year Diploma</option>
-                <option value="Specialization">Specialization</option>
+                <option value="">Batch select karo</option>
+                {batchOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
               </select>
+              {formData.batch === "Add Batch" && (
+                <div className="mt-2 flex items-end gap-2">
+                  <div className="flex-1">
+                    <Label htmlFor="customBatch">New Batch</Label>
+                    <Input
+                      id="customBatch"
+                      name="customBatch"
+                      value={formData.customBatch}
+                      onChange={(e) => {
+                        console.log("Custom batch input:", e.target.value); // Debugging
+                        handleDialogInputChange(e);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddBatch();
+                        }
+                      }}
+                      className="border border-gray-300 rounded-md p-2 mt-1 focus:ring-2 focus:ring-blue-500"
+                      placeholder="New batch name daalo"
+                      autoFocus
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={handleAddBatch}
+                    disabled={!formData.customBatch.trim()}
+                    className="bg-green-500 hover:bg-green-600 text-white rounded-xl h-10 disabled:opacity-50"
+                  >
+                    Add
+                  </Button>
+                </div>
+              )}
             </div>
             <DialogFooter>
               <Button
                 type="button"
-                onClick={() => setIsCreateStatusOpen(false)}
+                onClick={handleDialogClose}
                 className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
               >
                 Cancel

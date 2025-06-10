@@ -6,8 +6,9 @@ const connectDB = require("./config/db");
 const studentRoutes = require("./routes/studentRoutes");
 const performanceRoutes = require("./routes/performanceRoutes");
 const internshipRoutes = require("./routes/internshipRoutes");
+const placementRoutes = require("./routes/placementRoutes");
 const errorHandler = require("./middleware/errorHandler");
-const path = require("path"); // Add path module
+const path = require("path");
 
 dotenv.config();
 
@@ -38,12 +39,20 @@ app.use(
 
 app.use(express.json());
 
-// Serve static files from the uploads directory
-app.use("/uploads", express.static(path.join(__dirname, "uploads"))); // Add this line
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.use("/api/students", studentRoutes);
 app.use("/api/performance", performanceRoutes);
 app.use("/api/internships", internshipRoutes);
+app.use("/api/placements", placementRoutes);
+
+// Handle 404 errors with JSON response
+app.use((req, res, next) => {
+    res.status(404).json({
+        success: false,
+        error: `Route not found: ${req.originalUrl}`,
+    });
+});
 
 app.use(errorHandler);
 

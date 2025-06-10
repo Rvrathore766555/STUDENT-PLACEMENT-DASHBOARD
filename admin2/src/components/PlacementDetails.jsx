@@ -20,7 +20,7 @@ import { MoreVertical, Trash2, Edit } from "lucide-react";
 import { Toaster } from "react-hot-toast";
 
 // Backend API base URL
-const API_BASE_URL = "http://localhost:5000/api"; // Fixed: Removed /placements
+const API_BASE_URL = "http://localhost:5000/api";
 
 const PlacementDetails = () => {
   const [placements, setPlacements] = useState([]);
@@ -30,32 +30,50 @@ const PlacementDetails = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Fetch placements data from backend on component mount
-  useEffect(() => {
-    const fetchPlacements = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const response = await fetch(`${API_BASE_URL}/placements`);
-        console.log("API Response:", response); // Debug log
-        const data = await response.json();
-        console.log("API Data:", data); // Debug log
-        if (!response.ok) {
-          throw new Error(`Failed to fetch placement data: ${response.status} ${response.statusText}`);
-        }
-        if (data.success && Array.isArray(data.data)) {
-          setPlacements(data.data);
-        } else {
-          throw new Error("Invalid data format from API");
-        }
-      } catch (err) {
-        setError(err.message);
-        console.error("Fetch Error:", err.message); // Debug log
-      } finally {
-        setLoading(false);
-      }
-    };
+  // Fetch placements data from backend
+  const fetchPlacements = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await fetch(`${API_BASE_URL}/placements`);
+      console.log("API Response:", response);
 
+      // Check if response is OK and content type is JSON
+      if (!response.ok) {
+        const contentType = response.headers.get("content-type");
+        if (contentType && contentType.includes("application/json")) {
+          const errorData = await response.json();
+          throw new Error(`Failed to fetch placement data: ${response.status} ${response.statusText} - ${errorData.error}`);
+        } else {
+          const text = await response.text();
+          throw new Error(`Failed to fetch placement data: ${response.status} ${response.statusText} - Non-JSON response: ${text}`);
+        }
+      }
+
+      const contentType = response.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        const text = await response.text();
+        throw new Error(`Expected JSON, but received: ${text}`);
+      }
+
+      const data = await response.json();
+      console.log("API Data:", data);
+
+      if (data.success && Array.isArray(data.data)) {
+        setPlacements(data.data);
+      } else {
+        throw new Error("Invalid data format from API");
+      }
+    } catch (err) {
+      setError(err.message);
+      console.error("Fetch Error:", err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch on component mount
+  useEffect(() => {
     fetchPlacements();
   }, []);
 

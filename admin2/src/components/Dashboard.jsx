@@ -587,7 +587,9 @@ function Dashboard() {
             <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 bg-white/90 rounded-xl shadow-2xl border border-primary-100/50 p-4 backdrop-blur-md animate-in slide-in-from-top">
               <p
                 className={`text-center font-medium ${
-                  toastState.type === "success" ? "text-green-600" : "text-destructive"
+                  toastState.type === "success"
+                    ? "text-green-600"
+                    : "text-destructive"
                 }`}
               >
                 {toastState.message}
@@ -1142,9 +1144,7 @@ function Dashboard() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-primary-600">
-                  Placeholder for Role content
-                </p>
+                <p className="text-primary-600">Placeholder for Role content</p>
               </CardContent>
             </Card>
           )}
@@ -1210,7 +1210,7 @@ function Dashboard() {
                 </Button>
                 <Button
                   onClick={handleConfirmBulkDelete}
-                  className="btn-destructive"
+                  className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                 >
                   Delete
                 </Button>

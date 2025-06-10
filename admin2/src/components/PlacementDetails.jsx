@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreVertical, Trash2, Edit } from "lucide-react";
 import { Toaster, toast } from "react-hot-toast";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 // Backend API base URL
 const API_BASE_URL = "http://localhost:5000/api";
@@ -29,6 +31,7 @@ const PlacementDetails = () => {
   const [isAdding, setIsAdding] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [editingPlacement, setEditingPlacement] = useState(null); // State for editing a placement
 
   // Fetch placements data from backend
   const fetchPlacements = async () => {
@@ -120,7 +123,7 @@ const PlacementDetails = () => {
       toast.success(data.message || "Placements deleted successfully");
       setShowDeleteMode(false);
       setSelectedRows([]);
-      fetchPlacements(); // Refresh the table
+      fetchPlacements();
     } catch (err) {
       toast.error(err.message);
       console.error("Bulk Delete Error:", err.message);
@@ -180,7 +183,7 @@ const PlacementDetails = () => {
       }
 
       toast.success(data.message || "Placement deleted successfully");
-      fetchPlacements(); // Refresh the table
+      fetchPlacements();
     } catch (err) {
       toast.error(err.message);
       console.error("Delete Error:", err.message);
@@ -218,9 +221,54 @@ const PlacementDetails = () => {
     );
   };
 
-  // Handle edit (placeholder)
-  const handleEdit = () => {
-    alert("Edit functionality coming soon!");
+  // Handle edit click - Set the placement to edit
+  const handleEdit = (placement) => {
+    setEditingPlacement({ ...placement }); // Copy the placement data to edit
+  };
+
+  // Handle form input change
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setEditingPlacement((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  // Handle skills input change (comma-separated string to array)
+  const handleSkillsChange = (e) => {
+    const skills = e.target.value.split(",").map((skill) => skill.trim());
+    setEditingPlacement((prev) => ({
+      ...prev,
+      skills,
+    }));
+  };
+
+  // Handle form submission to update placement
+  const handleUpdatePlacement = async (e) => {
+    e.preventDefault();
+    try {
+      const response = await fetch(`${API_BASE_URL}/placements/${editingPlacement._id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(editingPlacement),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to update placement");
+      }
+
+      toast.success(data.message || "Placement updated successfully");
+      setEditingPlacement(null); // Close the edit form
+      fetchPlacements(); // Refresh the table
+    } catch (err) {
+      toast.error(err.message);
+      console.error("Update Error:", err.message);
+    }
   };
 
   // Handle create onboard click
@@ -252,6 +300,240 @@ const PlacementDetails = () => {
                 Cancel
               </Button>
             </div>
+          </CardContent>
+        </Card>
+      ) : editingPlacement ? (
+        <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+              Edit Placement
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleUpdatePlacement} className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="name">Name</Label>
+                <Input
+                  id="name"
+                  name="name"
+                  value={editingPlacement.name}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  name="email"
+                  value={editingPlacement.email}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="phoneNo">Phone Number</Label>
+                <Input
+                  id="phoneNo"
+                  name="phoneNo"
+                  value={editingPlacement.phoneNo}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="batch">Batch</Label>
+                <Input
+                  id="batch"
+                  name="batch"
+                  type="number"
+                  value={editingPlacement.batch}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="startYear">Start Year</Label>
+                <Input
+                  id="startYear"
+                  name="startYear"
+                  type="number"
+                  value={editingPlacement.startYear}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="endYear">End Year</Label>
+                <Input
+                  id="endYear"
+                  name="endYear"
+                  type="number"
+                  value={editingPlacement.endYear}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="courseName">Course Name</Label>
+                <Input
+                  id="courseName"
+                  name="courseName"
+                  value={editingPlacement.courseName}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="skills">Skills (comma-separated)</Label>
+                <Input
+                  id="skills"
+                  name="skills"
+                  value={editingPlacement.skills.join(", ")}
+                  onChange={handleSkillsChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="resume">Resume URL</Label>
+                <Input
+                  id="resume"
+                  name="resume"
+                  value={editingPlacement.resume}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="hrRound">HR Round</Label>
+                <Input
+                  id="hrRound"
+                  name="hrRound"
+                  value={editingPlacement.hrRound}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="techRound">Tech Round</Label>
+                <Input
+                  id="techRound"
+                  name="techRound"
+                  value={editingPlacement.techRound}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="alignedInternship">Aligned Internship</Label>
+                <Input
+                  id="alignedInternship"
+                  name="alignedInternship"
+                  value={editingPlacement.alignedInternship}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="companyName">Company Name</Label>
+                <Input
+                  id="companyName"
+                  name="companyName"
+                  value={editingPlacement.companyName}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="domain">Domain</Label>
+                <Input
+                  id="domain"
+                  name="domain"
+                  value={editingPlacement.domain}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="hrContact">HR Contact</Label>
+                <Input
+                  id="hrContact"
+                  name="hrContact"
+                  value={editingPlacement.hrContact || ""}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="internshipstartdate">Internship Start Date</Label>
+                <Input
+                  id="internshipstartdate"
+                  name="internshipstartdate"
+                  value={editingPlacement.internshipstartdate}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="internshipenddate">Internship End Date</Label>
+                <Input
+                  id="internshipenddate"
+                  name="internshipenddate"
+                  value={editingPlacement.internshipenddate}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="internshipCompletionDate">Internship Completion Date</Label>
+                <Input
+                  id="internshipCompletionDate"
+                  name="internshipCompletionDate"
+                  value={editingPlacement.internshipCompletionDate}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="performance">Performance</Label>
+                <select
+                  id="performance"
+                  name="performance"
+                  value={editingPlacement.performance}
+                  onChange={handleInputChange}
+                  className="mt-1 block w-full border border-gray-300 rounded-md p-2"
+                >
+                  <option value="Good">Good</option>
+                  <option value="Excellent">Excellent</option>
+                </select>
+              </div>
+              <div>
+                <Label htmlFor="projectsDone">Projects Done</Label>
+                <Input
+                  id="projectsDone"
+                  name="projectsDone"
+                  type="number"
+                  value={editingPlacement.projectsDone}
+                  onChange={handleInputChange}
+                  className="mt-1"
+                />
+              </div>
+              <div className="col-span-2 flex justify-end gap-2 mt-4">
+                <Button
+                  type="submit"
+                  className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+                >
+                  Save
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => setEditingPlacement(null)}
+                  className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
+                >
+                  Cancel
+                </Button>
+              </div>
+            </form>
           </CardContent>
         </Card>
       ) : (
@@ -451,7 +733,7 @@ const PlacementDetails = () => {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent>
-                              <DropdownMenuItem onClick={handleEdit}>
+                              <DropdownMenuItem onClick={() => handleEdit(placement)}>
                                 <Edit className="h-4 w-4 mr-2" />
                                 Edit
                               </DropdownMenuItem>

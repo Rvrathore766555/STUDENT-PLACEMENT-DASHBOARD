@@ -47,7 +47,7 @@ exports.deletePlacement = async(req, res, next) => {
 // Bulk delete placements by IDs
 exports.bulkDeletePlacements = async(req, res, next) => {
     try {
-        const { ids } = req.body; // Expecting an array of IDs in the request body
+        const { ids } = req.body;
 
         if (!Array.isArray(ids) || ids.length === 0) {
             return res.status(400).json({
@@ -74,6 +74,38 @@ exports.bulkDeletePlacements = async(req, res, next) => {
         res.status(500).json({
             success: false,
             error: `Failed to bulk delete placements: ${error.message}`,
+        });
+    }
+};
+
+// Update a single placement by ID
+exports.updatePlacement = async(req, res, next) => {
+    try {
+        const placementId = req.params.id;
+        const updateData = req.body;
+
+        const placement = await Placement.findByIdAndUpdate(placementId, updateData, {
+            new: true, // Return the updated document
+            runValidators: true, // Ensure the updated data follows the schema validation
+        });
+
+        if (!placement) {
+            return res.status(404).json({
+                success: false,
+                error: "Placement not found",
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Placement updated successfully",
+            data: placement,
+        });
+    } catch (error) {
+        console.error("Error in updatePlacement:", error.message, error.stack);
+        res.status(500).json({
+            success: false,
+            error: `Failed to update placement: ${error.message}`,
         });
     }
 };

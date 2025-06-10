@@ -16,6 +16,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { MoreVertical, Trash2, Edit } from "lucide-react";
 import { Toaster, toast } from "react-hot-toast";
 import { Input } from "@/components/ui/input";
@@ -31,7 +38,14 @@ const PlacementDetails = () => {
   const [isAdding, setIsAdding] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [editingPlacement, setEditingPlacement] = useState(null); // State for editing a placement
+  const [editingPlacement, setEditingPlacement] = useState(null);
+  const [isCreateStatusOpen, setIsCreateStatusOpen] = useState(false); // State for dialog box
+  const [formData, setFormData] = useState({
+    callResponse: "",
+    interviewCount: 0,
+    companyName: "",
+    batch: "",
+  });
 
   // Fetch placements data from backend
   const fetchPlacements = async () => {
@@ -223,7 +237,7 @@ const PlacementDetails = () => {
 
   // Handle edit click - Set the placement to edit
   const handleEdit = (placement) => {
-    setEditingPlacement({ ...placement }); // Copy the placement data to edit
+    setEditingPlacement({ ...placement });
   };
 
   // Handle form input change
@@ -263,46 +277,46 @@ const PlacementDetails = () => {
       }
 
       toast.success(data.message || "Placement updated successfully");
-      setEditingPlacement(null); // Close the edit form
-      fetchPlacements(); // Refresh the table
+      setEditingPlacement(null);
+      fetchPlacements();
     } catch (err) {
       toast.error(err.message);
       console.error("Update Error:", err.message);
     }
   };
 
-  // Handle create onboard click
-  const handleCreateOnboard = () => {
-    setIsAdding(true);
-    alert("Create onboard functionality coming soon!");
+  // Handle create status click
+  const handleCreateStatus = () => {
+    setIsCreateStatusOpen(true);
+  };
+
+  // Handle dialog form input change
+  const handleDialogInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  // Handle dialog form submission
+  const handleDialogSubmit = (e) => {
+    e.preventDefault();
+    // For now, just close the dialog (we'll add saving logic later)
+    setIsCreateStatusOpen(false);
+    setFormData({
+      callResponse: "",
+      interviewCount: 0,
+      companyName: "",
+      batch: "",
+    });
+    toast.success("Form submitted (not saved yet)");
   };
 
   return (
     <main className="flex-1 p-6 bg-transparent overflow-auto relative">
       <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
-      {isAdding ? (
-        <Card className="card-hover border-primary-100/50 backdrop-blur-md">
-          <CardHeader>
-            <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
-              Create Placement
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
-              Placement creation form coming soon!
-            </p>
-            <div className="flex justify-end gap-2 mt-6">
-              <Button
-                variant="outline"
-                onClick={() => setIsAdding(false)}
-                className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-              >
-                Cancel
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : editingPlacement ? (
+      {editingPlacement ? (
         <Card className="card-hover border-primary-100/50 backdrop-blur-md">
           <CardHeader>
             <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
@@ -545,10 +559,10 @@ const PlacementDetails = () => {
               </CardTitle>
               <div className="flex gap-2">
                 <Button
-                  onClick={handleCreateOnboard}
+                  onClick={handleCreateStatus}
                   className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                 >
-                  Create Onboard
+                  Create Status
                 </Button>
                 <Button
                   onClick={handleToggleDeleteMode}
@@ -753,6 +767,93 @@ const PlacementDetails = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* Dialog for Create Status */}
+      <Dialog open={isCreateStatusOpen} onOpenChange={setIsCreateStatusOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Placement Status Tracking</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleDialogSubmit} className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="callResponse">Status 1: Call Response</Label>
+              <select
+                id="callResponse"
+                name="callResponse"
+                value={formData.callResponse}
+                onChange={handleDialogInputChange}
+                className="border border-gray-300 rounded-md p-2 w-full"
+                required
+              >
+                <option value="">Select Response</option>
+                <option value="Positive">Positive</option>
+                <option value="Negative">Negative</option>
+                <option value="Not Picked">Not Picked</option>
+                <option value="Not Interested">Not Interested</option>
+              </select>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="interviewCount">Status 2: Interview Count</Label>
+              <Input
+                id="interviewCount"
+                name="interviewCount"
+                type="number"
+                min="0"
+                value={formData.interviewCount}
+                onChange={handleDialogInputChange}
+                className="border border-gray-300 rounded-md p-2"
+                required
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="companyName">Status 3: Company Name</Label>
+              <select
+                id="companyName"
+                name="companyName"
+                value={formData.companyName}
+                onChange={handleDialogInputChange}
+                className="border border-gray-300 rounded-md p-2 w-full"
+                required
+              >
+                <option value="">Select Company</option>
+                <option value="ASD Academy">ASD Academy</option>
+                <option value="ASD Cyber Security">ASD Cyber Security</option>
+                <option value="Others">Others</option>
+              </select>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="batch">Batch</Label>
+              <select
+                id="batch"
+                name="batch"
+                value={formData.batch}
+                onChange={handleDialogInputChange}
+                className="border border-gray-300 rounded-md p-2 w-full"
+                required
+              >
+                <option value="">Select Batch</option>
+                <option value="1-Year Diploma">1-Year Diploma</option>
+                <option value="Specialization">Specialization</option>
+              </select>
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                onClick={() => setIsCreateStatusOpen(false)}
+                className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+              >
+                Submit
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 };

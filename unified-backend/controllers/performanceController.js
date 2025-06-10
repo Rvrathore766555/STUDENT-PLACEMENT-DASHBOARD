@@ -1,4 +1,5 @@
 const Performance = require("../models/Performance");
+const Placement = require("../models/Placement"); // Add this
 
 // Get all performances
 exports.getAllPerformances = async(req, res, next) => {
@@ -6,7 +7,7 @@ exports.getAllPerformances = async(req, res, next) => {
         const { name } = req.query;
         let query = {};
         if (name) {
-            query.name = new RegExp(name, "i"); // Case-insensitive search
+            query.name = new RegExp(name, "i");
         }
         const performances = await Performance.find(query);
         res.status(200).json({
@@ -93,6 +94,19 @@ exports.updatePerformance = async(req, res, next) => {
             });
         }
 
+        // Logic to handle Placement model
+        if (performance === "Good" || performance === "Excellent") {
+            // Add or update record in Placement
+            await Placement.findOneAndUpdate({ email: updatedPerformance.email }, // Match by email to avoid duplicates
+                {...updatedPerformance.toObject(), performance, projectsDone }, { upsert: true, new: true, runValidators: true }
+            );
+            console.log(`Added/Updated record in Placement for email: ${updatedPerformance.email}`);
+        } else {
+            // Remove from Placement if performance is Average
+            await Placement.findOneAndDelete({ email: updatedPerformance.email });
+            console.log(`Removed record from Placement for email: ${updatedPerformance.email}`);
+        }
+
         console.log(`Performance updated with ID: ${updatedPerformance._id}`);
         res.status(200).json({
             success: true,
@@ -128,6 +142,10 @@ exports.deletePerformance = async(req, res, next) => {
                 error: "Performance not found",
             });
         }
+
+        // Also delete from Placement if exists
+        await Placement.findOneAndDelete({ email: performance.email });
+        console.log(`Removed record from Placement for email: ${performance.email}`);
 
         console.log(`Performance deleted with ID: ${id}`);
         res.status(200).json({

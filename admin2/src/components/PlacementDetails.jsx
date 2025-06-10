@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -19,11 +19,45 @@ import {
 import { MoreVertical, Trash2, Edit } from "lucide-react";
 import { Toaster } from "react-hot-toast";
 
+// Backend API base URL
+const API_BASE_URL = "http://localhost:5000/api"; // Fixed: Removed /placements
+
 const PlacementDetails = () => {
-  const [placements, setPlacements] = useState([]); // Blank data for now
+  const [placements, setPlacements] = useState([]);
   const [showDeleteMode, setShowDeleteMode] = useState(false);
   const [selectedRows, setSelectedRows] = useState([]);
   const [isAdding, setIsAdding] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // Fetch placements data from backend on component mount
+  useEffect(() => {
+    const fetchPlacements = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const response = await fetch(`${API_BASE_URL}/placements`);
+        console.log("API Response:", response); // Debug log
+        const data = await response.json();
+        console.log("API Data:", data); // Debug log
+        if (!response.ok) {
+          throw new Error(`Failed to fetch placement data: ${response.status} ${response.statusText}`);
+        }
+        if (data.success && Array.isArray(data.data)) {
+          setPlacements(data.data);
+        } else {
+          throw new Error("Invalid data format from API");
+        }
+      } catch (err) {
+        setError(err.message);
+        console.error("Fetch Error:", err.message); // Debug log
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPlacements();
+  }, []);
 
   // Toggle delete mode
   const handleToggleDeleteMode = () => {
@@ -149,26 +183,29 @@ const PlacementDetails = () => {
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
                       Name
                     </TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">
+                      Email ID
+                    </TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                      Phone Number
+                    </TableHead>
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
                       Batch
+                    </TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                      Start Year
+                    </TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                      End Year
                     </TableHead>
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
                       Course
                     </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Internship
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Internship Start Date
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Internship Completion
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
-                      Company
-                    </TableHead>
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
                       Skills
+                    </TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                      Resume
                     </TableHead>
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
                       HR Round
@@ -176,17 +213,32 @@ const PlacementDetails = () => {
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
                       Tech Round
                     </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                      Resume
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                      Internship
+                    </TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
+                      Company
+                    </TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
+                      Domain
                     </TableHead>
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
                       HR Contact
                     </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">
-                      Email ID
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                      Internship Start Date
                     </TableHead>
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Phone Number
+                      Internship End Date
+                    </TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                      Internship Completion
+                    </TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
+                      Performance
+                    </TableHead>
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
+                      Projects Done
                     </TableHead>
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">
                       Actions
@@ -194,18 +246,41 @@ const PlacementDetails = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {placements.length === 0 ? (
+                  {loading ? (
                     <TableRow>
                       <TableCell
-                        colSpan={showDeleteMode ? 16 : 15} // Adjust colSpan based on delete mode
+                        colSpan={showDeleteMode ? 22 : 21}
                         className="p-4 text-center text-primary-600 font-medium"
                       >
-                        No data available
+                        Loading...
+                      </TableCell>
+                    </TableRow>
+                  ) : error ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={showDeleteMode ? 22 : 21}
+                        className="p-4 text-center text-red-500 font-medium"
+                      >
+                        {error}
+                        <Button
+                          onClick={() => fetchPlacements()}
+                          className="ml-4 bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+                        >
+                          Retry
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ) : placements.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={showDeleteMode ? 22 : 21}
+                        className="p-4 text-center text-primary-600 font-medium"
+                      >
+                        No placement records available
                       </TableCell>
                     </TableRow>
                   ) : (
-                    {/* Render data rows when available */}
-                   ( placements.map((placement) => 
+                    placements.map((placement) => (
                       <TableRow key={placement._id}>
                         {showDeleteMode && (
                           <TableCell className="p-4">
@@ -217,19 +292,29 @@ const PlacementDetails = () => {
                           </TableCell>
                         )}
                         <TableCell className="p-4">{placement.name}</TableCell>
+                        <TableCell className="p-4">{placement.email}</TableCell>
+                        <TableCell className="p-4">{placement.phoneNo}</TableCell>
                         <TableCell className="p-4">{placement.batch}</TableCell>
-                        <TableCell className="p-4">{placement.course}</TableCell>
-                        <TableCell className="p-4">{placement.internship}</TableCell>
-                        <TableCell className="p-4">{placement.internshipStartDate}</TableCell>
-                        <TableCell className="p-4">{placement.internshipCompletion}</TableCell>
-                        <TableCell className="p-4">{placement.company}</TableCell>
-                        <TableCell className="p-4">{placement.skills}</TableCell>
+                        <TableCell className="p-4">{placement.startYear}</TableCell>
+                        <TableCell className="p-4">{placement.endYear}</TableCell>
+                        <TableCell className="p-4">{placement.courseName}</TableCell>
+                        <TableCell className="p-4">{placement.skills.join(", ")}</TableCell>
+                        <TableCell className="p-4">
+                          <a href={placement.resume} target="_blank" rel="noopener noreferrer">
+                            View Resume
+                          </a>
+                        </TableCell>
                         <TableCell className="p-4">{placement.hrRound}</TableCell>
                         <TableCell className="p-4">{placement.techRound}</TableCell>
-                        <TableCell className="p-4">{placement.resume}</TableCell>
-                        <TableCell className="p-4">{placement.hrContact}</TableCell>
-                        <TableCell className="p-4">{placement.email}</TableCell>
-                        <TableCell className="p-4">{placement.phoneNumber}</TableCell>
+                        <TableCell className="p-4">{placement.alignedInternship}</TableCell>
+                        <TableCell className="p-4">{placement.companyName}</TableCell>
+                        <TableCell className="p-4">{placement.domain}</TableCell>
+                        <TableCell className="p-4">{placement.hrContact || "N/A"}</TableCell>
+                        <TableCell className="p-4">{placement.internshipstartdate}</TableCell>
+                        <TableCell className="p-4">{placement.internshipenddate}</TableCell>
+                        <TableCell className="p-4">{placement.internshipCompletionDate}</TableCell>
+                        <TableCell className="p-4">{placement.performance}</TableCell>
+                        <TableCell className="p-4">{placement.projectsDone || "N/A"}</TableCell>
                         <TableCell className="p-4">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>

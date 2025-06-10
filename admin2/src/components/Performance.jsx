@@ -77,6 +77,8 @@ function Performance() {
     resolver: zodResolver(editFormSchema),
     defaultValues: {
       name: "",
+      performance: "",
+      projectsDone: "",
     },
   });
 

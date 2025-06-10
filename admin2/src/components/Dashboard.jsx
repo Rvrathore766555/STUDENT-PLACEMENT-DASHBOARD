@@ -587,9 +587,7 @@ function Dashboard() {
             <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 bg-white/90 rounded-xl shadow-2xl border border-primary-100/50 p-4 backdrop-blur-md animate-in slide-in-from-top">
               <p
                 className={`text-center font-medium ${
-                  toastState.type === "success"
-                    ? "text-primary-600"
-                    : "text-destructive"
+                  toastState.type === "success" ? "text-green-600" : "text-destructive"
                 }`}
               >
                 {toastState.message}

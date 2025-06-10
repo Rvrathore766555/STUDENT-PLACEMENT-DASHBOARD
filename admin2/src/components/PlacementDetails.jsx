@@ -17,7 +17,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MoreVertical, Trash2, Edit } from "lucide-react";
-import { Toaster } from "react-hot-toast";
+import { Toaster, toast } from "react-hot-toast";
 
 // Backend API base URL
 const API_BASE_URL = "http://localhost:5000/api";
@@ -38,7 +38,6 @@ const PlacementDetails = () => {
       const response = await fetch(`${API_BASE_URL}/placements`);
       console.log("API Response:", response);
 
-      // Check if response is OK and content type is JSON
       if (!response.ok) {
         const contentType = response.headers.get("content-type");
         if (contentType && contentType.includes("application/json")) {
@@ -101,19 +100,127 @@ const PlacementDetails = () => {
     }
   };
 
-  // Handle bulk deletion (placeholder for now)
+  // Perform bulk deletion
+  const performBulkDelete = async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/placements`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ids: selectedRows }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to delete placements");
+      }
+
+      toast.success(data.message || "Placements deleted successfully");
+      setShowDeleteMode(false);
+      setSelectedRows([]);
+      fetchPlacements(); // Refresh the table
+    } catch (err) {
+      toast.error(err.message);
+      console.error("Bulk Delete Error:", err.message);
+    }
+  };
+
+  // Handle bulk deletion with confirmation toast
   const handleBulkDelete = () => {
-    alert("Bulk delete functionality coming soon!");
+    if (selectedRows.length === 0) {
+      toast.error("Please select at least one row to delete");
+      return;
+    }
+
+    toast.custom(
+      (t) => (
+        <div className="bg-white p-4 rounded-lg shadow-lg border border-gray-200 flex flex-col gap-2">
+          <p className="text-gray-800 font-medium">
+            Are you sure you want to delete {selectedRows.length} placement(s)?
+          </p>
+          <div className="flex gap-2 justify-end">
+            <Button
+              onClick={() => {
+                toast.dismiss(t.id);
+                performBulkDelete();
+              }}
+              className="bg-red-500 hover:bg-red-600 text-white rounded-xl"
+            >
+              Confirm
+            </Button>
+            <Button
+              onClick={() => toast.dismiss(t.id)}
+              className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ),
+      { duration: Infinity }
+    );
+  };
+
+  // Perform single row deletion
+  const performDelete = async (placementId) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/placements/${placementId}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to delete placement");
+      }
+
+      toast.success(data.message || "Placement deleted successfully");
+      fetchPlacements(); // Refresh the table
+    } catch (err) {
+      toast.error(err.message);
+      console.error("Delete Error:", err.message);
+    }
+  };
+
+  // Handle single row deletion with confirmation toast
+  const handleDelete = (placementId) => {
+    toast.custom(
+      (t) => (
+        <div className="bg-white p-4 rounded-lg shadow-lg border border-gray-200 flex flex-col gap-2">
+          <p className="text-gray-800 font-medium">
+            Are you sure you want to delete this placement?
+          </p>
+          <div className="flex gap-2 justify-end">
+            <Button
+              onClick={() => {
+                toast.dismiss(t.id);
+                performDelete(placementId);
+              }}
+              className="bg-red-500 hover:bg-red-600 text-white rounded-xl"
+            >
+              Confirm
+            </Button>
+            <Button
+              onClick={() => toast.dismiss(t.id)}
+              className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ),
+      { duration: Infinity }
+    );
   };
 
   // Handle edit (placeholder)
   const handleEdit = () => {
     alert("Edit functionality coming soon!");
-  };
-
-  // Handle delete (placeholder)
-  const handleDelete = () => {
-    alert("Delete functionality coming soon!");
   };
 
   // Handle create onboard click
@@ -348,7 +455,7 @@ const PlacementDetails = () => {
                                 <Edit className="h-4 w-4 mr-2" />
                                 Edit
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={handleDelete}>
+                              <DropdownMenuItem onClick={() => handleDelete(placement._id)}>
                                 <Trash2 className="h-4 w-4 mr-2" />
                                 Delete
                               </DropdownMenuItem>

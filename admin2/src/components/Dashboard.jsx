@@ -1,7 +1,9 @@
+
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { jwtDecode } from "jwt-decode";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -66,11 +68,11 @@ import PlacementDetails from "./PlacementDetails";
 import FinalRecord from "./FinalRecord";
 import axios from "axios";
 import toast from "react-hot-toast";
-import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { PlusCircle } from "lucide-react";
 
 function Dashboard() {
+  const [adminEmail, setAdminEmail] = useState("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [internships, setInternships] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -109,6 +111,20 @@ function Dashboard() {
 
   const navigate = useNavigate();
   const API_BASE_URL = "http://localhost:5000/api/internships";
+
+  useEffect(() => {
+    const token = localStorage.getItem("adminToken");
+    if (token) {
+      try {
+        const decoded = jwtDecode(token);
+        if (decoded.email) {
+          setAdminEmail(decoded.email);
+        }
+      } catch (err) {
+        console.error("Error decoding token:", err);
+      }
+    }
+  }, []);
 
   const alwaysVisibleColumns = ["name", "email", "phoneNo", "alignedInternship"];
   const optionalColumns = [
@@ -244,7 +260,7 @@ function Dashboard() {
         ? internship.skills.join(", ")
         : "",
       hrRound: internship.hrRound || "",
-      techRound: internship.tcpRound || "",
+      techRound: internship.techRound || "",
       resume: internship.resume || "",
       hrContact: internship.hrContact || "",
       email: internship.email || "",
@@ -252,6 +268,7 @@ function Dashboard() {
       startYear: internship.startYear || "",
       endYear: internship.endYear || "",
       domain: internship.domain || "",
+      remark: internship.remark || "",
     });
     setIsEditing(true);
     setIsAddingDetails(false);
@@ -359,6 +376,7 @@ function Dashboard() {
         companyName: editFormData.companyName || selectedInternship.companyName,
         domain: editFormData.domain || selectedInternship.domain,
         hrContact: editFormData.hrContact || selectedInternship.hrContact,
+        remark: editFormData.remark || selectedInternship.remark,
       };
 
       const internshipId = selectedInternship?._id?.trim();
@@ -412,17 +430,23 @@ function Dashboard() {
   };
 
   const sortedInternships = [...internships].sort((a, b) => {
-    return sortDirection === "asc" ? 1 : -1;
+    const remarkA = a.remark || "";
+    const remarkB = b.remark || "";
+    if (sortDirection === "asc") {
+      return remarkA.localeCompare(remarkB);
+    } else {
+      return remarkB.localeCompare(remarkA);
+    }
   });
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-background to-secondary/50 font-sans">
-      <header className="bg-gradient-to-r from-primary-900 to-primary-700 text-primary-foreground p-4 flex justify-between items-center shadow-lg sticky top-0 z-50 backdrop-blur-md">
+      <header className="bg-gradient-to-r from-primary to-primary-700 text-primary-foreground p-4 flex justify-between items-center shadow-lg sticky top-0 z-50 backdrop-blur-md">
         <div className="flex items-center gap-4">
           <Button
             variant="ghost"
             size="icon"
-            className="hover:bg-gray-600/50 hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-full backdrop-blur-sm"
+            className="hover:bg-gray-600/50 hover:scale-110 transition-all duration-300 ease-in-out rounded-full backdrop-blur-sm"
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
           >
             <Menu className="h-6 w-6" />
@@ -435,7 +459,7 @@ function Dashboard() {
           <Button
             variant="ghost"
             size="icon"
-            className="hover:bg-gray-600/50 hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-full backdrop-blur-sm"
+            className="hover:bg-gray-600/50 hover:scale-110 transition-all duration-300 ease-in-out rounded-full backdrop-blur-sm"
           >
             <Bell className="h-5 w-5 animate-pulse" />
           </Button>
@@ -443,14 +467,17 @@ function Dashboard() {
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
-                className="flex items-center gap-2 border-gray-200/50 bg-gray-800/50 text-primary-foreground hover:bg-gray-700/50 hover:shadow-xl transition-all duration-300 ease-in-out-quart rounded-full px-4 py-2 transform hover:scale-105 backdrop-blur-sm"
+                className="flex items-center gap-2 border-gray-200/50 bg-gray-800/50 text-primary-foreground hover:bg-gray-700/50 hover:shadow-xl transition-all duration-300 ease-in-out rounded-full px-4 py-2 transform hover:scale-105 backdrop-blur-sm"
               >
                 <User className="h-5 w-5" />
                 <span>Admin</span>
-                <ChevronDown className="h-4 w-4 transition-transform duration-300 ease-in-out-quart" />
+                <ChevronDown className="h-4 w-4 transition-transform duration-300 ease-in-out" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="mt-2 animate-in slide-in-from-top">
+              <div className="px-4 py-2 text-sm text-muted-foreground">
+                Logged in as: <span className="font-medium text-primary">{adminEmail}</span>
+              </div>
               <DropdownMenuItem
                 className="flex items-center gap-2"
                 onClick={() => navigate("/login")}
@@ -459,16 +486,15 @@ function Dashboard() {
                 Profile
               </DropdownMenuItem>
               <DropdownMenuItem
-               className="flex items-center gap-2"
-               onClick={() => {
-                 localStorage.removeItem("adminToken");
+                className="flex items-center gap-2"
+                onClick={() => {
+                  localStorage.removeItem("adminToken");
                   navigate("/login");
-                     }}
-                        >
-                  <LogOut className="h-4 w-4 text-destructive" />
-                     Logout
-                    </DropdownMenuItem>
-
+                }}
+              >
+                <LogOut className="h-4 w-4 text-destructive" />
+                Logout
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -476,7 +502,7 @@ function Dashboard() {
 
       <div className="flex flex-1 overflow-hidden">
         <aside
-          className={`bg-gradient-to-b from-primary-900 to-primary-800 text-primary-foreground p-6 transition-all duration-500 ease-in-out-back ${
+          className={`bg-gradient-to-b from-primary to-primary-800 text-primary-foreground p-6 transition-all duration-500 ease-in-out ${
             isSidebarOpen ? "w-64" : "w-16"
           } shadow-xl backdrop-blur-md`}
         >
@@ -487,7 +513,7 @@ function Dashboard() {
                   <li>
                     <Button
                       variant="ghost"
-                      className="w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
+                      className="w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-md"
                       onClick={() => {
                         setSelectedView(null);
                         setIsEditing(false);
@@ -502,7 +528,7 @@ function Dashboard() {
                     <div>
                       <Button
                         variant="ghost"
-                        className="w-full justify-between items-center rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
+                        className="w-full justify-between items-center rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-md"
                         onClick={() =>
                           setIsInternshipMenuOpen(!isInternshipMenuOpen)
                         }
@@ -512,7 +538,7 @@ function Dashboard() {
                           Internship
                         </div>
                         <ChevronDown
-                          className={`h-4 w-4 text-accent-400 transition-transform duration-300 ease-in-out-quart ${
+                          className={`h-4 w-4 text-accent-400 transition-transform duration-300 ease-in-out ${
                             isInternshipMenuOpen ? "rotate-180" : ""
                           }`}
                         />
@@ -522,7 +548,7 @@ function Dashboard() {
                           <li>
                             <Button
                               variant="ghost"
-                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
+                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handleStudentDetailsClick}
                             >
                               <Book className="h-4 w-4 text-accent-400 mr-2" />
@@ -532,7 +558,7 @@ function Dashboard() {
                           <li>
                             <Button
                               variant="ghost"
-                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
+                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handleStudentOnboardClick}
                             >
                               <Upload className="h-4 w-4 text-accent-400 mr-2" />
@@ -542,7 +568,7 @@ function Dashboard() {
                           <li>
                             <Button
                               variant="ghost"
-                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
+                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handlePerformanceClick}
                             >
                               <Pencil className="h-4 w-4 text-accent-400 mr-2" />
@@ -557,7 +583,7 @@ function Dashboard() {
                     <div>
                       <Button
                         variant="ghost"
-                        className="w-full justify-between rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
+                        className="w-full justify-between rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-md"
                         onClick={() =>
                           setIsPlacementMenuOpen(!isPlacementMenuOpen)
                         }
@@ -567,7 +593,7 @@ function Dashboard() {
                           Placement
                         </div>
                         <ChevronDown
-                          className={`h-4 w-4 text-accent-400 transition-transform duration-300 ease-in-out-quart ${
+                          className={`h-4 w-4 text-accent-400 transition-transform duration-300 ease-in-out ${
                             isPlacementMenuOpen ? "rotate-180" : ""
                           }`}
                         />
@@ -577,7 +603,7 @@ function Dashboard() {
                           <li>
                             <Button
                               variant="ghost"
-                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
+                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handlePlacementDetailsClick}
                             >
                               <span className="ml-3">Placement Details</span>
@@ -586,7 +612,7 @@ function Dashboard() {
                           <li>
                             <Button
                               variant="ghost"
-                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform-back hover:shadow-md text-sm py-1.5"
+                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handleFinalRecordClick}
                             >
                               <span className="ml-3">Final Record</span>
@@ -599,7 +625,7 @@ function Dashboard() {
                   <li>
                     <Button
                       variant="ghost"
-                      className="w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
+                      className="w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-md"
                     >
                       <Users className="h-5 w-5 text-accent-400" />
                       Role
@@ -612,7 +638,7 @@ function Dashboard() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
+                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out rounded-lg backdrop-blur-sm"
                       onClick={() => {
                         setSelectedView(null);
                         setIsEditing(false);
@@ -626,7 +652,7 @@ function Dashboard() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
+                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out rounded-lg backdrop-blur-sm"
                       onClick={handleStudentDetailsClick}
                     >
                       <Users className="h-5 w-5 text-accent-400" />
@@ -636,7 +662,7 @@ function Dashboard() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
+                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out rounded-lg backdrop-blur-sm"
                       onClick={() => setSelectedView("placement")}
                     >
                       <Briefcase className="h-5 w-5 text-accent-400" />
@@ -646,7 +672,7 @@ function Dashboard() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
+                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out rounded-lg backdrop-blur-sm"
                       onClick={() => setSelectedView("role")}
                     >
                       <Users className="h-5 w-5 text-accent-400" />
@@ -660,7 +686,7 @@ function Dashboard() {
 
         <main className="flex-1 p-6 bg-transparent overflow-auto relative">
           {toastState.show && (
-            <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 bg-white/90 rounded-xl shadow-2xl border border-primary-100/50 p-4 backdrop-blur-md animate-in slide-in-from-top">
+            <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 bg-white/90 rounded-xl shadow-2xl border border-primary/50 p-4 backdrop-blur-md animate-in slide-in-from-top">
               <p
                 className={`text-center font-medium ${
                   toastState.type === "success"
@@ -674,41 +700,41 @@ function Dashboard() {
           )}
           {!selectedView && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+              <Card className="border-primary/50 backdrop-blur-md hover:shadow-lg transition-shadow">
                 <CardHeader>
-                  <CardTitle className="text-lg font-semibold text-primary-900 flex items-center gap-2">
+                  <CardTitle className="text-lg font-semibold text-primary flex items-center gap-2">
                     <Users className="h-5 w-5 text-accent-400 animate-bounce" />
                     Total Students
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-3xl font-bold text-primary-600 animate-pulse">
+                  <p className="text-3xl font-bold text-primary animate-pulse">
                     {internships.length}
                   </p>
                 </CardContent>
               </Card>
-              <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+              <Card className="border-primary/50 backdrop-blur-md hover:shadow-lg transition-shadow">
                 <CardHeader>
-                  <CardTitle className="text-lg font-semibold text-primary-900 flex items-center gap-2">
+                  <CardTitle className="text-lg font-semibold text-primary flex items-center gap-2">
                     <Briefcase className="h-5 w-5 text-accent-400 animate-bounce" />
                     Active Internships
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-3xl font-bold text-primary-600 animate-pulse">
+                  <p className="text-3xl font-bold text-primary animate-pulse">
                     {internships.filter((i) => i.alignedInternship).length}
                   </p>
                 </CardContent>
               </Card>
-              <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+              <Card className="border-primary/50 backdrop-blur-md hover:shadow-lg transition-shadow">
                 <CardHeader>
-                  <CardTitle className="text-lg font-semibold text-primary-900 flex items-center gap-2">
+                  <CardTitle className="text-lg font-semibold text-primary flex items-center gap-2">
                     <Award className="h-5 w-5 text-accent-400 animate-bounce" />
                     Completed Internships
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-3xl font-bold text-primary-600 animate-pulse">
+                  <p className="text-3xl font-bold text-primary animate-pulse">
                     {
                       internships.filter(
                         (i) => i.hrRound === "Yes" && i.techRound === "Yes"
@@ -720,7 +746,7 @@ function Dashboard() {
             </div>
           )}
           {selectedView === "student-details" && (
-            <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+            <Card className="border-primary/50 backdrop-blur-md hover:shadow-lg transition-shadow">
               <CardHeader>
                 <div className="space-y-4">
                   <Breadcrumb>
@@ -734,7 +760,7 @@ function Dashboard() {
                           }}
                           className="flex items-center gap-2 cursor-pointer"
                         >
-                          <Award className="h-4 w-4 text-primary-600" />
+                          <Award className="h-4 w-4 text-primary" />
                           Dashboard
                         </BreadcrumbLink>
                       </BreadcrumbItem>
@@ -778,36 +804,37 @@ function Dashboard() {
                     </BreadcrumbList>
                   </Breadcrumb>
                   <div className="flex justify-between items-center">
-                    <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+                    <CardTitle className="text-2xl font-bold text-primary animate-in fade-in">
                       Student Internship Details
                     </CardTitle>
                     {!isEditing && !isAddingDetails && (
                       <div className="flex gap-2">
                         <Button
-                          className="btn-primary flex items-center gap-2"
+                          className="bg-primary hover:bg-primary/90 text-white flex items-center gap-2"
                           onClick={handleAddDetails}
                         >
+                          <PlusCircle className="h-4 w-4" />
                           Add Details
                         </Button>
                         <Popover>
                           <PopoverTrigger asChild>
                             <Button
-                              className="bg-primary-500 hover:bg-primary-600 text-white flex items-center gap-2"
+                              className="bg-primary hover:bg-primary/90 text-white flex items-center gap-2"
                             >
                               <Eye className="h-4 w-4" />
                               View
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-64 bg-white/90 border border-primary-100/50 rounded-xl shadow-xl p-4 backdrop-blur-md">
+                          <PopoverContent className="w-64 bg-white/90 border border-primary/50 rounded-xl shadow-xl p-4 backdrop-blur-md">
                             <div className="flex flex-col gap-2">
                               <div className="flex items-center justify-between mb-2">
-                                <span className="font-medium text-primary-900">
+                                <span className="font-medium text-primary">
                                   Select Columns
                                 </span>
                                 <Button
                                   variant="link"
                                   size="sm"
-                                  className="text-primary-600 hover:text-primary-800"
+                                  className="text-primary hover:text-primary/80"
                                   onClick={handleSelectAllColumns}
                                 >
                                   {optionalColumns.every(
@@ -828,11 +855,11 @@ function Dashboard() {
                                     onCheckedChange={() =>
                                       handleColumnToggle(col.key)
                                     }
-                                    className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                                    className="border-primary data-[state=checked]:bg-primary"
                                   />
                                   <Label
                                     htmlFor={col.key}
-                                    className="text-primary-800"
+                                    className="text-primary"
                                   >
                                     {col.label}
                                   </Label>
@@ -842,7 +869,7 @@ function Dashboard() {
                           </PopoverContent>
                         </Popover>
                         <Button
-                          className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2"
+                          className="bg-destructive hover:bg-destructive/90 text-white flex items-center gap-2"
                           onClick={handleBulkDeleteClick}
                           disabled={selectedRows.length === 0}
                         >
@@ -857,14 +884,14 @@ function Dashboard() {
               <CardContent>
                 {isEditing ? (
                   <div className="grid gap-6 py-4 max-w-[1200px] mx-auto">
-                    <h2 className="text-xl font-bold text-primary-900 mb-4">
+                    <h2 className="text-xl font-bold text-primary mb-4">
                       Edit Internship Details
                     </h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label
                           htmlFor="name"
-                          className="text-right font-medium text-primary-700"
+                          className="text-right font-medium text-primary"
                         >
                           Name
                         </Label>
@@ -873,13 +900,13 @@ function Dashboard() {
                           name="name"
                           value={editFormData.name}
                           onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                          className="col-span-3 rounded-lg border-primary/50 bg-white/80 focus:ring-primary focus:border-primary"
                         />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label
                           htmlFor="batch"
-                          className="text-right font-medium text-primary-700"
+                          className="text-right font-medium text-primary"
                         >
                           Batch
                         </Label>
@@ -888,13 +915,13 @@ function Dashboard() {
                           name="batch"
                           value={editFormData.batch}
                           onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                          className="col-span-3 rounded-lg border-primary/50 bg-white/80 focus:ring-primary focus:border-primary"
                         />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label
                           htmlFor="courseName"
-                          className="text-right font-medium text-primary-700"
+                          className="text-right font-medium text-primary"
                         >
                           Course
                         </Label>
@@ -903,13 +930,13 @@ function Dashboard() {
                           name="courseName"
                           value={editFormData.courseName}
                           onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                          className="col-span-3 rounded-lg border-primary/50 bg-white/80 focus:ring-primary focus:border-primary"
                         />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label
                           htmlFor="alignedInternship"
-                          className="text-right font-medium text-primary-700"
+                          className="text-right font-medium text-primary"
                         >
                           Internship
                         </Label>
@@ -918,13 +945,13 @@ function Dashboard() {
                           name="alignedInternship"
                           value={editFormData.alignedInternship}
                           onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                          className="col-span-3 rounded-lg border-primary/50 bg-white/80 focus:ring-primary focus:border-primary"
                         />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label
                           htmlFor="companyName"
-                          className="text-right font-medium text-primary-700"
+                          className="text-right font-medium text-primary"
                         >
                           Company
                         </Label>
@@ -933,13 +960,13 @@ function Dashboard() {
                           name="companyName"
                           value={editFormData.companyName}
                           onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                          className="col-span-3 rounded-lg border-primary/50 bg-white/80 focus:ring-primary focus:border-primary"
                         />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label
                           htmlFor="skills"
-                          className="text-right font-medium text-primary-700"
+                          className="text-right font-medium text-primary"
                         >
                           Skills
                         </Label>
@@ -948,14 +975,14 @@ function Dashboard() {
                           name="skills"
                           value={editFormData.skills}
                           onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                          className="col-span-3 rounded-lg border-primary/50 bg-white/80 focus:ring-primary focus:border-primary"
                           placeholder="Enter skills separated by commas"
                         />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label
                           htmlFor="hrRound"
-                          className="text-right font-medium text-primary-700"
+                          className="text-right font-medium text-primary"
                         >
                           HR Round
                         </Label>
@@ -964,13 +991,13 @@ function Dashboard() {
                           name="hrRound"
                           value={editFormData.hrRound}
                           onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                          className="col-span-3 rounded-lg border-primary/50 bg-white/80 focus:ring-primary focus:border-primary"
                         />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label
                           htmlFor="techRound"
-                          className="text-right font-medium text-primary-700"
+                          className="text-right font-medium text-primary"
                         >
                           Tech Round
                         </Label>
@@ -979,13 +1006,13 @@ function Dashboard() {
                           name="techRound"
                           value={editFormData.techRound}
                           onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                          className="col-span-3 rounded-lg border-primary/50 bg-white/80 focus:ring-primary focus:border-primary"
                         />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label
                           htmlFor="resume"
-                          className="text-right font-medium text-primary-700"
+                          className="text-right font-medium text-primary"
                         >
                           Resume URL
                         </Label>
@@ -994,13 +1021,13 @@ function Dashboard() {
                           name="resume"
                           value={editFormData.resume}
                           onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                          className="col-span-3 rounded-lg border-primary/50 bg-white/80 focus:ring-primary focus:border-primary"
                         />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label
                           htmlFor="hrContact"
-                          className="text-right font-medium text-primary-700"
+                          className="text-right font-medium text-primary"
                         >
                           HR Contact
                         </Label>
@@ -1009,13 +1036,13 @@ function Dashboard() {
                           name="hrContact"
                           value={editFormData.hrContact}
                           onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                          className="col-span-3 rounded-lg border-primary/50 bg-white/80 focus:ring-primary focus:border-primary"
                         />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label
                           htmlFor="email"
-                          className="text-right font-medium text-primary-700"
+                          className="text-right font-medium text-primary"
                         >
                           Email ID
                         </Label>
@@ -1024,13 +1051,13 @@ function Dashboard() {
                           name="email"
                           value={editFormData.email}
                           onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                          className="col-span-3 rounded-lg border-primary/50 bg-white/80 focus:ring-primary focus:border-primary"
                         />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label
                           htmlFor="phoneNo"
-                          className="text-right font-medium text-primary-700"
+                          className="text-right font-medium text-primary"
                         >
                           Phone Number
                         </Label>
@@ -1039,13 +1066,13 @@ function Dashboard() {
                           name="phoneNo"
                           value={editFormData.phoneNo}
                           onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                          className="col-span-3 rounded-lg border-primary/50 bg-white/80 focus:ring-primary focus:border-primary"
                         />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label
                           htmlFor="startYear"
-                          className="text-right font-medium text-primary-700"
+                          className="text-right font-medium text-primary"
                         >
                           Start Year
                         </Label>
@@ -1054,13 +1081,13 @@ function Dashboard() {
                           name="startYear"
                           value={editFormData.startYear}
                           onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                          className="col-span-3 rounded-lg border-primary/50 bg-white/80 focus:ring-primary focus:border-primary"
                         />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label
                           htmlFor="endYear"
-                          className="text-right font-medium text-primary-700"
+                          className="text-right font-medium text-primary"
                         >
                           End Year
                         </Label>
@@ -1069,13 +1096,13 @@ function Dashboard() {
                           name="endYear"
                           value={editFormData.endYear}
                           onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                          className="col-span-3 rounded-lg border-primary/50 bg-white/80 focus:ring-primary focus:border-primary"
                         />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <Label
                           htmlFor="domain"
-                          className="text-right font-medium text-primary-700"
+                          className="text-right font-medium text-primary"
                         >
                           Domain
                         </Label>
@@ -1084,7 +1111,22 @@ function Dashboard() {
                           name="domain"
                           value={editFormData.domain}
                           onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                          className="col-span-3 rounded-lg border-primary/50 bg-white/80 focus:ring-primary focus:border-primary"
+                        />
+                      </div>
+                      <div className="grid grid-cols-4 items-center gap-4">
+                        <Label
+                          htmlFor="remark"
+                          className="text-right font-medium text-primary"
+                        >
+                          Remark
+                        </Label>
+                        <Input
+                          id="remark"
+                          name="remark"
+                          value={editFormData.remark}
+                          onChange={handleInputChange}
+                          className="col-span-3 rounded-lg border-primary/50 bg-white/80 focus:ring-primary focus:border-primary"
                         />
                       </div>
                     </div>
@@ -1092,13 +1134,13 @@ function Dashboard() {
                       <Button
                         variant="outline"
                         onClick={handleEditCancel}
-                        className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                        className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl"
                       >
                         Cancel
                       </Button>
                       <Button
                         onClick={handleEditSubmit}
-                        className="btn-primary"
+                        className="bg-primary hover:bg-primary/90 text-white rounded-xl"
                       >
                         Save Changes
                       </Button>
@@ -1106,7 +1148,7 @@ function Dashboard() {
                   </div>
                 ) : isAddingDetails ? (
                   <div className="grid gap-6 py-4 max-w-[1200px] mx-auto">
-                    <h2 className="text-xl font-bold text-primary-900 mb-4">
+                    <h2 className="text-xl font-bold text-primary mb-4">
                       Add Internship Details
                     </h2>
                     <InternshipForm onSubmitSuccess={handleFormSubmitSuccess} />
@@ -1114,7 +1156,7 @@ function Dashboard() {
                       <Button
                         variant="outline"
                         onClick={handleAddCancel}
-                        className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                        className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl"
                       >
                         Cancel
                       </Button>
@@ -1124,43 +1166,43 @@ function Dashboard() {
                   <>
                     {isLoading && (
                       <div className="flex justify-center">
-                        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary-600"></div>
+                        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary"></div>
                       </div>
                     )}
                     {error && (
-                      <p className="text-center text-destructive bg-destructive/10 p-3 rounded-lg border border-destructive/20 animate-in slide-in-from-top backdrop-blur-sm">
+                      <p className="text-center text-destructive bg-destructive/10 p-3 rounded-lg border border-destructive/20">
                         {error}
                       </p>
                     )}
                     {!isLoading && !error && internships.length === 0 && (
-                      <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
+                      <p className="text-center text-primary font-medium bg-white/90 p-4 rounded-lg">
                         No data available
                       </p>
                     )}
                     {!isLoading && !error && internships.length > 0 && (
                       <div className="overflow-x-auto">
-                        <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md">
-                          <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
-                            <TableRow className="border-b border-primary-200/50">
-                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                        <Table className="border border-primary/50 rounded-xl bg-white/90 backdrop-blur-md">
+                          <TableHeader className="sticky top-0 bg-primary/10 backdrop-blur-sm">
+                            <TableRow className="border-b border-primary/50">
+                              <TableHead className="p-4 text-base font-bold text-primary text-center">
                                 <Checkbox
                                   checked={
                                     selectedRows.length === internships.length
                                   }
                                   onCheckedChange={handleSelectAll}
-                                  className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                                  className="border-primary data-[state=checked]:bg-primary"
                                 />
                               </TableHead>
-                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                              <TableHead className="p-4 text-base font-bold text-primary text-center">
                                 Name
                               </TableHead>
-                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                              <TableHead className="p-4 text-base font-bold text-primary text-center">
                                 Email ID
                               </TableHead>
-                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                              <TableHead className="p-4 text-base font-bold text-primary text-center">
                                 Phone Number
                               </TableHead>
-                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                              <TableHead className="p-4 text-base font-bold text-primary text-center">
                                 Internship
                               </TableHead>
                               {optionalColumns
@@ -1168,7 +1210,7 @@ function Dashboard() {
                                 .map((col) => (
                                   <TableHead
                                     key={col.key}
-                                    className="p-4 text-base font-bold text-primary-900 text-center"
+                                    className="p-4 text-base font-bold text-primary text-center"
                                   >
                                     {col.label}
                                     {col.key === "remark" && (
@@ -1179,7 +1221,7 @@ function Dashboard() {
                                         onClick={handleRemarkSort}
                                       >
                                         <ArrowUpDown
-                                          className={`h-4 w-4 text-primary-600 transition-transform duration-300 ${
+                                          className={`h-4 w-4 text-primary transition-transform duration-300 ${
                                             sortDirection === "asc"
                                               ? ""
                                               : "rotate-180"
@@ -1189,7 +1231,7 @@ function Dashboard() {
                                     )}
                                   </TableHead>
                                 ))}
-                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                              <TableHead className="p-4 text-base font-bold text-primary text-center">
                                 Actions
                               </TableHead>
                             </TableRow>
@@ -1198,11 +1240,9 @@ function Dashboard() {
                             {sortedInternships.map((item, index) => (
                               <TableRow
                                 key={item._id || item.name}
-                                className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
-                                  index % 2 === 0
-                                    ? "bg-white/90"
-                                    : "bg-primary-25/90"
-                                } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-md`}
+                                className={`border-b border-primary/50 hover:bg-primary/5 transition-all duration-300 ease-in-out ${
+                                  index % 2 === 0 ? "bg-white/90" : "bg-primary/5"
+                                } backdrop-blur-sm hover:shadow-md`}
                               >
                                 <TableCell className="p-4">
                                   <Checkbox
@@ -1210,51 +1250,51 @@ function Dashboard() {
                                     onCheckedChange={() =>
                                       handleRowSelect(item._id)
                                     }
-                                    className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                                    className="border-primary data-[state=checked]:bg-primary"
                                   />
                                 </TableCell>
-                                <TableCell className="p-4 font-medium text-primary-900">
+                                <TableCell className="p-4 font-medium text-primary">
                                   {item.name}
                                 </TableCell>
-                                <TableCell className="p-4 text-primary-800">
+                                <TableCell className="p-4 text-primary">
                                   {item.email || "N/A"}
                                 </TableCell>
-                                <TableCell className="p-4 text-primary-800">
+                                <TableCell className="p-4 text-primary">
                                   {item.phoneNo || "N/A"}
                                 </TableCell>
-                                <TableCell className="p-4 text-primary-800">
-                                  {item.alignedInternship}
+                                <TableCell className="p-4 text-primary">
+                                  {item.alignedInternship || "N/A"}
                                 </TableCell>
                                 {optionalColumns
                                   .filter((col) => visibleColumns[col.key])
                                   .map((col) => (
                                     <TableCell
                                       key={col.key}
-                                      className="p-4 text-primary-800"
+                                      className="p-4 text-primary"
                                     >
-                                      {col.key === "skills" ? (
-                                        Array.isArray(item.skills)
+                                      {col.key === "skills"
+                                        ? Array.isArray(item.skills)
                                           ? item.skills.join(", ")
                                           : "N/A"
-                                      ) : col.key === "resume" ? (
-                                        item.resume ? (
-                                          <a
-                                            href={`http://localhost:5000/${item.resume}`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="text-primary-600 hover:text-primary-800 hover:underline transition-all duration-300 ease-in-out-quart"
-                                          >
-                                            View
-                                          </a>
-                                        ) : (
-                                          "N/A"
-                                        )
-                                      ) : col.key === "hrRound" ||
-                                        col.key === "techRound" ? (
-                                        item[col.key] === "Yes" ? "Yes" : "No"
-                                      ) : (
-                                        item[col.key] || "N/A"
-                                      )}
+                                        : col.key === "resume"
+                                        ? item.resume
+                                          ? (
+                                            <a
+                                              href={item.resume}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="text-primary hover:text-primary/80 hover:underline transition-all duration-300"
+                                            >
+                                              View
+                                            </a>
+                                          )
+                                          : "N/A"
+                                        : col.key === "hrRound" ||
+                                          col.key === "techRound"
+                                        ? item[col.key] === "Yes"
+                                          ? "Yes"
+                                          : "No"
+                                        : item[col.key] || "N/A"}
                                     </TableCell>
                                   ))}
                                 <TableCell className="p-4">
@@ -1262,27 +1302,22 @@ function Dashboard() {
                                     <DropdownMenuTrigger asChild>
                                       <Button
                                         variant="ghost"
-                                        className="hover:bg-primary-50/50 focus:bg-primary-50/50 rounded-full p-2 backdrop-blur-sm transform hover:scale-110 transition-all duration-300 ease-in-out-quart"
+                                        className="hover:bg-primary/10 rounded-full p-2 backdrop-blur-sm hover:scale-110 transition-all duration-300"
                                       >
-                                        <MoreVertical
-                                          className="h-4 w-4 text-primary-600"
-                                          strokeWidth={2}
-                                        />
+                                        <MoreVertical className="h-4 w-4 text-primary" />
                                       </Button>
                                     </DropdownMenuTrigger>
-                                    <DropdownMenuContent className="bg-white/90 border border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
+                                    <DropdownMenuContent className="bg-white/90 border border-primary/50 rounded-xl shadow-xl p-2 backdrop-blur-md">
                                       <DropdownMenuItem
-                                        className="flex items-center gap-2 p-2 hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                        className="flex items-center gap-2 p-2 hover:bg-primary/10 rounded cursor-pointer transition-all duration-200"
                                         onClick={() => handleEditClick(item)}
                                       >
-                                        <Edit className="h-4 w-4 text-primary-600" />
+                                        <Edit className="h-4 w-4 text-primary" />
                                         Edit
                                       </DropdownMenuItem>
                                       <DropdownMenuItem
-                                        className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-                                        onClick={() =>
-                                          handleDeleteClick(item._id)
-                                        }
+                                        className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded cursor-pointer transition-all duration-200"
+                                        onClick={() => handleDeleteClick(item._id)}
                                       >
                                         <Trash2 className="h-4 w-4 text-destructive" />
                                         Delete
@@ -1304,92 +1339,81 @@ function Dashboard() {
           {selectedView === "fetch-details" && <StudentOnboard />}
           {selectedView === "performance" && <Performance />}
           {selectedView === "placement" && (
-            <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+            <Card className="border-primary/50 backdrop-blur-md hover:shadow-lg transition-shadow">
               <CardHeader>
-                <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+                <CardTitle className="text-lg font-bold text-primary animate-pulse">
                   Placement
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-primary-600">
-                  Placeholder for Placement content
-                </p>
+                <p className="text-md text-muted-foreground">Placeholder for Placement content</p>
               </CardContent>
             </Card>
           )}
           {selectedView === "role" && (
-            <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+            <Card className="border-primary/50 backdrop-blur-md hover:shadow-lg transition-shadow">
               <CardHeader>
-                <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+                <CardTitle className="text-lg font-bold text-primary animate-pulse">
                   Role
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-primary-600">Placeholder for Role content</p>
+                <p className="text-md text-muted-foreground">Placeholder for Role content</p>
               </CardContent>
             </Card>
           )}
           {selectedView === "placement-details" && <PlacementDetails />}
           {selectedView === "final-record" && <FinalRecord />}
           <Dialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
-            <DialogContent className="sm:max-w-[425px] bg-white/90 rounded-xl shadow-2xl backdrop-blur-md border border-primary-100/50 animate-in slide-in-from-bottom">
+            <DialogContent className="sm:max-w-[425px] bg-white/90 rounded-xl shadow-2xl border border-primary/50 backdrop-blur-sm">
               <DialogHeader>
-                <DialogTitle className="text-xl font-bold text-primary-900">
-                  Confirm Delete
-                </DialogTitle>
-                <DialogDescription className="text-primary-600">
-                  This action cannot be undone. This will permanently delete the
-                  internship record.
+                <DialogTitle className="text-lg font-semibold text-primary">Confirm Delete</DialogTitle>
+                <DialogDescription className="text-md text-muted-foreground">
+                  This action cannot be undone. This will permanently delete the internship record.
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
                 <Button
                   variant="outline"
+                  className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-lg"
                   onClick={() => {
                     setIsDeleteModalOpen(false);
                     setInternshipToDelete(null);
                   }}
-                  className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                 >
                   Cancel
                 </Button>
                 <Button
+                  className="bg-destructive hover:bg-destructive/90 text-white rounded-lg"
                   onClick={handleConfirmDelete}
-                  className="btn-destructive"
                 >
                   Delete
                 </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
-          <Dialog
-            open={isBulkDeleteModalOpen}
-            onOpenChange={setIsBulkDeleteModalOpen}
-          >
-            <DialogContent className="sm:max-w-[425px] bg-white/90 rounded-xl shadow-2xl backdrop-blur-md border border-primary-100/50 animate-in slide-in-from-bottom">
+          <Dialog open={isBulkDeleteModalOpen} onOpenChange={setIsBulkDeleteModalOpen}>
+            <DialogContent className="sm:max-w-[425px] bg-white/90 rounded-xl shadow-2xl border border-primary/50 backdrop-blur-sm">
               <DialogHeader>
-                <DialogTitle className="text-xl font-bold text-primary-900">
-                  Confirm Bulk Delete
-                </DialogTitle>
-                <DialogDescription className="text-primary-600">
-                  This action cannot be undone. This will permanently delete the
-                  selected internship records.
+                <DialogTitle className="text-lg font-semibold text-primary">Confirm Bulk Delete</DialogTitle>
+                <DialogDescription className="text-md text-muted-foreground">
+                  This action cannot be undone. This will permanently delete the selected internship records.
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
                 <Button
                   variant="outline"
+                  className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-lg"
                   onClick={() => {
                     setIsBulkDeleteModalOpen(false);
                     setSelectedRows([]);
                   }}
-                  className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                 >
                   Cancel
                 </Button>
                 <Button
+                  className="bg-destructive hover:bg-destructive/90 text-white rounded-lg"
                   onClick={handleConfirmBulkDelete}
-                  className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                 >
                   Delete
                 </Button>

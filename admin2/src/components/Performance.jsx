@@ -37,48 +37,22 @@ function Performance() {
   const [showDeleteMode, setShowDeleteMode] = useState(false);
   const [showScrollUp, setShowScrollUp] = useState(false);
   const [showScrollDown, setShowScrollDown] = useState(false);
-  const [showEditForm, setShowEditForm] = useState(false);
+  const [showEditDialog, setShowEditDialog] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState(null);
-  const [showUpdateDropdown, setShowUpdateDropdown] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleteStudentId, setDeleteStudentId] = useState(null);
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
   const tableRef = useRef(null);
-
-  // Initialize form for adding new students
-  const form = useForm({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      phoneNo: "",
-      performance: "Average",
-      projectsDone: 0,
-      internshipstartdate: "",
-      internshipenddate: "",
-      internshipCompletionDate: "",
-      batch: undefined,
-      courseName: "",
-      alignedInternship: "",
-      companyName: "",
-      skills: [],
-      hrRound: undefined,
-      techRound: undefined,
-      resume: "",
-      domain: "",
-      hrContact: "",
-      startYear: undefined,
-      endYear: undefined,
-    },
-  });
 
   // Initialize form for editing students
   const editForm = useForm({
     resolver: zodResolver(editFormSchema),
     defaultValues: {
       name: "",
-      performance: "",
-      projectsDone: "",
+      performance: "Average",
+      projectsDone: 0,
     },
   });
 
@@ -96,19 +70,38 @@ function Performance() {
     }
   };
 
+  // Search students by name
+  const searchStudents = async (query) => {
+    if (!query) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+    setIsSearching(true);
+    try {
+      const response = await axios.get(`http://localhost:5000/api/performance?name=${encodeURIComponent(query)}`, {
+        timeout: 5000,
+      });
+      setSearchResults(response.data.data || []);
+    } catch (error) {
+      console.error("Error searching students:", error.message, error.stack);
+      toast.error("Failed to search students.");
+      setSearchResults([]);
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
   useEffect(() => {
     fetchStudents();
   }, []);
 
-  // Handle table scroll to show/hide arrows
+  // Handle table scroll
   const handleScroll = () => {
     if (tableRef.current) {
       const { scrollTop, scrollHeight, clientHeight } = tableRef.current;
-      const isNearTop = scrollTop < 50;
-      const isNearBottom = scrollTop + clientHeight >= scrollHeight - 50;
-
-      setShowScrollUp(!isNearTop);
-      setShowScrollDown(!isNearBottom);
+      setShowScrollUp(scrollTop > 50);
+      setShowScrollDown(scrollTop + clientHeight < scrollHeight - 50);
     }
   };
 
@@ -121,11 +114,7 @@ function Performance() {
 
   // Handle select all
   const handleSelectAll = () => {
-    if (selectedRows.length === students.length) {
-      setSelectedRows([]);
-    } else {
-      setSelectedRows(students.map((student) => student._id));
-    }
+    setSelectedRows(selectedRows.length === students.length ? [] : students.map((student) => student._id));
   };
 
   // Handle bulk delete
@@ -140,11 +129,8 @@ function Performance() {
   // Confirm bulk deletion
   const confirmBulkDelete = async () => {
     try {
-      console.log(`Deleting bulk students: ${selectedRows}`);
       await Promise.all(
-        selectedRows.map((id) =>
-          axios.delete(`http://localhost:5000/api/performance/${id}`)
-        )
+        selectedRows.map((id) => axios.delete(`http://localhost:5000/api/performance/${id}`))
       );
       await fetchStudents();
       setSelectedRows([]);
@@ -164,7 +150,7 @@ function Performance() {
   };
 
   // Handle individual delete
-  const handleDelete = async (studentId) => {
+  const handleDelete = (studentId) => {
     setDeleteStudentId(studentId);
     setShowDeleteDialog(true);
   };
@@ -172,7 +158,6 @@ function Performance() {
   // Confirm single deletion
   const confirmDelete = async () => {
     try {
-      console.log(`Deleting student: ${deleteStudentId}`);
       await axios.delete(`http://localhost:5000/api/performance/${deleteStudentId}`);
       await fetchStudents();
       setShowDeleteDialog(false);
@@ -182,7 +167,6 @@ function Performance() {
       console.error("Error deleting student:", error.message, error.stack);
       toast.error("Failed to delete student.");
       setShowDeleteDialog(false);
-      setDeleteStudentId(null);
     }
   };
 
@@ -192,7 +176,7 @@ function Performance() {
     setDeleteStudentId(null);
   };
 
-  // Handle edit button click
+  // Handle edit button click (from table)
   const handleEdit = (student) => {
     setSelectedStudentId(student._id);
     editForm.reset({
@@ -200,21 +184,27 @@ function Performance() {
       performance: student.performance || "Average",
       projectsDone: student.projectsDone !== undefined ? student.projectsDone : 0,
     });
-    setShowEditForm(true);
-    setShowUpdateDropdown(false);
+    setShowEditDialog(true);
   };
 
-  // Handle update performance button click
-  const handleUpdatePerformance = () => {
-    if (students.length === 0) {
-      toast.error("No students available to update.");
-      return;
-    }
-    setShowUpdateDropdown((prev) => !prev);
+  // Handle create performance button click
+  const handleCreatePerformance = () => {
+    editForm.reset({
+      name: "",
+      performance: "Average",
+      projectsDone: 0,
+    });
+    setSelectedStudentId(null);
+    setSearchResults([]);
+    setShowEditDialog(true);
   };
 
   // Handle edit form submission
   const handleEditSubmit = async (values) => {
+    if (!selectedStudentId) {
+      toast.error("Please select a student to update.");
+      return;
+    }
     try {
       const response = await axios.put(`http://localhost:5000/api/performance/${selectedStudentId}`, {
         performance: values.performance,
@@ -222,7 +212,7 @@ function Performance() {
       });
       if (response.data.success) {
         await fetchStudents();
-        setShowEditForm(false);
+        setShowEditDialog(false);
         setSelectedStudentId(null);
         toast.success("Student performance updated successfully!");
       } else {
@@ -240,8 +230,8 @@ function Performance() {
     setSelectedRows([]);
   };
 
-  // Check if other fields should be enabled based on name selection
-  const isEditFieldsEnabled = !!editForm.watch("name");
+  // Check if other fields should be enabled
+  const isEditFieldsEnabled = !!selectedStudentId;
 
   return (
     <main className="flex-1 p-6 bg-transparent overflow-auto relative">
@@ -253,51 +243,17 @@ function Performance() {
               Student Performance
             </CardTitle>
             <div className="flex gap-2">
-              <div className="relative">
-                <Button
-                  onClick={handleUpdatePerformance}
-                  className="bg-blue-500 hover:bg-blue-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                >
-                  <Pencil className="h-4 w-4" />
-                  Create Performance
-                </Button>
-                {showUpdateDropdown && (
-                  <Popover open={showUpdateDropdown} onOpenChange={setShowUpdateDropdown}>
-                    <PopoverTrigger asChild>
-                      <div className="absolute top-10 left-0 w-full h-0" />
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[200px] p-0 bg-white/90 border-primary-100/50">
-                      <Command>
-                        <CommandInput placeholder="Search student..." className="h-9" />
-                        <CommandEmpty>No student found.</CommandEmpty>
-                        <CommandGroup>
-                          {students.map((student) => (
-                            <CommandItem
-                              key={student._id}
-                              value={student.name}
-                              onSelect={() => handleEdit(student)}
-                            >
-                              {student.name}
-                              <Check
-                                className={cn(
-                                  "ml-auto h-4 w-4",
-                                  selectedStudentId === student._id ? "opacity-100" : "opacity-0"
-                                )}
-                              />
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                )}
-              </div>
+              <Button
+                onClick={handleCreatePerformance}
+                className="bg-blue-500 hover:bg-blue-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+              >
+                <Pencil className="h-4 w-4" />
+                Create Performance
+              </Button>
               <Button
                 onClick={handleToggleDeleteMode}
                 className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
-                  showDeleteMode
-                    ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground"
-                    : ""
+                  showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
                 }`}
               >
                 {showDeleteMode ? "Cancel Delete" : "Delete"}
@@ -316,145 +272,7 @@ function Performance() {
           </div>
         </CardHeader>
         <CardContent>
-          {showEditForm ? (
-            <div className="w-full max-w-md mx-auto">
-              <h2 className="text-2xl font-bold text-primary-900 mb-6">Edit Student Performance</h2>
-              <Form {...editForm}>
-                <form onSubmit={editForm.handleSubmit(handleEditSubmit)} className="space-y-6">
-                  <FormField
-                    control={editForm.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-col">
-                        <FormLabel className="text-primary-900">Name</FormLabel>
-                        <Popover>
-                          <PopoverTrigger asChild>
-                            <FormControl>
-                              <Button
-                                variant="outline"
-                                role="combobox"
-                                className={cn(
-                                  "w-full justify-between bg-white/90 border-primary-200/50 text-primary-900",
-                                  !field.value && "text-primary-500"
-                                )}
-                              >
-                                {field.value
-                                  ? students.find((student) => student.name === field.value)?.name || "Select student"
-                                  : "Select student"}
-                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                              </Button>
-                            </FormControl>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-full p-0 bg-white/90 border-primary-100/50">
-                            <Command>
-                              <CommandInput placeholder="Search student..." className="h-9" />
-                              <CommandEmpty>No student found.</CommandEmpty>
-                              <CommandGroup>
-                                {students.map((student) => (
-                                  <CommandItem
-                                    key={student._id}
-                                    value={student.name}
-                                    onSelect={(currentValue) => {
-                                      field.onChange(currentValue);
-                                      const selected = students.find((s) => s.name === currentValue);
-                                      if (selected) {
-                                        setSelectedStudentId(selected._id);
-                                        editForm.setValue("performance", selected.performance || "Average");
-                                        editForm.setValue("projectsDone", selected.projectsDone !== undefined ? selected.projectsDone : 0);
-                                      }
-                                    }}
-                                  >
-                                    {student.name}
-                                    <Check
-                                      className={cn(
-                                        "ml-auto h-4 w-4",
-                                        field.value === student.name ? "opacity-100" : "opacity-0"
-                                      )}
-                                    />
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </Command>
-                          </PopoverContent>
-                        </Popover>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={editForm.control}
-                    name="performance"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-primary-900">Performance</FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          defaultValue={field.value}
-                          disabled={!isEditFieldsEnabled}
-                        >
-                          <FormControl>
-                            <SelectTrigger className="bg-white/90 border-primary-200/50 text-primary-900">
-                              <SelectValue placeholder="Select performance" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent className="bg-white/90 border-primary-100/50">
-                            <SelectItem value="Average">Average</SelectItem>
-                            <SelectItem value="Good">Good</SelectItem>
-                            <SelectItem value="Excellent">Excellent</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={editForm.control}
-                    name="projectsDone"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-primary-900">Projects Done</FormLabel>
-                        <FormControl>
-                          <div className="flex flex-col gap-2">
-                            <input
-                              type="range"
-                              min="0"
-                              max="50"
-                              step="1"
-                              value={field.value}
-                              onChange={(e) => field.onChange(Number(e.target.value))}
-                              disabled={!isEditFieldsEnabled}
-                              className="w-full h-2 bg-primary-200 rounded-lg appearance-none cursor-pointer disabled:opacity-50"
-                            />
-                            <span className="text-primary-900 text-sm">{field.value}</span>
-                          </div>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <div className="flex gap-4 justify-end">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        setShowEditForm(false);
-                        setSelectedStudentId(null);
-                      }}
-                      className="border-primary-200/50 text-primary-900 hover:bg-primary-50/50"
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      type="submit"
-                      className="bg-primary-500 hover:bg-primary-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-                    >
-                      Save
-                    </Button>
-                  </div>
-                </form>
-              </Form>
-            </div>
-          ) : students.length === 0 ? (
+          {students.length === 0 ? (
             <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
               No data available
             </p>
@@ -475,12 +293,8 @@ function Performance() {
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
                       <div className="flex items-center justify-center">
                         Name
-                        {showScrollUp && (
-                          <ArrowUp className="ml-2 h-4 w-4 text-primary-600" />
-                        )}
-                        {showScrollDown && (
-                          <ArrowDown className="ml-2 h-4 w-4 text-primary-600" />
-                        )}
+                        {showScrollUp && <ArrowUp className="ml-2 h-4 w-4 text-primary-600" />}
+                        {showScrollDown && <ArrowDown className="ml-2 h-4 w-4 text-primary-600" />}
                       </div>
                     </TableHead>
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Phone Number</TableHead>
@@ -502,7 +316,9 @@ function Performance() {
                   {students.map((student, index) => (
                     <TableRow
                       key={student._id}
-                      className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${index % 2 === 0 ? 'bg-white/90' : 'bg-primary-25/90'} backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-[0_4px_12px_0_rgba(0,0,0,0.05),0_2px_8px_0_rgba(0,0,0,0.03)]`}
+                      className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
+                        index % 2 === 0 ? "bg-white/90" : "bg-primary-25/90"
+                      } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-[0_4px_12px_0_rgba(0,0,0,0.05),0_2px_8px_0_rgba(0,0,0,0.03)]`}
                     >
                       {showDeleteMode && (
                         <TableCell className="p-4">
@@ -562,6 +378,147 @@ function Performance() {
           )}
         </CardContent>
       </Card>
+      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+        <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
+          <DialogHeader>
+            <DialogTitle className="text-primary-900">Update Student Performance</DialogTitle>
+            <DialogDescription className="text-primary-700">
+              Select a student and update their performance details.
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...editForm}>
+            <form onSubmit={editForm.handleSubmit(handleEditSubmit)} className="space-y-6">
+              <FormField
+                control={editForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel className="text-primary-900">Name</FormLabel>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <FormControl>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            className={cn(
+                              "w-full justify-between bg-white/90 border-primary-200/50 text-primary-900",
+                              !field.value && "text-primary-500"
+                            )}
+                          >
+                            {field.value || "Select student"}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </FormControl>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-full p-0 bg-white/90 border-primary-100/50">
+                        <Command>
+                          <CommandInput
+                            placeholder="Search student..."
+                            className="h-9"
+                            onValueChange={(value) => searchStudents(value)}
+                          />
+                          <CommandEmpty>{isSearching ? "Searching..." : "No student found."}</CommandEmpty>
+                          <CommandGroup>
+                            {searchResults.map((student) => (
+                              <CommandItem
+                                key={student._id}
+                                value={student.name}
+                                onSelect={() => {
+                                  field.onChange(student.name);
+                                  setSelectedStudentId(student._id);
+                                  editForm.setValue("performance", student.performance || "Average");
+                                  editForm.setValue("projectsDone", student.projectsDone !== undefined ? student.projectsDone : 0);
+                                }}
+                              >
+                                {student.name}
+                                <Check
+                                  className={cn(
+                                    "ml-auto h-4 w-4",
+                                    field.value === student.name ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editForm.control}
+                name="performance"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-primary-900">Performance</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                      disabled={!isEditFieldsEnabled}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="bg-white/90 border-primary-200/50 text-primary-900">
+                          <SelectValue placeholder="Select performance" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent className="bg-white/90 border-primary-100/50">
+                        <SelectItem value="Average">Average</SelectItem>
+                        <SelectItem value="Good">Good</SelectItem>
+                        <SelectItem value="Excellent">Excellent</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editForm.control}
+                name="projectsDone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-primary-900">Projects Done</FormLabel>
+                    <FormControl>
+                      <div className="flex flex-col gap-2">
+                        <input
+                          type="range"
+                          min="0"
+                          max="50"
+                          step="1"
+                          value={field.value}
+                          onChange={(e) => field.onChange(Number(e.target.value))}
+                          disabled={!isEditFieldsEnabled}
+                          className="w-full h-2 bg-primary-200 rounded-lg appearance-none cursor-pointer disabled:opacity-50"
+                        />
+                        <span className="text-primary-900 text-sm">{field.value}</span>
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowEditDialog(false)}
+                  className="border-primary-200/50 text-primary-900 hover:bg-primary-50/50"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  className="bg-primary-500 hover:bg-primary-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                  disabled={!isEditFieldsEnabled}
+                >
+                  Save
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
           <DialogHeader>
@@ -616,7 +573,7 @@ function Performance() {
   );
 }
 
-// Original form validation schema
+// Original form validation schema (unchanged)
 const formSchema = z.object({
   name: z.string().min(1, { message: "Name is required" }),
   email: z.string().email({ message: "Invalid email address" }).optional(),

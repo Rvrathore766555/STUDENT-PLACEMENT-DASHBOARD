@@ -22,16 +22,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationLink,
-  PaginationItem,
-  PaginationPrevious,
-  PaginationNext,
-  PaginationEllipsis,
-} from "@/components/ui/pagination";
 
+// Form validation schema for edit form
 const editFormSchema = z.object({
   name: z.string().min(1, { message: "Name is required" }),
   performance: z.enum(["Average", "Good", "Excellent"], { message: "Performance rating is required" }).optional(),
@@ -48,14 +40,13 @@ function Performance() {
   const [deleteStudentId, setDeleteStudentId] = useState(null);
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
   const [nameSuggestions, setNameSuggestions] = useState([]);
-  const [view, setView] = useState("table");
-  const [formMode, setFormMode] = useState("create");
+  const [view, setView] = useState("table"); // "table" or "form"
+  const [formMode, setFormMode] = useState("create"); // "create" or "edit"
   const [selectedStudentId, setSelectedStudentId] = useState(null);
-  const [isRemarkSortedAsc, setIsRemarkSortedAsc] = useState(true);
-  const [currentPage, setCurrentPage] = useState(1); // Pagination state
-  const rowsPerPage = 5; // Number of rows per page
+  const [isRemarkSortedAsc, setIsRemarkSortedAsc] = useState(true); // State for remark sorting
   const tableRef = useRef(null);
 
+  // Initialize form for editing students
   const editForm = useForm({
     resolver: zodResolver(editFormSchema),
     defaultValues: {
@@ -65,6 +56,7 @@ function Performance() {
     },
   });
 
+  // Fetch students
   const fetchStudents = async () => {
     try {
       const response = await axios.get("http://localhost:5000/api/performance", {
@@ -73,13 +65,13 @@ function Performance() {
       let data = response.data.data || [];
       data = data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
       setStudents(isRemarkSortedAsc ? data : [...data].reverse());
-      setCurrentPage(1); // Reset to first page when data changes
     } catch (error) {
       console.error("Error fetching students:", error.message, error.stack);
       toast.error("Failed to fetch students data.");
     }
   };
 
+  // Fetch name suggestions based on input
   const fetchNameSuggestions = async (query) => {
     if (!query) {
       setNameSuggestions([]);
@@ -100,6 +92,7 @@ function Performance() {
     }
   };
 
+  // Fetch student details based on selected name
   const fetchStudentDetails = async (selectedName) => {
     try {
       const response = await axios.get(`http://localhost:5000/api/performance?name=${encodeURIComponent(selectedName)}`, {
@@ -128,6 +121,7 @@ function Performance() {
     }
   }, [view, isRemarkSortedAsc]);
 
+  // Handle table scroll
   const handleScroll = () => {
     if (tableRef.current) {
       const { scrollTop, scrollHeight, clientHeight } = tableRef.current;
@@ -136,21 +130,19 @@ function Performance() {
     }
   };
 
+  // Handle row selection
   const handleRowSelect = (id) => {
     setSelectedRows((prev) =>
       prev.includes(id) ? prev.filter((rowId) => rowId !== id) : [...prev, id]
     );
   };
 
+  // Handle select all
   const handleSelectAll = () => {
-    const startIndex = (currentPage - 1) * rowsPerPage;
-    const endIndex = startIndex + rowsPerPage;
-    const visibleStudents = students.slice(startIndex, endIndex);
-    const visibleStudentIds = visibleStudents.map((student) => student._id);
-    const allSelected = visibleStudentIds.every((id) => selectedRows.includes(id));
-    setSelectedRows(allSelected ? selectedRows.filter((id) => !visibleStudentIds.includes(id)) : [...selectedRows, ...visibleStudentIds.filter((id) => !selectedRows.includes(id))]);
+    setSelectedRows(selectedRows.length === students.length ? [] : students.map((student) => student._id));
   };
 
+  // Handle bulk delete
   const handleBulkDelete = async () => {
     if (selectedRows.length === 0) {
       toast.error("Please select at least one student to delete.");
@@ -159,6 +151,7 @@ function Performance() {
     setShowBulkDeleteDialog(true);
   };
 
+  // Confirm bulk deletion
   const confirmBulkDelete = async () => {
     try {
       await Promise.all(
@@ -176,15 +169,18 @@ function Performance() {
     }
   };
 
+  // Cancel bulk deletion
   const cancelBulkDelete = () => {
     setShowBulkDeleteDialog(false);
   };
 
+  // Handle individual delete
   const handleDelete = (studentId) => {
     setDeleteStudentId(studentId);
     setShowDeleteDialog(true);
   };
 
+  // Confirm single deletion
   const confirmDelete = async () => {
     try {
       await axios.delete(`http://localhost:5000/api/performance/${deleteStudentId}`);
@@ -199,11 +195,13 @@ function Performance() {
     }
   };
 
+  // Cancel single deletion
   const cancelDelete = () => {
     setShowDeleteDialog(false);
     setDeleteStudentId(null);
   };
 
+  // Handle edit button click (from table)
   const handleEdit = (student) => {
     setSelectedStudentId(student._id);
     editForm.reset({
@@ -216,6 +214,7 @@ function Performance() {
     setView("form");
   };
 
+  // Handle create performance button click
   const handleCreatePerformance = () => {
     editForm.reset({
       name: "",
@@ -228,15 +227,18 @@ function Performance() {
     setView("form");
   };
 
+  // Handle edit form submission
   const handleEditSubmit = async (values) => {
     try {
       let response;
       if (selectedStudentId) {
+        // Update existing performance
         response = await axios.put(`http://localhost:5000/api/performance/${selectedStudentId}`, {
           performance: values.performance || undefined,
           projectsDone: values.projectsDone !== undefined ? values.projectsDone : undefined,
         });
       } else {
+        // Create new performance
         const student = students.find((s) => s.name === values.name);
         if (!student) {
           toast.error("Selected student not found in database.");
@@ -279,29 +281,34 @@ function Performance() {
     }
   };
 
+  // Toggle delete mode
   const handleToggleDeleteMode = () => {
     setShowDeleteMode((prev) => !prev);
     setSelectedRows([]);
   };
 
+  // Handle name input change
   const handleNameChange = (value) => {
     editForm.setValue("name", value);
     fetchNameSuggestions(value);
   };
 
+  // Handle name selection
   const handleNameSelect = (name) => {
     editForm.setValue("name", name);
     setNameSuggestions([]);
     fetchStudentDetails(name);
   };
 
+  // Handle remark column sort
   const handleRemarkSort = () => {
     setIsRemarkSortedAsc((prev) => !prev);
-    setCurrentPage(1); // Reset to first page when sorting
   };
 
+  // Check if other fields should be enabled
   const isEditFieldsEnabled = !!editForm.watch("name");
 
+  // Handle form cancel
   const handleCancel = () => {
     setView("table");
     setNameSuggestions([]);
@@ -309,89 +316,92 @@ function Performance() {
     setSelectedStudentId(null);
   };
 
-  // Pagination logic
-  const totalPages = Math.ceil(students.length / rowsPerPage);
-  const startIndex = (currentPage - 1) * rowsPerPage;
-  const endIndex = startIndex + rowsPerPage;
-  const paginatedStudents = students.slice(startIndex, endIndex);
-
-  const handlePageChange = (page) => {
-    setCurrentPage(page);
-    setSelectedRows([]); // Clear selected rows when changing pages
-    if (tableRef.current) {
-      tableRef.current.scrollTop = 0; // Scroll to top of table
-    }
-  };
-
   return (
     <main className="flex-1 p-6 bg-transparent overflow-auto relative">
       <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
       <style>
         {`
+          /* Style the range input track */
           input[type="range"] {
             -webkit-appearance: none;
             width: 100%;
             height: 6px;
-            background: #e5e7eb;
-            border-radius: 9999px;
+            background: #e5e7eb; /* Tailwind bg-gray-200 */
+            border-radius: 9999px; /* Tailwind rounded-full */
             outline: none;
             cursor: pointer;
             position: relative;
-            margin: 8px 0;
+            margin: 8px 0; /* Add vertical spacing for alignment */
           }
+
+          /* Style the thumb */
           input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
             width: 14px;
             height: 14px;
-            background: #3b82f6;
+            background: #3b82f6; /* Tailwind bg-blue-500 */
             border-radius: 50%;
             cursor: pointer;
             transition: background-color 0.3s ease;
             position: relative;
-            top: -4px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            top: -4px; /* Center thumb vertically on track */
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Subtle shadow for depth */
           }
+
           input[type="range"]::-moz-range-thumb {
             width: 14px;
             height: 14px;
-            background: #3b82f6;
+            background: #3b82f6; /* Tailwind bg-blue-500 */
             border-radius: 50%;
             cursor: pointer;
             transition: background-color 0.3s ease;
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
           }
-          input[type="range"]::-webkit-slider-runnable-track {
-            height: 6px;
+
+          /* Style the filled track dynamically */
+          input[type="range"]::-webkit-slider-runnable-track" {
+            height: height: 6px;
             border-radius: 9999px;
             background: linear-gradient(
               to right,
-              #3b82f6 calc((var(--value) / 50) * 100%),
-              #e5e7eb calc((var(--value) / 50) * 100%)
+              #3b82f6 calc((var(--value) / 50) * 100%), /* Tailwind bg-blue-500 */
+              #e5e7eb calc((var(--value) / 50) * 100%) /* Tailwind bg-gray-200 */
             );
           }
+
           input[type="range"]::-moz-range-track {
             height: 6px;
             border-radius: 9999px;
-            background: #e5e7eb;
+            background: #e5e7eb; /* Tailwind bg-gray-200 */
           }
+
           input[type="range"]::-moz-range-progress {
             height: 6px;
             border-radius: 9999px;
-            background: #3b82f6;
+            background: #3b82f6; /* Tailwind bg-blue-500 */
           }
+
+          /* Hover effect for thumb */
           input[type="range"]:hover::-webkit-slider-thumb {
-            background: #2563eb;
+            background: #2563eb; /* Tailwind bg-blue-600 */
           }
+
           input[type="range"]:hover::-moz-range-thumb {
-            background: #2563eb;
+            background: #2563eb; /* Tailwind bg-blue-600 */
           }
+
+          /* Disabled state */
           input[type="range"]:disabled {
             opacity: 0.5;
             cursor: not-allowed;
           }
+
+          /* Ensure thumb stays within track bounds */
           input[type="range"]::-webkit-slider-thumb {
             margin-top: 0;
           }
+
+          /* Rotate arrow icon based on sort direction */
           .sort-arrow {
             transition: transform 0.3s ease;
           }
@@ -407,6 +417,7 @@ function Performance() {
         <Card className="card-hover border-primary-100/50 backdrop-blur-md">
           <CardHeader>
             <div className="space-y-4">
+              {/* Add Breadcrumb Navigation */}
               <Breadcrumb>
                 <BreadcrumbList>
                   <BreadcrumbItem>
@@ -415,6 +426,7 @@ function Performance() {
                         setView("table");
                         setSelectedStudentId(null);
                         setNameSuggestions([]);
+                        // Assuming navigation to Dashboard is handled elsewhere
                       }}
                       className="flex items-center gap-2 cursor-pointer"
                     >
@@ -424,7 +436,9 @@ function Performance() {
                   </BreadcrumbItem>
                   <BreadcrumbSeparator />
                   <BreadcrumbItem>
-                    <BreadcrumbLink className="cursor-pointer">
+                    <BreadcrumbLink
+                      className="cursor-pointer"
+                    >
                       Internship
                     </BreadcrumbLink>
                   </BreadcrumbItem>
@@ -476,170 +490,109 @@ function Performance() {
                 No data available
               </p>
             ) : (
-              <>
-                <div className="overflow-x-auto">
-                  <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md w-full table-auto shadow-[0_2px_8px_0_rgba(0,0,0,0.05)]">
-                    <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
-                      <TableRow className="border-b border-primary-200/50">
+              <div className="overflow-x-auto">
+                <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md w-full table-auto shadow-[0_2px_8px_0_rgba(0,0,0,0.05)]">
+                  <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
+                    <TableRow className="border-b border-primary-200/50">
+                      {showDeleteMode && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
+                          <Checkbox
+                            checked={selectedRows.length === students.length}
+                            onCheckedChange={handleSelectAll}
+                            className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                          />
+                        </TableHead>
+                      )}
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        <div className="flex items-center justify-center">
+                          Name
+                          {showScrollUp && <ArrowUp className="ml-2 h-4 w-4 text-primary-600" />}
+                          {showScrollDown && <ArrowDown className="ml-2 h-4 w-4 text-primary-600" />}
+                        </div>
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Phone Number</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">Email</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Start Date</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Completion Date</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Course</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Internship</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">HR Round</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">Tech Round</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Skills</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Performance Rating</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Projects Done</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px] cursor-pointer" onClick={handleRemarkSort}>
+                        <div className="flex items-center justify-center">
+                          Remark
+                          <ArrowUpDown className={`ml-2 h-4 w-4 text-primary-600 sort-arrow ${isRemarkSortedAsc ? 'asc' : 'desc'}`} />
+                        </div>
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {students.map((student, index) => (
+                      <TableRow
+                        key={student._id}
+                        className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
+                          index % 2 === 0 ? "bg-white/90" : "bg-primary-25/90"
+                        } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-[0_4px_12px_0_rgba(0,0,0,0.05),0_2px_8px_0_rgba(0,0,0,0.03)]`}
+                      >
                         {showDeleteMode && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
+                          <TableCell className="p-4">
                             <Checkbox
-                              checked={
-                                paginatedStudents.length > 0 &&
-                                paginatedStudents.every((student) => selectedRows.includes(student._id))
-                              }
-                              onCheckedChange={handleSelectAll}
+                              checked={selectedRows.includes(student._id)}
+                              onCheckedChange={() => handleRowSelect(student._id)}
                               className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                             />
-                          </TableHead>
-                        )}
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                          <div className="flex items-center justify-center">
-                            Name
-                            {showScrollUp && <ArrowUp className="ml-2 h-4 w-4 text-primary-600" />}
-                            {showScrollDown && <ArrowDown className="ml-2 h-4 w-4 text-primary-600" />}
-                          </div>
-                        </TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Phone Number</TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">Email</TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Start Date</TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Completion Date</TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Course</TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Internship</TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">HR Round</TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">Tech Round</TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Skills</TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Performance Rating</TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Projects Done</TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px] cursor-pointer" onClick={handleRemarkSort}>
-                          <div className="flex items-center justify-center">
-                            Remark
-                            <ArrowUpDown className={`ml-2 h-4 w-4 text-primary-600 sort-arrow ${isRemarkSortedAsc ? 'asc' : 'desc'}`} />
-                          </div>
-                        </TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">Action</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody ref={tableRef} onScroll={handleScroll}>
-                      {paginatedStudents.map((student, index) => (
-                        <TableRow
-                          key={student._id}
-                          className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
-                            index % 2 === 0 ? "bg-white/90" : "bg-primary-25/90"
-                          } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-[0_4px_12px_0_rgba(0,0,0,0.05),0_2px_8px_0_rgba(0,0,0,0.03)]`}
-                        >
-                          {showDeleteMode && (
-                            <TableCell className="p-4">
-                              <Checkbox
-                                checked={selectedRows.includes(student._id)}
-                                onCheckedChange={() => handleRowSelect(student._id)}
-                                className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                              />
-                            </TableCell>
-                          )}
-                          <TableCell className="p-4 font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.name || "N/A"}</TableCell>
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.phoneNo || "N/A"}</TableCell>
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">{student.email || "N/A"}</TableCell>
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipstartdate || "N/A"}</TableCell>
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipCompletionDate || "N/A"}</TableCell>
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.courseName || "N/A"}</TableCell>
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden max-w-[120px]">{student.alignedInternship || "N/A"}</TableCell>
-                          <TableCell className="p-4 text-primary-800 text-center max-w-[80px]">{student.hrRound || "N/A"}</TableCell>
-                          <TableCell className="p-4 text-center max-w-[48px]">{student.techRound || "N/A"}</TableCell>
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.skills?.join(", ") || "N/A"}</TableCell>
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.performance || ""}</TableCell>
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.projectsDone !== undefined ? student.projectsDone : ""}</TableCell>
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.remark || "N/A"}</TableCell>
-                          <TableCell className="p-4">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  className="hover:bg-primary-50/50 focus:bg-primary-50/50 rounded-full p-2 backdrop-blur-sm transform hover:scale-110 transition-all duration-300 ease-in-out-quart"
-                                >
-                                  <MoreVertical className="h-4 w-4 text-primary-600" strokeWidth={2} />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
-                                <DropdownMenuItem
-                                  className="flex items-center gap-2 p-2 hover:bg-blue-100/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-                                  onClick={() => handleEdit(student)}
-                                >
-                                  <Pencil className="h-4 w-4 text-blue-600" />
-                                  Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-                                  onClick={() => handleDelete(student._id)}
-                                >
-                                  <Trash2 className="h-4 w-4 text-destructive" />
-                                  Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
                           </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-                {/* Pagination Component */}
-                {totalPages > 1 && (
-                  <Pagination className="mt-6">
-                    <PaginationContent>
-                      <PaginationItem>
-                        <PaginationPrevious
-                          onClick={() => handlePageChange(currentPage - 1)}
-                          className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
-                        />
-                      </PaginationItem>
-                      {[...Array(totalPages)].map((_, index) => {
-                        const page = index + 1;
-                        // Show first page, last page, current page, and two pages before/after current page
-                        if (
-                          page === 1 || // First page
-                          page === totalPages || // Last page
-                          page === currentPage || // Current page
-                          page === currentPage - 1 || // One page before
-                          page === currentPage - 2 || // Two pages before
-                          page === currentPage + 1 || // One page after
-                          page === currentPage + 2 // Two pages after
-                        ) {
-                          return (
-                            <PaginationItem key={page}>
-                              <PaginationLink
-                                onClick={() => handlePageChange(page)}
-                                isActive={currentPage === page}
-                                className="cursor-pointer"
+                        )}
+                        <TableCell className="p-4 font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.name || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.phoneNo || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">{student.email || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipstartdate || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipCompletionDate || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.courseName || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden max-w-[120px]">{student.alignedInternship || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-center max-w-[80px]">{student.hrRound || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-center max-w-[48px]">{student.techRound || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.skills?.join(", ") || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.performance || ""}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.projectsDone !== undefined ? student.projectsDone : ""}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.remark || "N/A"}</TableCell>
+                        <TableCell className="p-4">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                className="hover:bg-primary-50/50 focus:bg-primary-50/50 rounded-full p-2 backdrop-blur-sm transform hover:scale-110 transition-all duration-300 ease-in-out-quart"
                               >
-                                {page}
-                              </PaginationLink>
-                            </PaginationItem>
-                          );
-                        }
-                        // Show ellipsis for skipped pages
-                        if (
-                          (page === currentPage - 3 && currentPage > 4) || // Before current page
-                          (page === currentPage + 3 && currentPage < totalPages - 3) // After current page
-                        ) {
-                          return (
-                            <PaginationItem key={`ellipsis-${page}`}>
-                              <PaginationEllipsis />
-                            </PaginationItem>
-                          );
-                        }
-                        return null;
-                      })}
-                      <PaginationItem>
-                        <PaginationNext
-                          onClick={() => handlePageChange(currentPage + 1)}
-                          className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
-                        />
-                      </PaginationItem>
-                    </PaginationContent>
-                  </Pagination>
-                )}
-              </>
+                                <MoreVertical className="h-4 w-4 text-primary-600" strokeWidth={2} />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
+                              <DropdownMenuItem
+                                className="flex items-center gap-2 p-2 hover:bg-blue-100/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                onClick={() => handleEdit(student)}
+                              >
+                                <Pencil className="h-4 w-4 text-blue-600" />
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                onClick={() => handleDelete(student._id)}
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             )}
           </CardContent>
         </Card>
@@ -647,6 +600,7 @@ function Performance() {
         <Card className="card-hover border-primary-100/50 backdrop-blur-md">
           <CardHeader>
             <div className="space-y-4">
+              {/* Add Breadcrumb Navigation */}
               <Breadcrumb>
                 <BreadcrumbList>
                   <BreadcrumbItem>
@@ -655,6 +609,7 @@ function Performance() {
                         setView("table");
                         setSelectedStudentId(null);
                         setNameSuggestions([]);
+                        // Assuming navigation to Dashboard is handled elsewhere
                       }}
                       className="flex items-center gap-2 cursor-pointer"
                     >
@@ -664,7 +619,9 @@ function Performance() {
                   </BreadcrumbItem>
                   <BreadcrumbSeparator />
                   <BreadcrumbItem>
-                    <BreadcrumbLink className="cursor-pointer">
+                    <BreadcrumbLink
+                      className="cursor-pointer"
+                    >
                       Internship
                     </BreadcrumbLink>
                   </BreadcrumbItem>
@@ -873,6 +830,7 @@ function Performance() {
   );
 }
 
+// Original form validation schema (unchanged)
 const formSchema = z.object({
   name: z.string().min(1, { message: "Name is required" }),
   email: z.string().email({ message: "Invalid email address" }).optional(),

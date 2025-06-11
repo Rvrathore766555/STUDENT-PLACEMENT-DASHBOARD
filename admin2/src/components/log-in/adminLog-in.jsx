@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -18,9 +18,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link, useLocation } from "react-router-dom"; // Added useLocation
+import { Link, useLocation } from "react-router-dom";
 
-// Secure Zod Schema
 const formSchema = z.object({
   email: z
     .string()
@@ -44,7 +43,7 @@ export default function AdminLogin() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const location = useLocation(); // To check for registration success message
+  const location = useLocation();
   const [successMessage, setSuccessMessage] = useState(
     location.state?.registered ? "Registration successful! Please login." : ""
   );
@@ -53,6 +52,22 @@ export default function AdminLogin() {
     resolver: zodResolver(formSchema),
     defaultValues: { email: "", password: "" },
   });
+
+  // Redirect if already logged in
+  useEffect(() => {
+    const token = localStorage.getItem("adminToken");
+    if (token) {
+      window.location.href = "/";
+    }
+  }, []);
+
+  // Clear success message after 5s
+  useEffect(() => {
+    if (successMessage) {
+      const timer = setTimeout(() => setSuccessMessage(""), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [successMessage]);
 
   const onSubmit = async (data) => {
     if (!captchaVerified) {
@@ -64,7 +79,7 @@ export default function AdminLogin() {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:3000/api/admin/login", {
+      const response = await fetch("http://localhost:5000/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -76,8 +91,11 @@ export default function AdminLogin() {
         throw new Error(result.message || "Login failed");
       }
 
-      console.log("Login successful:", result);
-      // TODO: Save token to localStorage or redirect to dashboard
+      // ✅ Save token
+      localStorage.setItem("adminToken", result.token);
+
+      // ✅ Redirect
+      window.location.href = "/";
     } catch (err) {
       setError(err.message);
     } finally {
@@ -92,26 +110,20 @@ export default function AdminLogin() {
       className="min-h-screen bg-cover bg-center flex items-center justify-center relative px-4 py-8"
       style={{ backgroundImage: `url(${bgImage})` }}
     >
-      {/* Overlay */}
       <div className="absolute inset-0 bg-black bg-opacity-60"></div>
 
-      {/* Login Card */}
       <Card className="relative z-10 w-full max-w-md bg-white/10 backdrop-blur-lg border border-white/20 shadow-xl rounded-2xl p-6">
         <CardHeader className="text-center">
-          <CardTitle className="text-3xl font-bold text-white">
-            Admin Login
-          </CardTitle>
+          <CardTitle className="text-3xl font-bold text-white">Admin Login</CardTitle>
         </CardHeader>
 
         <CardContent>
-          {/* Success Message */}
           {successMessage && (
             <div className="mb-4 p-3 bg-green-500/20 text-green-300 rounded-md text-center">
               {successMessage}
             </div>
           )}
 
-          {/* Error Message */}
           {error && (
             <div className="mb-4 p-3 bg-red-500/20 text-red-300 rounded-md text-center">
               {error}
@@ -120,15 +132,12 @@ export default function AdminLogin() {
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              {/* Email Field */}
               <FormField
                 control={form.control}
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-white font-medium">
-                      Email
-                    </FormLabel>
+                    <FormLabel className="text-white font-medium">Email</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="admin@example.com"
@@ -141,15 +150,12 @@ export default function AdminLogin() {
                 )}
               />
 
-              {/* Password Field with Show/Hide Toggle */}
               <FormField
                 control={form.control}
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-white font-medium">
-                      Password
-                    </FormLabel>
+                    <FormLabel className="text-white font-medium">Password</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Input
@@ -172,7 +178,6 @@ export default function AdminLogin() {
                 )}
               />
 
-              {/* Forgot Password Link */}
               <div className="text-right">
                 <Link
                   to="/admin/forgot-password"
@@ -182,7 +187,6 @@ export default function AdminLogin() {
                 </Link>
               </div>
 
-              {/* CAPTCHA */}
               <div className="flex justify-center">
                 <ReCAPTCHA
                   sitekey="6Ld-WVorAAAAAMPPPfhB3O8iOI9rFauReFkqdCAj"
@@ -190,7 +194,6 @@ export default function AdminLogin() {
                 />
               </div>
 
-              {/* Submit Button with Loading State */}
               <Button
                 type="submit"
                 className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-md transition-all"
@@ -201,14 +204,10 @@ export default function AdminLogin() {
             </form>
           </Form>
 
-          {/* Create Account Link */}
           <div className="mt-6 text-center">
             <p className="text-white/70 text-sm">
               Don't have an account?{" "}
-              <Link
-                to="/admin/register"
-                className="text-indigo-300 hover:text-indigo-200"
-              >
+              <Link to="/admin/register" className="text-indigo-300 hover:text-indigo-200">
                 Create Account
               </Link>
             </p>

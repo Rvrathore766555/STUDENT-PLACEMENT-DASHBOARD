@@ -1,4 +1,5 @@
 import React from 'react'
+import PropTypes from 'prop-types'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -12,23 +13,51 @@ export function BreadcrumbNavigation({ items }) {
   return (
     <Breadcrumb>
       <BreadcrumbList>
-        {items.map((item, index) => (
-          <React.Fragment key={index}>
-            {item.href ? (
+        {items.map((item, index) => {
+          const isLast = index === items.length - 1
+          return (
+            <React.Fragment key={index}>
               <BreadcrumbItem>
-                <BreadcrumbLink to={item.href}>
-                  {item.icon ? item.icon : item.label}
-                </BreadcrumbLink>
+                {item.href && !isLast ? (
+                  <BreadcrumbLink to={item.href}>
+                    {item.icon ? (
+                      <>
+                        {item.icon}
+                        <span className="sr-only">{item.label}</span>
+                      </>
+                    ) : (
+                      item.label
+                    )}
+                  </BreadcrumbLink>
+                ) : (
+                  <BreadcrumbPage>
+                    {item.icon ? (
+                      <>
+                        {item.icon}
+                        <span className="sr-only">{item.label}</span>
+                      </>
+                    ) : (
+                      item.label
+                    )}
+                  </BreadcrumbPage>
+                )}
               </BreadcrumbItem>
-            ) : (
-              <BreadcrumbItem>
-                <BreadcrumbPage>{item.label}</BreadcrumbPage>
-              </BreadcrumbItem>
-            )}
-            {index < items.length - 1 && <BreadcrumbSeparator />}
-          </React.Fragment>
-        ))}
+              {!isLast && <BreadcrumbSeparator />}
+            </React.Fragment>
+          )
+        })}
       </BreadcrumbList>
     </Breadcrumb>
   )
+}
+
+// ✅ PropTypes for runtime validation
+BreadcrumbNavigation.propTypes = {
+  items: PropTypes.arrayOf(
+    PropTypes.shape({
+      href: PropTypes.string,
+      label: PropTypes.string.isRequired,
+      icon: PropTypes.node,
+    })
+  ).isRequired,
 }

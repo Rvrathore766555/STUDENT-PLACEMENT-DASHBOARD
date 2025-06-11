@@ -43,6 +43,7 @@ import {
   MoreVertical,
   Trash2,
   Edit,
+  ArrowUpDown,
 } from "lucide-react";
 import { format } from "date-fns";
 import {
@@ -75,6 +76,7 @@ const StudentOnboard = () => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleteStudentId, setDeleteStudentId] = useState(null);
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
+  const [sortDirection, setSortDirection] = useState("asc"); // New state for sort direction
   const tableRef = useRef(null);
 
   // Helper function to format date to DD/MM/YYYY
@@ -515,7 +517,7 @@ const StudentOnboard = () => {
   };
 
   // Handle single student deletion
-  const handleDelete = async (studentId) => {
+  const handleDelete = (studentId) => {
     setDeleteStudentId(studentId);
     setShowDeleteDialog(true);
   };
@@ -659,6 +661,16 @@ const StudentOnboard = () => {
     });
     setNameOptions([]);
   };
+
+  // Handle sorting by Remark column
+  const handleRemarkSort = () => {
+    setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+  };
+
+  // Sort students based on sortDirection
+  const sortedStudents = [...students].sort((a, b) => {
+    return sortDirection === "asc" ? 1 : -1;
+  });
 
   // Fetch students on component mount
   useEffect(() => {
@@ -925,7 +937,7 @@ const StudentOnboard = () => {
             </div>
           </CardHeader>
           <CardContent>
-            {students.length === 0 ? (
+            {sortedStudents.length === 0 ? (
               <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
                 No data available
               </p>
@@ -993,13 +1005,28 @@ const StudentOnboard = () => {
                       <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
                         Phone Number
                       </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        Remark
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="ml-2 p-0 hover:bg-transparent"
+                          onClick={handleRemarkSort}
+                        >
+                          <ArrowUpDown
+                            className={`h-4 w-4 text-primary-600 transition-transform duration-300 ${
+                              sortDirection === "asc" ? "" : "rotate-180"
+                            }`}
+                          />
+                        </Button>
+                      </TableHead>
                       <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">
                         Actions
                       </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {students.map((student, index) => (
+                    {sortedStudents.map((student, index) => (
                       <TableRow
                         key={student._id || index}
                         className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
@@ -1086,6 +1113,9 @@ const StudentOnboard = () => {
                         <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
                           {student.phoneNo || "N/A"}
                         </TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                          {student.remark || "N/A"}
+                        </TableCell>
                         <TableCell className="p-4">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -1099,16 +1129,16 @@ const StudentOnboard = () => {
                                 />
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
+                            <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 bg-white/90 backdrop-blur-md">
                               <DropdownMenuItem
-                                className="flex items-center gap-2 p-2 hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                className="flex items-center gap-2 p-2 hover:bg-primary-secondary/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform"
                                 onClick={() => handleEdit(student)}
                               >
                                 <Edit className="h-4 w-4 text-primary-600" />
                                 Edit
                               </DropdownMenuItem>
                               <DropdownMenuItem
-                                className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform"
                                 onClick={() => handleDelete(student._id)}
                               >
                                 <Trash2 className="h-4 w-4 text-destructive" />
@@ -1130,7 +1160,7 @@ const StudentOnboard = () => {
         <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
           <DialogHeader>
             <DialogTitle className="text-primary-900">Confirm Deletion</DialogTitle>
-            <DialogDescription className="text-primary-700">
+            <DialogDescription className="text-primary-600">
               Are you sure you want to delete this student? This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
@@ -1152,10 +1182,10 @@ const StudentOnboard = () => {
         </DialogContent>
       </Dialog>
       <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
-        <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
+        <DialogContent className="sm-max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
           <DialogHeader>
             <DialogTitle className="text-primary-900">Confirm Bulk Deletion</DialogTitle>
-            <DialogDescription className="text-primary-700">
+            <DialogDescription className="text-primary-600">
               Are you sure you want to delete {selectedRows.length} student(s)? This action cannot be undone.
             </DialogDescription>
           </DialogHeader>

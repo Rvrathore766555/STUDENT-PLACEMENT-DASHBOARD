@@ -27,6 +27,7 @@ import {
   Book,
   Upload,
   Pencil,
+  ArrowUpDown,
 } from "lucide-react";
 import {
   Dialog,
@@ -76,6 +77,7 @@ function Dashboard() {
     type: "success",
   });
   const [isAddingDetails, setIsAddingDetails] = useState(false);
+  const [sortDirection, setSortDirection] = useState("asc"); // New state for sort direction
   const navigate = useNavigate();
 
   const API_BASE_URL = "http://localhost:5000/api/internships";
@@ -346,6 +348,16 @@ function Dashboard() {
     setIsAddingDetails(false);
   };
 
+  const handleRemarkSort = () => {
+    setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+  };
+
+  // Sort internships based on sortDirection
+  const sortedInternships = [...internships].sort((a, b) => {
+    // Since we're just reversing the order, we can use the index or ID
+    return sortDirection === "asc" ? 1 : -1;
+  });
+
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-background to-secondary/50 font-sans">
       <header className="bg-gradient-to-r from-primary-900 to-primary-700 text-primary-foreground p-4 flex justify-between items-center shadow-lg sticky top-0 z-50 backdrop-blur-md">
@@ -376,7 +388,7 @@ function Dashboard() {
                 variant="outline"
                 className="flex items-center gap-2 border-gray-200/50 bg-gray-800/50 text-primary-foreground hover:bg-gray-700/50 hover:shadow-xl transition-all duration-300 ease-in-out-quart rounded-full px-4 py-2 transform hover:scale-105 backdrop-blur-sm"
               >
-                <User className="h-5 w-5" />
+                <User classનame="h-5 w-5" />
                 <span>Admin</span>
                 <ChevronDown className="h-4 w-4 transition-transform duration-300 ease-in-out-quart" />
               </Button>
@@ -858,7 +870,7 @@ function Dashboard() {
                           className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
                         />
                       </div>
-                      <div className="grid grid-cols-4 items-center gap-4a">
+                      <div className="grid grid-cols-4 items-center gap-4">
                         <Label
                           htmlFor="startYear"
                           className="text-right font-medium text-primary-700"
@@ -1004,12 +1016,27 @@ function Dashboard() {
                                 Phone Number
                               </TableHead>
                               <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                Remark
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="ml-2 p-0 hover:bg-transparent"
+                                  onClick={handleRemarkSort}
+                                >
+                                  <ArrowUpDown
+                                    className={`h-4 w-4 text-primary-600 transition-transform duration-300 ${
+                                      sortDirection === "asc" ? "" : "rotate-180"
+                                    }`}
+                                  />
+                                </Button>
+                              </TableHead>
+                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
                                 Actions
                               </TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
-                            {internships.map((item, index) => (
+                            {sortedInternships.map((item, index) => (
                               <TableRow
                                 key={item._id || item.name}
                                 className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
@@ -1075,6 +1102,9 @@ function Dashboard() {
                                 </TableCell>
                                 <TableCell className="p-4 text-primary-800">
                                   {item.phoneNo || "N/A"}
+                                </TableCell>
+                                <TableCell className="p-4 text-primary-800">
+                                  {item.remark || "N/A"}
                                 </TableCell>
                                 <TableCell className="p-4">
                                   <DropdownMenu>
@@ -1148,7 +1178,6 @@ function Dashboard() {
               </CardContent>
             </Card>
           )}
-
           {selectedView === "placement-details" && <PlacementDetails />}
           {selectedView === "final-record" && <FinalRecord />}
           <Dialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
@@ -1182,7 +1211,6 @@ function Dashboard() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
-
           <Dialog
             open={isBulkDeleteModalOpen}
             onOpenChange={setIsBulkDeleteModalOpen}

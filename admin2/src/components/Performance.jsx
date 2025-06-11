@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { MoreVertical, Trash2, ArrowUp, ArrowDown, Pencil } from "lucide-react";
+import { MoreVertical, Trash2, ArrowUp, ArrowDown, Pencil, ArrowUpDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -35,6 +35,7 @@ function Performance() {
   const [view, setView] = useState("table"); // "table" or "form"
   const [formMode, setFormMode] = useState("create"); // "create" or "edit"
   const [selectedStudentId, setSelectedStudentId] = useState(null);
+  const [isRemarkSortedAsc, setIsRemarkSortedAsc] = useState(true); // State for remark sorting
   const tableRef = useRef(null);
 
   // Initialize form for editing students
@@ -53,8 +54,9 @@ function Performance() {
       const response = await axios.get("http://localhost:5000/api/performance", {
         timeout: 10000,
       });
-      const data = response.data.data || [];
-      setStudents(data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+      let data = response.data.data || [];
+      data = data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      setStudents(isRemarkSortedAsc ? data : [...data].reverse());
     } catch (error) {
       console.error("Error fetching students:", error.message, error.stack);
       toast.error("Failed to fetch students data.");
@@ -109,7 +111,7 @@ function Performance() {
     if (view === "table") {
       fetchStudents();
     }
-  }, [view]);
+  }, [view, isRemarkSortedAsc]);
 
   // Handle table scroll
   const handleScroll = () => {
@@ -290,6 +292,11 @@ function Performance() {
     fetchStudentDetails(name);
   };
 
+  // Handle remark column sort
+  const handleRemarkSort = () => {
+    setIsRemarkSortedAsc((prev) => !prev);
+  };
+
   // Check if other fields should be enabled
   const isEditFieldsEnabled = !!editForm.watch("name");
 
@@ -328,7 +335,7 @@ function Performance() {
             border-radius: 50%;
             cursor: pointer;
             transition: background-color 0.3s ease;
-            position: relative;
+            position Albanian: relative;
             top: -4px; /* Center thumb vertically on track */
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Subtle shadow for depth */
           }
@@ -384,6 +391,17 @@ function Performance() {
           /* Ensure thumb stays within track bounds */
           input[type="range"]::-webkit-slider-thumb {
             margin-top: 0;
+          }
+
+          /* Rotate arrow icon based on sort direction */
+          .sort-arrow {
+            transition: transform 0.3s ease;
+          }
+          .sort-arrow.asc {
+            transform: rotate(0deg);
+          }
+          .sort-arrow.desc {
+            transform: rotate(180deg);
           }
         `}
       </style>
@@ -460,6 +478,12 @@ function Performance() {
                       <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Skills</TableHead>
                       <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Performance Rating</TableHead>
                       <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Projects Done</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px] cursor-pointer" onClick={handleRemarkSort}>
+                        <div className="flex items-center justify-center">
+                          Remark
+                          <ArrowUpDown className={`ml-2 h-4 w-4 text-primary-600 sort-arrow ${isRemarkSortedAsc ? 'asc' : 'desc'}`} />
+                        </div>
+                      </TableHead>
                       <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">Action</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -492,6 +516,7 @@ function Performance() {
                         <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.skills?.join(", ") || "N/A"}</TableCell>
                         <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.performance || ""}</TableCell>
                         <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.projectsDone !== undefined ? student.projectsDone : ""}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.remark || "N/A"}</TableCell>
                         <TableCell className="p-4">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>

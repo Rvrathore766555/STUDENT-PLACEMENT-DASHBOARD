@@ -45,6 +45,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb"; // Import ShadCN breadcrumb components
 import StudentOnboard from "./StudentOnboard";
 import InternshipForm from "./InternshipForm";
 import Performance from "./Performance";
@@ -77,7 +85,7 @@ function Dashboard() {
     type: "success",
   });
   const [isAddingDetails, setIsAddingDetails] = useState(false);
-  const [sortDirection, setSortDirection] = useState("asc"); // New state for sort direction
+  const [sortDirection, setSortDirection] = useState("asc");
   const navigate = useNavigate();
 
   const API_BASE_URL = "http://localhost:5000/api/internships";
@@ -352,9 +360,7 @@ function Dashboard() {
     setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
   };
 
-  // Sort internships based on sortDirection
   const sortedInternships = [...internships].sort((a, b) => {
-    // Since we're just reversing the order, we can use the index or ID
     return sortDirection === "asc" ? 1 : -1;
   });
 
@@ -388,7 +394,7 @@ function Dashboard() {
                 variant="outline"
                 className="flex items-center gap-2 border-gray-200/50 bg-gray-800/50 text-primary-foreground hover:bg-gray-700/50 hover:shadow-xl transition-all duration-300 ease-in-out-quart rounded-full px-4 py-2 transform hover:scale-105 backdrop-blur-sm"
               >
-                <User classનame="h-5 w-5" />
+                <User className="h-5 w-5" />
                 <span>Admin</span>
                 <ChevronDown className="h-4 w-4 transition-transform duration-300 ease-in-out-quart" />
               </Button>
@@ -573,7 +579,7 @@ function Dashboard() {
                       variant="ghost"
                       size="icon"
                       className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
-                      onClick={() => setSelectedView("placement")} // Placeholder for Placement view
+                      onClick={() => setSelectedView("placement")}
                     >
                       <Briefcase className="h-5 w-5 text-accent-400" />
                     </Button>
@@ -583,7 +589,7 @@ function Dashboard() {
                       variant="ghost"
                       size="icon"
                       className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
-                      onClick={() => setSelectedView("role")} // Placeholder for Role view
+                      onClick={() => setSelectedView("role")}
                     >
                       <Users className="h-5 w-5 text-accent-400" />
                     </Button>
@@ -658,28 +664,85 @@ function Dashboard() {
           {selectedView === "student-details" && (
             <Card className="card-hover border-primary-100/50 backdrop-blur-md">
               <CardHeader>
-                <div className="flex justify-between items-center">
-                  <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
-                    Student Internship Details
-                  </CardTitle>
-                  {!isEditing && !isAddingDetails && (
-                    <div className="flex gap-2">
-                      <Button
-                        className="btn-primary flex items-center gap-2"
-                        onClick={handleAddDetails}
-                      >
-                        Add Details
-                      </Button>
-                      <Button
-                        className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2"
-                        onClick={handleBulkDeleteClick}
-                        disabled={selectedRows.length === 0}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        Delete
-                      </Button>
-                    </div>
-                  )}
+                <div className="space-y-4">
+                  {/* Add Breadcrumb Navigation */}
+                  <Breadcrumb>
+                    <BreadcrumbList>
+                      <BreadcrumbItem>
+                        <BreadcrumbLink
+                          onClick={() => {
+                            setSelectedView(null);
+                            setIsEditing(false);
+                            setIsAddingDetails(false);
+                          }}
+                          className="flex items-center gap-2 cursor-pointer"
+                        >
+                          <Award className="h-4 w-4 text-primary-600" />
+                          Dashboard
+                        </BreadcrumbLink>
+                      </BreadcrumbItem>
+                      <BreadcrumbSeparator />
+                      <BreadcrumbItem>
+                        <BreadcrumbLink
+                          onClick={() => setIsInternshipMenuOpen(true)}
+                          className="cursor-pointer"
+                        >
+                          Internship
+                        </BreadcrumbLink>
+                      </BreadcrumbItem>
+                      <BreadcrumbSeparator />
+                      <BreadcrumbItem>
+                        {isEditing || isAddingDetails ? (
+                          <BreadcrumbLink
+                            onClick={() => {
+                              setIsEditing(false);
+                              setIsAddingDetails(false);
+                            }}
+                            className="cursor-pointer"
+                          >
+                            Student Internship Details
+                          </BreadcrumbLink>
+                        ) : (
+                          <BreadcrumbPage>
+                            Student Internship Details
+                          </BreadcrumbPage>
+                        )}
+                      </BreadcrumbItem>
+                      {(isEditing || isAddingDetails) && (
+                        <>
+                          <BreadcrumbSeparator />
+                          <BreadcrumbItem>
+                            <BreadcrumbPage>
+                              {isEditing ? "Edit Internship" : "Internship Form"}
+                            </BreadcrumbPage>
+                          </BreadcrumbItem>
+                        </>
+                      )}
+                    </BreadcrumbList>
+                  </Breadcrumb>
+                  <div className="flex justify-between items-center">
+                    <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+                      Student Internship Details
+                    </CardTitle>
+                    {!isEditing && !isAddingDetails && (
+                      <div className="flex gap-2">
+                        <Button
+                          className="btn-primary flex items-center gap-2"
+                          onClick={handleAddDetails}
+                        >
+                          Add Details
+                        </Button>
+                        <Button
+                          className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2"
+                          onClick={handleBulkDeleteClick}
+                          disabled={selectedRows.length === 0}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          Delete
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </CardHeader>
               <CardContent>

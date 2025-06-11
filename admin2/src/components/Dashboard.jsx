@@ -27,7 +27,6 @@ import {
   Book,
   Upload,
   Pencil,
-  ArrowUpDown,
   Eye,
 } from "lucide-react";
 import {
@@ -91,7 +90,6 @@ function Dashboard() {
     type: "success",
   });
   const [isAddingDetails, setIsAddingDetails] = useState(false);
-  const [sortDirection, setSortDirection] = useState("asc");
   const [visibleColumns, setVisibleColumns] = useState({
     batch: true,
     courseName: true,
@@ -104,7 +102,6 @@ function Dashboard() {
     startYear: true,
     endYear: true,
     domain: true,
-    remark: true,
   });
 
   const navigate = useNavigate();
@@ -123,7 +120,6 @@ function Dashboard() {
     { key: "startYear", label: "Start Year" },
     { key: "endYear", label: "End Year" },
     { key: "domain", label: "Domain" },
-    { key: "remark", label: "Remark" },
   ];
 
   const fetchInternships = async () => {
@@ -406,14 +402,6 @@ function Dashboard() {
   const handleAddCancel = () => {
     setIsAddingDetails(false);
   };
-
-  const handleRemarkSort = () => {
-    setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
-  };
-
-  const sortedInternships = [...internships].sort((a, b) => {
-    return sortDirection === "asc" ? 1 : -1;
-  });
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-background to-secondary/50 font-sans">
@@ -1164,22 +1152,6 @@ function Dashboard() {
                                     className="p-4 text-base font-bold text-primary-900 text-center"
                                   >
                                     {col.label}
-                                    {col.key === "remark" && (
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="ml-2 p-0 hover:bg-transparent"
-                                        onClick={handleRemarkSort}
-                                      >
-                                        <ArrowUpDown
-                                          className={`h-4 w-4 text-primary-600 transition-transform duration-300 ${
-                                            sortDirection === "asc"
-                                              ? ""
-                                              : "rotate-180"
-                                          }`}
-                                        />
-                                      </Button>
-                                    )}
                                   </TableHead>
                                 ))}
                               <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
@@ -1188,7 +1160,7 @@ function Dashboard() {
                             </TableRow>
                           </TableHeader>
                           <TableBody>
-                            {sortedInternships.map((item, index) => (
+                            {internships.map((item, index) => (
                               <TableRow
                                 key={item._id || item.name}
                                 className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${

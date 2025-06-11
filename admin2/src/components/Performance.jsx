@@ -8,10 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { MoreVertical, Trash2, ArrowUp, ArrowDown, Pencil, ArrowUpDown, Award } from "lucide-react";
+import { MoreVertical, Trash2, ArrowUp, ArrowDown, Pencil, Award, Eye } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import axios from "axios";
 import { toast, Toaster } from "react-hot-toast";
 import {
@@ -43,7 +44,16 @@ function Performance() {
   const [view, setView] = useState("table"); // "table" or "form"
   const [formMode, setFormMode] = useState("create"); // "create" or "edit"
   const [selectedStudentId, setSelectedStudentId] = useState(null);
-  const [isRemarkSortedAsc, setIsRemarkSortedAsc] = useState(true); // State for remark sorting
+  const [columnVisibility, setColumnVisibility] = useState({
+    phoneNo: true,
+    startDate: true,
+    completionDate: true,
+    course: true,
+    hrRound: true,
+    techRound: true,
+    skills: true,
+    projectsDone: true,
+  });
   const tableRef = useRef(null);
 
   // Initialize form for editing students
@@ -64,7 +74,7 @@ function Performance() {
       });
       let data = response.data.data || [];
       data = data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-      setStudents(isRemarkSortedAsc ? data : [...data].reverse());
+      setStudents(data);
     } catch (error) {
       console.error("Error fetching students:", error.message, error.stack);
       toast.error("Failed to fetch students data.");
@@ -119,7 +129,7 @@ function Performance() {
     if (view === "table") {
       fetchStudents();
     }
-  }, [view, isRemarkSortedAsc]);
+  }, [view]);
 
   // Handle table scroll
   const handleScroll = () => {
@@ -300,9 +310,40 @@ function Performance() {
     fetchStudentDetails(name);
   };
 
-  // Handle remark column sort
-  const handleRemarkSort = () => {
-    setIsRemarkSortedAsc((prev) => !prev);
+  // Handle column visibility toggle
+  const handleColumnToggle = (column) => {
+    setColumnVisibility((prev) => ({
+      ...prev,
+      [column]: !prev[column],
+    }));
+  };
+
+  // Handle select all columns
+  const handleSelectAllColumns = () => {
+    setColumnVisibility({
+      phoneNo: true,
+      startDate: true,
+      completionDate: true,
+      course: true,
+      hrRound: true,
+      techRound: true,
+      skills: true,
+      projectsDone: true,
+    });
+  };
+
+  // Handle deselect all columns
+  const handleDeselectAllColumns = () => {
+    setColumnVisibility({
+      phoneNo: false,
+      startDate: false,
+      completionDate: false,
+      course: false,
+      hrRound: false,
+      techRound: false,
+      skills: false,
+      projectsDone: false,
+    });
   };
 
   // Check if other fields should be enabled
@@ -315,6 +356,23 @@ function Performance() {
     editForm.reset();
     setSelectedStudentId(null);
   };
+
+  // Define optional columns
+  const optionalColumns = [
+    { key: "phoneNo", label: "Phone Number", minWidth: "120px" },
+    { key: "startDate", label: "Start Date", minWidth: "120px" },
+    { key: "completionDate", label: "Completion Date", minWidth: "120px" },
+    { key: "course", label: "Course", minWidth: "120px" },
+    { key: "hrRound", label: "HR Round", minWidth: "80px" },
+    { key: "techRound", label: "Tech Round", minWidth: "80px" },
+    { key: "skills", label: "Skills", minWidth: "100px" },
+    { key: "projectsDone", label: "Projects Done", minWidth: "100px" },
+  ];
+
+  // Check if all columns are selected
+  const areAllColumnsSelected = Object.values(columnVisibility).every((value) => value);
+  // Check if all columns are deselected
+  const areAllColumnsDeselected = Object.values(columnVisibility).every((value) => !value);
 
   return (
     <main className="flex-1 p-6 bg-transparent overflow-auto relative">
@@ -359,8 +417,8 @@ function Performance() {
           }
 
           /* Style the filled track dynamically */
-          input[type="range"]::-webkit-slider-runnable-track" {
-            height: height: 6px;
+          input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
             border-radius: 9999px;
             background: linear-gradient(
               to right,
@@ -400,24 +458,12 @@ function Performance() {
           input[type="range"]::-webkit-slider-thumb {
             margin-top: 0;
           }
-
-          /* Rotate arrow icon based on sort direction */
-          .sort-arrow {
-            transition: transform 0.3s ease;
-          }
-          .sort-arrow.asc {
-            transform: rotate(0deg);
-          }
-          .sort-arrow.desc {
-            transform: rotate(180deg);
-          }
         `}
       </style>
       {view === "table" ? (
         <Card className="card-hover border-primary-100/50 backdrop-blur-md">
           <CardHeader>
             <div className="space-y-4">
-              {/* Add Breadcrumb Navigation */}
               <Breadcrumb>
                 <BreadcrumbList>
                   <BreadcrumbItem>
@@ -426,7 +472,6 @@ function Performance() {
                         setView("table");
                         setSelectedStudentId(null);
                         setNameSuggestions([]);
-                        // Assuming navigation to Dashboard is handled elsewhere
                       }}
                       className="flex items-center gap-2 cursor-pointer"
                     >
@@ -436,17 +481,13 @@ function Performance() {
                   </BreadcrumbItem>
                   <BreadcrumbSeparator />
                   <BreadcrumbItem>
-                    <BreadcrumbLink
-                      className="cursor-pointer"
-                    >
+                    <BreadcrumbLink className="cursor-pointer">
                       Internship
                     </BreadcrumbLink>
                   </BreadcrumbItem>
                   <BreadcrumbSeparator />
                   <BreadcrumbItem>
-                    <BreadcrumbPage>
-                      Performance
-                    </BreadcrumbPage>
+                    <BreadcrumbPage>Performance</BreadcrumbPage>
                   </BreadcrumbItem>
                 </BreadcrumbList>
               </Breadcrumb>
@@ -462,6 +503,58 @@ function Performance() {
                     <Pencil className="h-4 w-4" />
                     Create Performance
                   </Button>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        className="bg-blue-500 hover:bg-blue-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                      >
+                        <Eye className="h-4 w-4" />
+                        View
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-64 bg-white/90 border-primary-200/50 rounded-lg shadow-xl p-4 backdrop-blur-md">
+                      <div className="space-y-2">
+                        <h4 className="text-sm font-semibold text-primary-900">Show Columns</h4>
+                        <div className="flex justify-between">
+                          {!areAllColumnsSelected && (
+                            <Button
+                              variant="link"
+                              className="text-blue-500 hover:text-blue-600 p-0 text-sm"
+                              onClick={handleSelectAllColumns}
+                            >
+                              Select All
+                            </Button>
+                          )}
+                          {!areAllColumnsDeselected && (
+                            <Button
+                              variant="link"
+                              className="text-blue-500 hover:text-blue-600 p-0 text-sm"
+                              onClick={handleDeselectAllColumns}
+                            >
+                              Deselect All
+                            </Button>
+                          )}
+                        </div>
+                        <div className="border-t border-primary-200/50 my-2"></div>
+                        {optionalColumns.map((column) => (
+                          <div key={column.key} className="flex items-center gap-2">
+                            <Checkbox
+                              id={column.key}
+                              checked={columnVisibility[column.key]}
+                              onCheckedChange={() => handleColumnToggle(column.key)}
+                              className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                            />
+                            <label
+                              htmlFor={column.key}
+                              className="text-sm text-primary-800 cursor-pointer"
+                            >
+                              {column.label}
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                   <Button
                     onClick={handleToggleDeleteMode}
                     className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
@@ -510,23 +603,33 @@ function Performance() {
                           {showScrollDown && <ArrowDown className="ml-2 h-4 w-4 text-primary-600" />}
                         </div>
                       </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Phone Number</TableHead>
                       <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">Email</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Start Date</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Completion Date</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Course</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Internship</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">HR Round</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">Tech Round</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Skills</TableHead>
                       <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Performance Rating</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Projects Done</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px] cursor-pointer" onClick={handleRemarkSort}>
-                        <div className="flex items-center justify-center">
-                          Remark
-                          <ArrowUpDown className={`ml-2 h-4 w-4 text-primary-600 sort-arrow ${isRemarkSortedAsc ? 'asc' : 'desc'}`} />
-                        </div>
-                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Internship</TableHead>
+                      {columnVisibility.phoneNo && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Phone Number</TableHead>
+                      )}
+                      {columnVisibility.startDate && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Start Date</TableHead>
+                      )}
+                      {columnVisibility.completionDate && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Completion Date</TableHead>
+                      )}
+                      {columnVisibility.course && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Course</TableHead>
+                      )}
+                      {columnVisibility.hrRound && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">HR Round</TableHead>
+                      )}
+                      {columnVisibility.techRound && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">Tech Round</TableHead>
+                      )}
+                      {columnVisibility.skills && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Skills</TableHead>
+                      )}
+                      {columnVisibility.projectsDone && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Projects Done</TableHead>
+                      )}
                       <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">Action</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -548,18 +651,33 @@ function Performance() {
                           </TableCell>
                         )}
                         <TableCell className="p-4 font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.name || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.phoneNo || "N/A"}</TableCell>
                         <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">{student.email || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipstartdate || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipCompletionDate || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.courseName || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden max-w-[120px]">{student.alignedInternship || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-center max-w-[80px]">{student.hrRound || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-center max-w-[48px]">{student.techRound || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.skills?.join(", ") || "N/A"}</TableCell>
                         <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.performance || ""}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.projectsDone !== undefined ? student.projectsDone : ""}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.remark || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden max-w-[120px]">{student.alignedInternship || "N/A"}</TableCell>
+                        {columnVisibility.phoneNo && (
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.phoneNo || "N/A"}</TableCell>
+                        )}
+                        {columnVisibility.startDate && (
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipstartdate || "N/A"}</TableCell>
+                        )}
+                        {columnVisibility.completionDate && (
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipCompletionDate || "N/A"}</TableCell>
+                        )}
+                        {columnVisibility.course && (
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.courseName || "N/A"}</TableCell>
+                        )}
+                        {columnVisibility.hrRound && (
+                          <TableCell className="p-4 text-primary-800 text-center max-w-[80px]">{student.hrRound || "N/A"}</TableCell>
+                        )}
+                        {columnVisibility.techRound && (
+                          <TableCell className="p-4 text-center max-w-[48px]">{student.techRound || "N/A"}</TableCell>
+                        )}
+                        {columnVisibility.skills && (
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.skills?.join(", ") || "N/A"}</TableCell>
+                        )}
+                        {columnVisibility.projectsDone && (
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.projectsDone !== undefined ? student.projectsDone : ""}</TableCell>
+                        )}
                         <TableCell className="p-4">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -600,7 +718,6 @@ function Performance() {
         <Card className="card-hover border-primary-100/50 backdrop-blur-md">
           <CardHeader>
             <div className="space-y-4">
-              {/* Add Breadcrumb Navigation */}
               <Breadcrumb>
                 <BreadcrumbList>
                   <BreadcrumbItem>
@@ -609,7 +726,6 @@ function Performance() {
                         setView("table");
                         setSelectedStudentId(null);
                         setNameSuggestions([]);
-                        // Assuming navigation to Dashboard is handled elsewhere
                       }}
                       className="flex items-center gap-2 cursor-pointer"
                     >
@@ -619,9 +735,7 @@ function Performance() {
                   </BreadcrumbItem>
                   <BreadcrumbSeparator />
                   <BreadcrumbItem>
-                    <BreadcrumbLink
-                      className="cursor-pointer"
-                    >
+                    <BreadcrumbLink className="cursor-pointer">
                       Internship
                     </BreadcrumbLink>
                   </BreadcrumbItem>
@@ -639,9 +753,7 @@ function Performance() {
                         Performance
                       </BreadcrumbLink>
                     ) : (
-                      <BreadcrumbPage>
-                        Performance
-                      </BreadcrumbPage>
+                      <BreadcrumbPage>Performance</BreadcrumbPage>
                     )}
                   </BreadcrumbItem>
                   {(formMode === "create" || formMode === "edit") && (
@@ -820,7 +932,8 @@ function Performance() {
             </Button>
             <Button
               onClick={confirmBulkDelete}
-              className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform-hover:scale-105">
+              className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+            >
               Delete
             </Button>
           </DialogFooter>

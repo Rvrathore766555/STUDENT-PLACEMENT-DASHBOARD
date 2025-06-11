@@ -17,7 +17,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreVertical, Trash2, Edit } from "lucide-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { MoreVertical, Trash2, Edit, Eye } from "lucide-react";
 import { Toaster, toast } from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,6 +49,22 @@ const PlacementDetails = () => {
     "1-Year Diploma",
     "Add Batch",
   ]);
+  const [visibleColumns, setVisibleColumns] = useState({
+    phoneNo: true,
+    startYear: true,
+    endYear: true,
+    courseName: true,
+    resume: true,
+    hrRound: true,
+    techRound: true,
+    companyName: true,
+    domain: true,
+    hrContact: true,
+    internshipstartdate: true,
+    internshipenddate: true,
+    internshipCompletionDate: true,
+    projectsDone: true,
+  });
 
   // React Hook Form for Create Form
   const createForm = useForm({
@@ -416,6 +437,88 @@ const PlacementDetails = () => {
     }
   };
 
+  // Handle column visibility toggle
+  const handleColumnToggle = (column) => {
+    setVisibleColumns((prev) => ({
+      ...prev,
+      [column]: !prev[column],
+    }));
+  };
+
+  // Handle select all columns
+  const handleSelectAllColumns = () => {
+    setVisibleColumns({
+      phoneNo: true,
+      startYear: true,
+      endYear: true,
+      courseName: true,
+      resume: true,
+      hrRound: true,
+      techRound: true,
+      companyName: true,
+      domain: true,
+      hrContact: true,
+      internshipstartdate: true,
+      internshipenddate: true,
+      internshipCompletionDate: true,
+      projectsDone: true,
+    });
+  };
+
+  // Handle deselect all columns
+  const handleDeselectAllColumns = () => {
+    setVisibleColumns({
+      phoneNo: false,
+      startYear: false,
+      endYear: false,
+      courseName: false,
+      resume: false,
+      hrRound: false,
+      techRound: false,
+      companyName: false,
+      domain: false,
+      hrContact: false,
+      internshipstartdate: false,
+      internshipenddate: false,
+      internshipCompletionDate: false,
+      projectsDone: false,
+    });
+  };
+
+  // Define all possible columns and mandatory columns
+  const allColumns = [
+    { key: "name", label: "Name", mandatory: true },
+    { key: "email", label: "Email ID", mandatory: true },
+    { key: "phoneNo", label: "Phone Number", mandatory: false },
+    { key: "batch", label: "Batch", mandatory: true },
+    { key: "startYear", label: "Start Year", mandatory: false },
+    { key: "endYear", label: "End Year", mandatory: false },
+    { key: "courseName", label: "Course", mandatory: false },
+    { key: "skills", label: "Skills", mandatory: true },
+    { key: "resume", label: "Resume", mandatory: false },
+    { key: "hrRound", label: "HR Round", mandatory: false },
+    { key: "techRound", label: "Tech Round", mandatory: false },
+    { key: "alignedInternship", label: "Internship", mandatory: true },
+    { key: "companyName", label: "Company", mandatory: false },
+    { key: "domain", label: "Domain", mandatory: false },
+    { key: "hrContact", label: "HR Contact", mandatory: false },
+    { key: "internshipstartdate", label: "Internship Start Date", mandatory: false },
+    { key: "internshipenddate", label: "Internship End Date", mandatory: false },
+    { key: "internshipCompletionDate", label: "Internship Completion", mandatory: false },
+    { key: "performance", label: "Performance", mandatory: true },
+    { key: "projectsDone", label: "Projects Done", mandatory: false },
+  ];
+
+  // Filter columns to display based on mandatory status and user selection
+  const displayedColumns = allColumns.filter(
+    (col) => col.mandatory || visibleColumns[col.key]
+  );
+
+  // Check if all optional columns are selected
+  const allOptionalSelected = allColumns
+    .filter((col) => !col.mandatory)
+    .every((col) => visibleColumns[col.key]);
+
   return (
     <main className="flex-1 p-6 bg-transparent overflow-auto relative">
       <Toaster
@@ -692,12 +795,12 @@ const PlacementDetails = () => {
               </div>
               <div>
                 <Label htmlFor="resume">Resume URL</Label>
-                <Input
-                  id="resume"
-                  {...editForm.register("resume")}
-                  className="mt-1"
-                />
-              </div>
+  <Input
+    id="resume"
+    {...editForm.register("resume")}
+    className="mt-1"
+  />
+</div>
               <div>
                 <Label htmlFor="hrRound">HR Round</Label>
                 <Input
@@ -782,9 +885,7 @@ const PlacementDetails = () => {
                 </select>
               </div>
               <div>
-                <Label htmlFor може className="mt-1">
-                  Projects Done
-                </Label>
+                <Label htmlFor="projectsDone">Projects Done</Label>
                 <Input
                   id="projectsDone"
                   type="number"
@@ -825,6 +926,43 @@ const PlacementDetails = () => {
                 >
                   Create Status
                 </Button>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      className="bg-blue-500 hover:bg-blue-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                    >
+                      <Eye className="h-4 w-4" />
+                      View
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-80 p-4 bg-white rounded-xl shadow-lg border border-gray-200">
+                    <div className="grid gap-2">
+                      <h3 className="text-sm font-semibold text-gray-800">Toggle Columns</h3>
+                      <Button
+                        variant="link"
+                        className="text-sm text-blue-500 hover:text-blue-600 p-0 justify-start"
+                        onClick={allOptionalSelected ? handleDeselectAllColumns : handleSelectAllColumns}
+                      >
+                        {allOptionalSelected ? "Deselect All" : "Select All"}
+                      </Button>
+                      {allColumns
+                        .filter((col) => !col.mandatory)
+                        .map((col) => (
+                          <div key={col.key} className="flex items-center gap-2">
+                            <Checkbox
+                              id={col.key}
+                              checked={visibleColumns[col.key]}
+                              onCheckedChange={() => handleColumnToggle(col.key)}
+                              className="border-gray-300"
+                            />
+                            <Label htmlFor={col.key} className="text-sm text-gray-700">
+                              {col.label}
+                            </Label>
+                          </div>
+                        ))}
+                    </div>
+                  </PopoverContent>
+                </Popover>
                 <Button
                   onClick={handleToggleDeleteMode}
                   className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
@@ -862,66 +1000,14 @@ const PlacementDetails = () => {
                         />
                       </TableHead>
                     )}
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Name
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">
-                      Email ID
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Phone Number
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                      Batch
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                      Start Year
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                      End Year
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Course
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
-                      Skills
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                      Resume
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                      HR Round
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                      Tech Round
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Internship
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
-                      Company
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
-                      Domain
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
-                      HR Contact
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Internship Start Date
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Internship End Date
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Internship Completion
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
-                      Performance
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
-                      Projects Done
-                    </TableHead>
+                    {displayedColumns.map((col) => (
+                      <TableHead
+                        key={col.key}
+                        className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]"
+                      >
+                        {col.label}
+                      </TableHead>
+                    ))}
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">
                       Actions
                     </TableHead>
@@ -931,7 +1017,7 @@ const PlacementDetails = () => {
                   {loading ? (
                     <TableRow>
                       <TableCell
-                        colSpan={showDeleteMode ? 22 : 21}
+                        colSpan={displayedColumns.length + (showDeleteMode ? 2 : 1)}
                         className="p-4 text-center text-primary-600 font-medium"
                       >
                         Loading...
@@ -940,7 +1026,7 @@ const PlacementDetails = () => {
                   ) : error ? (
                     <TableRow>
                       <TableCell
-                        colSpan={showDeleteMode ? 22 : 21}
+                        colSpan={displayedColumns.length + (showDeleteMode ? 2 : 1)}
                         className="p-4 text-center text-red-500 font-medium"
                       >
                         {error}
@@ -955,7 +1041,7 @@ const PlacementDetails = () => {
                   ) : placements.length === 0 ? (
                     <TableRow>
                       <TableCell
-                        colSpan={showDeleteMode ? 22 : 21}
+                        colSpan={displayedColumns.length + (showDeleteMode ? 2 : 1)}
                         className="p-4 text-center text-primary-600 font-medium"
                       >
                         No placement records available
@@ -973,30 +1059,27 @@ const PlacementDetails = () => {
                             />
                           </TableCell>
                         )}
-                        <TableCell className="p-4">{placement.name}</TableCell>
-                        <TableCell className="p-4">{placement.email}</TableCell>
-                        <TableCell className="p-4">{placement.phoneNo}</TableCell>
-                        <TableCell className="p-4">{placement.batch}</TableCell>
-                        <TableCell className="p-4">{placement.startYear}</TableCell>
-                        <TableCell className="p-4">{placement.endYear}</TableCell>
-                        <TableCell className="p-4">{placement.courseName}</TableCell>
-                        <TableCell className="p-4">{placement.skills.join(", ")}</TableCell>
-                        <TableCell className="p-4">
-                          <a href={placement.resume} target="_blank" rel="noopener noreferrer">
-                            View Resume
-                          </a>
-                        </TableCell>
-                        <TableCell className="p-4">{placement.hrRound}</TableCell>
-                        <TableCell className="p-4">{placement.techRound}</TableCell>
-                        <TableCell className="p-4">{placement.alignedInternship}</TableCell>
-                        <TableCell className="p-4">{placement.companyName}</TableCell>
-                        <TableCell className="p-4">{placement.domain}</TableCell>
-                        <TableCell className="p-4">{placement.hrContact || "N/A"}</TableCell>
-                        <TableCell className="p-4">{placement.internshipstartdate}</TableCell>
-                        <TableCell className="p-4">{placement.internshipenddate}</TableCell>
-                        <TableCell className="p-4">{placement.internshipCompletionDate}</TableCell>
-                        <TableCell className="p-4">{placement.performance}</TableCell>
-                        <TableCell className="p-4">{placement.projectsDone || "N/A"}</TableCell>
+                        {displayedColumns.map((col) => (
+                          <TableCell key={col.key} className="p-4">
+                            {col.key === "resume" ? (
+                              <a
+                                href={placement.resume}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                View Resume
+                              </a>
+                            ) : col.key === "skills" ? (
+                              placement.skills.join(", ")
+                            ) : col.key === "hrContact" ? (
+                              placement.hrContact || "N/A"
+                            ) : col.key === "projectsDone" ? (
+                              placement.projectsDone || "N/A"
+                            ) : (
+                              placement[col.key]
+                            )}
+                          </TableCell>
+                        ))}
                         <TableCell className="p-4">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom"; // Added import for navigation
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast, Toaster } from "react-hot-toast";
 import { Input } from "@/components/ui/input";
@@ -33,7 +33,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { Calendar } from "@/components/ui/calendar";
@@ -41,11 +40,11 @@ import {
   CalendarIcon,
   ArrowUp,
   ArrowDown,
-  MoreVertical,
+  MoreHorizontal,
   Trash2,
   Edit,
-  ArrowUpDown,
   Award,
+  Eye,
 } from "lucide-react";
 import { format } from "date-fns";
 import {
@@ -86,9 +85,81 @@ const StudentOnboard = () => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleteStudentId, setDeleteStudentId] = useState(null);
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
-  const [sortDirection, setSortDirection] = useState("asc");
   const tableRef = useRef(null);
-  const navigate = useNavigate(); // Added useNavigate hook
+  const navigate = useNavigate();
+
+  // State to manage visible columns
+  const [visibleColumns, setVisibleColumns] = useState({
+    batch: true,
+    courseName: true,
+    internshipstartdate: true,
+    internshipCompletion: true,
+    companyName: true,
+    skills: true,
+    hrRound: true,
+    techRound: true,
+    resume: true,
+    hrContact: true,
+  });
+
+  // Core columns that are always visible
+  const coreColumns = ["name", "email", "phoneNo", "alignedInternship"];
+
+  // Optional columns for the toggle slider
+  const optionalColumns = [
+    { key: "batch", label: "Batch" },
+    { key: "courseName", label: "Course" },
+    { key: "internshipstartdate", label: "Internship Start Date" },
+    { key: "internshipCompletion", label: "Internship Completion" },
+    { key: "companyName", label: "Company" },
+    { key: "skills", label: "Skills" },
+    { key: "hrRound", label: "HR Round" },
+    { key: "techRound", label: "Tech Round" },
+    { key: "resume", label: "Resume" },
+    { key: "hrContact", label: "HR Contact" },
+  ];
+
+  // Handle column visibility toggle
+  const handleColumnToggle = (columnKey) => {
+    setVisibleColumns((prev) => ({
+      ...prev,
+      [columnKey]: !prev[columnKey],
+    }));
+  };
+
+  // Handle Select All columns
+  const handleSelectAllColumns = () => {
+    setVisibleColumns((prev) =>
+      Object.keys(prev).reduce(
+        (acc, key) => ({
+          ...acc,
+          [key]: true,
+        }),
+        {}
+      )
+    );
+  };
+
+  // Handle Deselect All columns
+  const handleDeselectAllColumns = () => {
+    setVisibleColumns((prev) =>
+      Object.keys(prev).reduce(
+        (acc, key) => ({
+          ...acc,
+          [key]: false,
+        }),
+        {}
+      )
+    );
+  };
+
+  // Check if all columns are selected or unselected
+  const areAllColumnsSelected = Object.values(visibleColumns).every(
+    (value) => value
+  );
+  const areAllColumnsUnselected = Object.values(visibleColumns).every(
+    (value) => !value
+  );
 
   // Helper function to format date to DD/MM/YYYY
   const formatDateToDDMMYYYY = (date) => {
@@ -103,9 +174,7 @@ const StudentOnboard = () => {
   const fetchNameSuggestions = async (query) => {
     try {
       const response = await axios.get(
-        `http://localhost:5000/api/internships?name=${encodeURIComponent(
-          query
-        )}`
+        `http://localhost:5000/api/internships?name=${encodeURIComponent(query)}`
       );
       if (!Array.isArray(response.data.data)) {
         console.error("Unexpected response format:", response.data);
@@ -128,9 +197,7 @@ const StudentOnboard = () => {
   const fetchStudentDetails = async (selectedName) => {
     try {
       const response = await axios.get(
-        `http://localhost:5000/api/internships?name=${encodeURIComponent(
-          selectedName
-        )}`
+        `http://localhost:5000/api/internships?name=${encodeURIComponent(selectedName)}`
       );
       if (!Array.isArray(response.data.data)) {
         console.error("Unexpected response format:", response.data);
@@ -160,9 +227,7 @@ const StudentOnboard = () => {
   const fetchFullStudentData = async (selectedName) => {
     try {
       const response = await axios.get(
-        `http://localhost:5000/api/internships?name=${encodeURIComponent(
-          selectedName
-        )}`
+        `http://localhost:5000/api/internships?name=${encodeURIComponent(selectedName)}`
       );
       if (!Array.isArray(response.data.data)) {
         console.error("Unexpected response format:", response.data);
@@ -468,7 +533,7 @@ const StudentOnboard = () => {
       const internshipenddateDate = formData.internshipenddate;
 
       if (
-        !(internshipstartdateDate instanceof Date) ||
+        !(internshipstartdataDate instanceof Date) ||
         isNaN(internshipstartdateDate)
       ) {
         return toast.error("Start Date must be a valid date.");
@@ -676,16 +741,6 @@ const StudentOnboard = () => {
     setNameOptions([]);
   };
 
-  // Handle sorting by Remark column
-  const handleRemarkSort = () => {
-    setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
-  };
-
-  // Sort students based on sortDirection
-  const sortedStudents = [...students].sort((a, b) => {
-    return sortDirection === "asc" ? 1 : -1;
-  });
-
   // Fetch students on component mount
   useEffect(() => {
     fetchStudents();
@@ -702,7 +757,7 @@ const StudentOnboard = () => {
                 <BreadcrumbList>
                   <BreadcrumbItem>
                     <BreadcrumbLink
-                      onClick={() => navigate("/dashboard")} // Updated to navigate to Dashboard
+                      onClick={() => navigate("/dashboard")}
                       className="flex items-center gap-2 cursor-pointer"
                     >
                       <Award className="h-4 w-4 text-primary-600" />
@@ -960,7 +1015,7 @@ const StudentOnboard = () => {
                 <BreadcrumbList>
                   <BreadcrumbItem>
                     <BreadcrumbLink
-                      onClick={() => navigate("/dashboard")} // Updated to navigate to Dashboard
+                      onClick={() => navigate("/dashboard")}
                       className="flex items-center gap-2 cursor-pointer"
                     >
                       <Award className="h-4 w-4 text-primary-600" />
@@ -990,6 +1045,65 @@ const StudentOnboard = () => {
                   >
                     Create Onboard
                   </Button>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                      >
+                        <Eye className="h-4 w-4" />
+                        View
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-64 bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
+                      <div className="p-4">
+                        <h4 className="font-medium text-primary-900 mb-4">
+                          Toggle Columns
+                        </h4>
+                        <div className="space-y-2">
+                          {!areAllColumnsSelected && (
+                            <Button
+                              variant="ghost"
+                              className="w-full text-left justify-start text-primary-700 hover:bg-primary-50/80"
+                              onClick={handleSelectAllColumns}
+                            >
+                              Select All
+                            </Button>
+                          )}
+                          {!areAllColumnsUnselected && (
+                            <Button
+                              variant="ghost"
+                              className="w-full text-left justify-start text-primary-700 hover:bg-primary-50/80"
+                              onClick={handleDeselectAllColumns}
+                            >
+                              Deselect All
+                            </Button>
+                          )}
+                          <hr className="border-primary-200/50 my-2" />
+                          {optionalColumns.map((column) => (
+                            <div
+                              key={column.key}
+                              className="flex items-center gap-2"
+                            >
+                              <Checkbox
+                                id={column.key}
+                                checked={visibleColumns[column.key]}
+                                onCheckedChange={() =>
+                                  handleColumnToggle(column.key)
+                                }
+                                className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                              />
+                              <label
+                                htmlFor={column.key}
+                                className="text-primary-700"
+                              >
+                                {column.label}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                   <Button
                     onClick={handleToggleDeleteMode}
                     className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
@@ -1015,13 +1129,17 @@ const StudentOnboard = () => {
             </div>
           </CardHeader>
           <CardContent>
-            {sortedStudents.length === 0 ? (
+            {students.length === 0 ? (
               <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
                 No data available
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md w-full table-auto">
+                <Table
+                  className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md w-full table-auto"
+                  ref={tableRef}
+                  onScroll={handleScroll}
+                >
                   <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
                     <TableRow className="border-b border-primary-200/50">
                       {showDeleteMode && (
@@ -1044,59 +1162,64 @@ const StudentOnboard = () => {
                           )}
                         </div>
                       </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                        Batch
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                        Course
-                      </TableHead>
+                      {visibleColumns.batch && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                          Batch
+                        </TableHead>
+                      )}
+                      {visibleColumns.courseName && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                          Course
+                        </TableHead>
+                      )}
                       <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
                         Internship
                       </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                        Internship Start Date
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                        Internship Completion
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
-                        Company
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
-                        Skills
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                        HR Round
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                        Tech Round
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                        Resume
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
-                        HR Contact
-                      </TableHead>
+                      {visibleColumns.internshipstartdate && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                          Internship Start Date
+                        </TableHead>
+                      )}
+                      {visibleColumns.internshipCompletion && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                          Internship Completion
+                        </TableHead>
+                      )}
+                      {visibleColumns.companyName && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
+                          Company
+                        </TableHead>
+                      )}
+                      {visibleColumns.skills && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
+                          Skills
+                        </TableHead>
+                      )}
+                      {visibleColumns.hrRound && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                          HR Round
+                        </TableHead>
+                      )}
+                      {visibleColumns.techRound && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                          Tech Round
+                        </TableHead>
+                      )}
+                      {visibleColumns.resume && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                          Resume
+                        </TableHead>
+                      )}
+                      {visibleColumns.hrContact && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
+                          HR Contact
+                        </TableHead>
+                      )}
                       <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">
                         Email ID
                       </TableHead>
                       <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
                         Phone Number
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                        Remark
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="ml-2 p-0 hover:bg-transparent"
-                          onClick={handleRemarkSort}
-                        >
-                          <ArrowUpDown
-                            className={`h-4 w-4 text-primary-600 transition-transform duration-300 ${
-                              sortDirection === "asc" ? "" : "rotate-180"
-                            }`}
-                          />
-                        </Button>
                       </TableHead>
                       <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">
                         Actions
@@ -1104,7 +1227,7 @@ const StudentOnboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {sortedStudents.map((student, index) => (
+                    {students.map((student, index) => (
                       <TableRow
                         key={student._id || index}
                         className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
@@ -1125,74 +1248,91 @@ const StudentOnboard = () => {
                         <TableCell className="p-4 font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
                           {student.name || "N/A"}
                         </TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
-                          {student.batch || "-"}
-                        </TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
-                          {student.courseName || "N/A"}
-                        </TableCell>
+                        {visibleColumns.batch && (
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
+                            {student.batch || "-"}
+                          </TableCell>
+                        )}
+                        {visibleColumns.courseName && (
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                            {student.courseName || "N/A"}
+                          </TableCell>
+                        )}
                         <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
                           {student.alignedInternship || "N/A"}
                         </TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
-                          {student.internshipstartdate || "N/A"}
-                        </TableCell>
-                        <TableCell className="p-4 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
-                          {student.isCompleted ? (
-                            <span className="text-red-600">
-                              {student.internshipenddate || "N/A"}
-                            </span>
-                          ) : (
-                            <Button
-                              onClick={() =>
-                                handleCompleteClick(student._id, index, student)
-                              }
-                              disabled={student.isCompleted}
-                              className="px-2 py-1 bg-green-500 hover:bg-green-600 text-white rounded-full transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                            >
-                              Complete
-                            </Button>
-                          )}
-                        </TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">
-                          {student.companyName || "N/A"}
-                        </TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">
-                          {Array.isArray(student.skills)
-                            ? student.skills.join(", ")
-                            : student.skills || "N/A"}
-                        </TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
-                          {student.hrRound || "N/A"}
-                        </TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
-                          {student.techRound || "N/A"}
-                        </TableCell>
-                        <TableCell className="p-4 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
-                          {student.resume ? (
-                            <a
-                              href={`http://localhost:5000/${student.resume}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-primary-600 hover:text-primary-800 hover:underline transition-all duration-300 ease-in-out-quart"
-                            >
-                              View
-                            </a>
-                          ) : (
-                            "N/A"
-                          )}
-                        </TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">
-                          {student.hrContact || "N/A"}
-                        </TableCell>
+                        {visibleColumns.internshipstartdate && (
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                            {student.internshipstartdate || "N/A"}
+                          </TableCell>
+                        )}
+                        {visibleColumns.internshipCompletion && (
+                          <TableCell className="p-4 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                            {student.isCompleted ? (
+                              <span className="text-red-600">
+                                {student.internshipenddate || "N/A"}
+                              </span>
+                            ) : (
+                              <Button
+                                onClick={() =>
+                                  handleCompleteClick(student._id, index, student)
+                                }
+                                disabled={student.isCompleted}
+                                className="px-2 py-1 bg-green-500 hover:bg-green-600 text-white rounded-full transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                              >
+                                Complete
+                              </Button>
+                            )}
+                          </TableCell>
+                        )}
+                        {visibleColumns.companyName && (
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">
+                            {student.companyName || "N/A"}
+                          </TableCell>
+                        )}
+                        {visibleColumns.skills && (
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">
+                            {Array.isArray(student.skills)
+                              ? student.skills.join(", ")
+                              : student.skills || "N/A"}
+                          </TableCell>
+                        )}
+                        {visibleColumns.hrRound && (
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
+                            {student.hrRound || "N/A"}
+                          </TableCell>
+                        )}
+                        {visibleColumns.techRound && (
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
+                            {student.techRound || "N/A"}
+                          </TableCell>
+                        )}
+                        {visibleColumns.resume && (
+                          <TableCell className="p-4 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
+                            {student.resume ? (
+                              <a
+                                href={`http://localhost:5000/${student.resume}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-primary-600 hover:text-primary-800 hover:underline transition-all duration-300 ease-in-out-quart"
+                              >
+                                View
+                              </a>
+                            ) : (
+                              "N/A"
+                            )}
+                          </TableCell>
+                        )}
+                        {visibleColumns.hrContact && (
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">
+                            {student.hrContact || "N/A"}
+                          </TableCell>
+                        )}
                         <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">
                           {student.email || "N/A"}
                         </TableCell>
                         <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
                           {student.phoneNo || "N/A"}
-                        </TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
-                          {student.remark || "N/A"}
                         </TableCell>
                         <TableCell className="p-4">
                           <DropdownMenu>
@@ -1201,7 +1341,7 @@ const StudentOnboard = () => {
                                 variant="ghost"
                                 className="hover:bg-primary-50/50 focus:bg-primary-50/50 rounded-full p-2 backdrop-blur-sm transform hover:scale-110 transition-all duration-300 ease-in-out-quart"
                               >
-                                <MoreVertical
+                                <MoreHorizontal
                                   className="h-4 w-4 text-primary-600"
                                   strokeWidth={2}
                                 />
@@ -1280,8 +1420,7 @@ const StudentOnboard = () => {
             <Button
               variant="outline"
               onClick={cancelBulkDelete}
-              className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-            >
+              className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform">
               Cancel
             </Button>
             <Button

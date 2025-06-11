@@ -4,8 +4,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import ReCAPTCHA from "react-google-recaptcha";
 import xss from "xss";
-import bgImage from '@/assets/bgimage.jpg';
-import { Eye, EyeOff } from 'lucide-react';
+import bgImage from "@/assets/bgimage.jpg";
+import { Eye, EyeOff } from "lucide-react";
+import { useNavigate, Link, useLocation } from "react-router-dom"; // ✅ Added useNavigate
 
 import { Button } from "@/components/ui/button";
 import {
@@ -18,9 +19,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link, useLocation } from "react-router-dom"; // Added useLocation
 
-// Secure Zod Schema
+// ✅ Secure Zod Schema
 const formSchema = z.object({
   email: z
     .string()
@@ -44,7 +44,8 @@ export default function AdminLogin() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const location = useLocation(); // To check for registration success message
+  const location = useLocation();
+  const navigate = useNavigate(); // ✅ Required to redirect after login
   const [successMessage, setSuccessMessage] = useState(
     location.state?.registered ? "Registration successful! Please login." : ""
   );
@@ -64,7 +65,7 @@ export default function AdminLogin() {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:3000/api/admin/login", {
+      const response = await fetch("http://localhost:5000/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -76,8 +77,10 @@ export default function AdminLogin() {
         throw new Error(result.message || "Login failed");
       }
 
+      localStorage.setItem("token", result.token); // ✅ Save token
       console.log("Login successful:", result);
-      // TODO: Save token to localStorage or redirect to dashboard
+      navigate("/"); // ✅ Redirect to dashboard
+
     } catch (err) {
       setError(err.message);
     } finally {
@@ -92,10 +95,8 @@ export default function AdminLogin() {
       className="min-h-screen bg-cover bg-center flex items-center justify-center relative px-4 py-8"
       style={{ backgroundImage: `url(${bgImage})` }}
     >
-      {/* Overlay */}
       <div className="absolute inset-0 bg-black bg-opacity-60"></div>
 
-      {/* Login Card */}
       <Card className="relative z-10 w-full max-w-md bg-white/10 backdrop-blur-lg border border-white/20 shadow-xl rounded-2xl p-6">
         <CardHeader className="text-center">
           <CardTitle className="text-3xl font-bold text-white">
@@ -104,14 +105,12 @@ export default function AdminLogin() {
         </CardHeader>
 
         <CardContent>
-          {/* Success Message */}
           {successMessage && (
             <div className="mb-4 p-3 bg-green-500/20 text-green-300 rounded-md text-center">
               {successMessage}
             </div>
           )}
 
-          {/* Error Message */}
           {error && (
             <div className="mb-4 p-3 bg-red-500/20 text-red-300 rounded-md text-center">
               {error}
@@ -120,7 +119,6 @@ export default function AdminLogin() {
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              {/* Email Field */}
               <FormField
                 control={form.control}
                 name="email"
@@ -141,7 +139,6 @@ export default function AdminLogin() {
                 )}
               />
 
-              {/* Password Field with Show/Hide Toggle */}
               <FormField
                 control={form.control}
                 name="password"
@@ -172,7 +169,6 @@ export default function AdminLogin() {
                 )}
               />
 
-              {/* Forgot Password Link */}
               <div className="text-right">
                 <Link
                   to="/admin/forgot-password"
@@ -182,7 +178,6 @@ export default function AdminLogin() {
                 </Link>
               </div>
 
-              {/* CAPTCHA */}
               <div className="flex justify-center">
                 <ReCAPTCHA
                   sitekey="6Ld-WVorAAAAAMPPPfhB3O8iOI9rFauReFkqdCAj"
@@ -190,7 +185,6 @@ export default function AdminLogin() {
                 />
               </div>
 
-              {/* Submit Button with Loading State */}
               <Button
                 type="submit"
                 className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-md transition-all"
@@ -201,7 +195,6 @@ export default function AdminLogin() {
             </form>
           </Form>
 
-          {/* Create Account Link */}
           <div className="mt-6 text-center">
             <p className="text-white/70 text-sm">
               Don't have an account?{" "}

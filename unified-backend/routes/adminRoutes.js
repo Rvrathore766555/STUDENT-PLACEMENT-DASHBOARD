@@ -3,7 +3,7 @@ const router = express.Router();
 const { adminLogin, adminRegister } = require('../controllers/adminController');
 
 // Admin Login Route
-router.post('/admin/login', adminLogin);
+router.post('/login', adminLogin);
 
 // Admin Register Route
 router.post('/register', adminRegister);

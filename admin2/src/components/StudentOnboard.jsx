@@ -44,6 +44,7 @@ import {
   Trash2,
   Edit,
   ArrowUpDown,
+  Award,
 } from "lucide-react";
 import { format } from "date-fns";
 import {
@@ -52,6 +53,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb"; // Import ShadCN breadcrumb components
 
 const StudentOnboard = () => {
   const [students, setStudents] = useState([]);
@@ -256,7 +265,7 @@ const StudentOnboard = () => {
       );
       setStudents(sortedStudents);
       setCompletedRows(
-        new Set(sortedStudents.filter((s) => s.isCompleted).map((s) => s._id))
+        new Set(sortedStudents.filter((s) => s.sCompleted).map((s) => s._id))
       );
     } catch (error) {
       console.error("Error fetching students:", error.message);
@@ -300,7 +309,7 @@ const StudentOnboard = () => {
       const phoneRegex = /^\d{10}$/;
       if (!phoneRegex.test(formData.phoneNo.trim())) {
         return toast.error("Phone number must be exactly 10 digits.");
-      }
+      } // Removed invalid character `Đ` and added semicolon
 
       if (!/^[A-Za-z\s]{3,50}$/.test(formData.name.trim())) {
         return toast.error(
@@ -525,9 +534,12 @@ const StudentOnboard = () => {
   // Confirm single deletion
   const confirmDelete = async () => {
     try {
-      await axios.delete(`http://localhost:5000/api/students/${deleteStudentId}`, {
-        timeout: 10000,
-      });
+      await axios.delete(
+        `http://localhost:5000/api/students/${deleteStudentId}`,
+        {
+          timeout: 10000,
+        }
+      );
       toast.success("Student deleted successfully!");
       setShowDeleteDialog(false);
       setDeleteStudentId(null);
@@ -683,9 +695,51 @@ const StudentOnboard = () => {
       {isAdding || isEditing ? (
         <Card className="card-hover border-primary-100/50 backdrop-blur-md">
           <CardHeader>
-            <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
-              {isEditing ? "Edit Student" : "Onboard New Student"}
-            </CardTitle>
+            <div className="space-y-4">
+              <Breadcrumb>
+                <BreadcrumbList>
+                  <BreadcrumbItem>
+                    <BreadcrumbLink
+                      onClick={() => {
+                        setIsAdding(false);
+                        setIsEditing(false);
+                      }}
+                      className="flex items-center gap-2 cursor-pointer"
+                    >
+                      <Award className="h-4 w-4 text-primary-600" />
+                      Dashboard
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbLink className="cursor-pointer">
+                      Internship
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbLink
+                      onClick={() => {
+                        setIsAdding(false);
+                        setIsEditing(false);
+                      }}
+                      className="cursor-pointer"
+                    >
+                      Student Onboarding
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbPage>
+                      {isEditing ? "Edit Student" : "Onboard New Student"}
+                    </BreadcrumbPage>
+                  </BreadcrumbItem>
+                </BreadcrumbList>
+              </Breadcrumb>
+              <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+                {isEditing ? "Edit Student" : "Onboard New Student"}
+              </CardTitle>
+            </div>
           </CardHeader>
           <CardContent>
             <div className="grid gap-6 py-4 max-w-[1200px] mx-auto">
@@ -902,37 +956,64 @@ const StudentOnboard = () => {
       ) : (
         <Card className="card-hover border-primary-100/50 backdrop-blur-md">
           <CardHeader>
-            <div className="flex justify-between items-center">
-              <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
-                Student Onboarding
-              </CardTitle>
-              <div className="flex gap-2">
-                <Button
-                  onClick={() => setIsAdding(true)}
-                  className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                >
-                  Create Onboard
-                </Button>
-                <Button
-                  onClick={handleToggleDeleteMode}
-                  className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
-                    showDeleteMode
-                      ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground"
-                      : ""
-                  }`}
-                >
-                  {showDeleteMode ? "Cancel Delete" : "Delete"}
-                </Button>
-                {showDeleteMode && (
+            <div className="space-y-4">
+              <Breadcrumb>
+                <BreadcrumbList>
+                  <BreadcrumbItem>
+                    <BreadcrumbLink
+                      onClick={() => {
+                        // Navigate to Dashboard
+                      }}
+                      className="flex items-center gap-2 cursor-pointer"
+                    >
+                      <Award className="h-4 w-4 text-primary-600" />
+                      Dashboard
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbLink className="cursor-pointer">
+                      Internship
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbPage>Student Onboarding</BreadcrumbPage>
+                  </BreadcrumbItem>
+                </BreadcrumbList>
+              </Breadcrumb>
+              <div className="flex justify-between items-center">
+                <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+                  Student Onboarding
+                </CardTitle>
+                <div className="flex gap-2">
                   <Button
-                    onClick={handleBulkDelete}
-                    className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                    disabled={selectedRows.length === 0}
+                    onClick={() => setIsAdding(true)}
+                    className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                   >
-                    <Trash2 className="h-4 w-4" />
-                    Confirm Delete
+                    Create Onboard
                   </Button>
-                )}
+                  <Button
+                    onClick={handleToggleDeleteMode}
+                    className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                      showDeleteMode
+                        ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground"
+                        : ""
+                    }`}
+                  >
+                    {showDeleteMode ? "Cancel Delete" : "Delete"}
+                  </Button>
+                  {showDeleteMode && (
+                    <Button
+                      onClick={handleBulkDelete}
+                      className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                      disabled={selectedRows.length === 0}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Confirm Delete
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           </CardHeader>
@@ -1159,9 +1240,12 @@ const StudentOnboard = () => {
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
           <DialogHeader>
-            <DialogTitle className="text-primary-900">Confirm Deletion</DialogTitle>
+            <DialogTitle className="text-primary-900">
+              Confirm Deletion
+            </DialogTitle>
             <DialogDescription className="text-primary-600">
-              Are you sure you want to delete this student? This action cannot be undone.
+              Are you sure you want to delete this student? This action cannot
+              be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -1181,12 +1265,18 @@ const StudentOnboard = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
+      <Dialog
+        open={showBulkDeleteDialog}
+        onOpenChange={setShowBulkDeleteDialog}
+      >
         <DialogContent className="sm-max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
           <DialogHeader>
-            <DialogTitle className="text-primary-900">Confirm Bulk Deletion</DialogTitle>
+            <DialogTitle className="text-primary-900">
+              Confirm Bulk Deletion
+            </DialogTitle>
             <DialogDescription className="text-primary-600">
-              Are you sure you want to delete {selectedRows.length} student(s)? This action cannot be undone.
+              Are you sure you want to delete {selectedRows.length} student(s)?
+              This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

@@ -8,12 +8,20 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { MoreVertical, Trash2, ArrowUp, ArrowDown, Pencil, ArrowUpDown } from "lucide-react";
+import { MoreVertical, Trash2, ArrowUp, ArrowDown, Pencil, ArrowUpDown, Award } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import axios from "axios";
 import { toast, Toaster } from "react-hot-toast";
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 
 // Form validation schema for edit form
 const editFormSchema = z.object({
@@ -301,7 +309,7 @@ function Performance() {
   const isEditFieldsEnabled = !!editForm.watch("name");
 
   // Handle form cancel
-  const handleFormCancel = () => {
+  const handleCancel = () => {
     setView("table");
     setNameSuggestions([]);
     editForm.reset();
@@ -335,7 +343,7 @@ function Performance() {
             border-radius: 50%;
             cursor: pointer;
             transition: background-color 0.3s ease;
-            position Albanian: relative;
+            position: relative;
             top: -4px; /* Center thumb vertically on track */
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Subtle shadow for depth */
           }
@@ -347,12 +355,12 @@ function Performance() {
             border-radius: 50%;
             cursor: pointer;
             transition: background-color 0.3s ease;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
           }
 
           /* Style the filled track dynamically */
-          input[type="range"]::-webkit-slider-runnable-track {
-            height: 6px;
+          input[type="range"]::-webkit-slider-runnable-track" {
+            height: height: 6px;
             border-radius: 9999px;
             background: linear-gradient(
               to right,
@@ -408,36 +416,71 @@ function Performance() {
       {view === "table" ? (
         <Card className="card-hover border-primary-100/50 backdrop-blur-md">
           <CardHeader>
-            <div className="flex justify-between items-center">
-              <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
-                Student Performance
-              </CardTitle>
-              <div className="flex gap-2">
-                <Button
-                  onClick={handleCreatePerformance}
-                  className="bg-blue-500 hover:bg-blue-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                >
-                  <Pencil className="h-4 w-4" />
-                  Create Performance
-                </Button>
-                <Button
-                  onClick={handleToggleDeleteMode}
-                  className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
-                    showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
-                  }`}
-                >
-                  {showDeleteMode ? "Cancel Delete" : "Delete"}
-                </Button>
-                {showDeleteMode && (
+            <div className="space-y-4">
+              {/* Add Breadcrumb Navigation */}
+              <Breadcrumb>
+                <BreadcrumbList>
+                  <BreadcrumbItem>
+                    <BreadcrumbLink
+                      onClick={() => {
+                        setView("table");
+                        setSelectedStudentId(null);
+                        setNameSuggestions([]);
+                        // Assuming navigation to Dashboard is handled elsewhere
+                      }}
+                      className="flex items-center gap-2 cursor-pointer"
+                    >
+                      <Award className="h-4 w-4 text-primary-600" />
+                      Dashboard
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbLink
+                      className="cursor-pointer"
+                    >
+                      Internship
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbPage>
+                      Performance
+                    </BreadcrumbPage>
+                  </BreadcrumbItem>
+                </BreadcrumbList>
+              </Breadcrumb>
+              <div className="flex justify-between items-center">
+                <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+                  Student Performance
+                </CardTitle>
+                <div className="flex gap-2">
                   <Button
-                    onClick={handleBulkDelete}
-                    className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                    disabled={selectedRows.length === 0}
+                    onClick={handleCreatePerformance}
+                    className="bg-blue-500 hover:bg-blue-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                   >
-                    <Trash2 className="h-4 w-4" />
-                    Confirm Delete
+                    <Pencil className="h-4 w-4" />
+                    Create Performance
                   </Button>
-                )}
+                  <Button
+                    onClick={handleToggleDeleteMode}
+                    className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                      showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
+                    }`}
+                  >
+                    {showDeleteMode ? "Cancel Delete" : "Delete"}
+                  </Button>
+                  {showDeleteMode && (
+                    <Button
+                      onClick={handleBulkDelete}
+                      className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                      disabled={selectedRows.length === 0}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Confirm Delete
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           </CardHeader>
@@ -556,9 +599,67 @@ function Performance() {
       ) : (
         <Card className="card-hover border-primary-100/50 backdrop-blur-md">
           <CardHeader>
-            <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
-              {formMode === "edit" ? "Update Student Performance" : "Create Student Performance"}
-            </CardTitle>
+            <div className="space-y-4">
+              {/* Add Breadcrumb Navigation */}
+              <Breadcrumb>
+                <BreadcrumbList>
+                  <BreadcrumbItem>
+                    <BreadcrumbLink
+                      onClick={() => {
+                        setView("table");
+                        setSelectedStudentId(null);
+                        setNameSuggestions([]);
+                        // Assuming navigation to Dashboard is handled elsewhere
+                      }}
+                      className="flex items-center gap-2 cursor-pointer"
+                    >
+                      <Award className="h-4 w-4 text-primary-600" />
+                      Dashboard
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbLink
+                      className="cursor-pointer"
+                    >
+                      Internship
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    {formMode === "create" || formMode === "edit" ? (
+                      <BreadcrumbLink
+                        onClick={() => {
+                          setView("table");
+                          setSelectedStudentId(null);
+                          setNameSuggestions([]);
+                        }}
+                        className="cursor-pointer"
+                      >
+                        Performance
+                      </BreadcrumbLink>
+                    ) : (
+                      <BreadcrumbPage>
+                        Performance
+                      </BreadcrumbPage>
+                    )}
+                  </BreadcrumbItem>
+                  {(formMode === "create" || formMode === "edit") && (
+                    <>
+                      <BreadcrumbSeparator />
+                      <BreadcrumbItem>
+                        <BreadcrumbPage>
+                          {formMode === "edit" ? "Update Student Performance" : "Create Student Performance"}
+                        </BreadcrumbPage>
+                      </BreadcrumbItem>
+                    </>
+                  )}
+                </BreadcrumbList>
+              </Breadcrumb>
+              <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+                {formMode === "edit" ? "Update Student Performance" : "Create Student Performance"}
+              </CardTitle>
+            </div>
           </CardHeader>
           <CardContent>
             <div className="p-6 bg-white/90 border-primary-100/50 rounded-xl shadow-md backdrop-blur-md animate-in slide-in-from-top">
@@ -657,7 +758,7 @@ function Performance() {
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={handleFormCancel}
+                      onClick={handleCancel}
                       className="border-primary-200/50 rounded-lg text-gray-900 hover:bg-gray-100/50"
                     >
                       Cancel
@@ -719,8 +820,7 @@ function Performance() {
             </Button>
             <Button
               onClick={confirmBulkDelete}
-              className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-            >
+              className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform-hover:scale-105">
               Delete
             </Button>
           </DialogFooter>
@@ -734,20 +834,20 @@ function Performance() {
 const formSchema = z.object({
   name: z.string().min(1, { message: "Name is required" }),
   email: z.string().email({ message: "Invalid email address" }).optional(),
-  phoneNo: z.string().length(10, { message: "Phone number must be 10 digits" }).regex(/^[0-9]+$/, "Phone number must contain only digits").optional(),
+  phoneNo: z.string().length(10, { message: "Phone number must be 10 digits" }).regex(/^[0-9]+$/, { message: "Phone number must contain only digits" }).optional(),
   performance: z.enum(["Average", "Good", "Excellent"], { message: "Performance rating is required" }).optional(),
   projectsDone: z.number().min(0).max(50, { message: "Projects done must be between 0 and 50" }).optional(),
   internshipstartdate: z.string().regex(
     /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
-    "Start date must be in DD/MM/YYYY format"
+    { message: "Start date must be in DD/MM/YYYY format" }
   ).optional(),
   internshipenddate: z.string().regex(
     /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
-    "End date must be in DD/MM/YYYY format"
+    { message: "End date must be in DD/MM/YYYY format" }
   ).optional(),
   internshipCompletionDate: z.string().regex(
     /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
-    "Completion date must be in DD/MM/YYYY format"
+    { message: "Completion date must be in DD/MM/YYYY format" }
   ).optional(),
   batch: z.number().optional(),
   courseName: z.string().optional(),
@@ -758,7 +858,7 @@ const formSchema = z.object({
   techRound: z.enum(["Yes", "No"]).optional(),
   resume: z.string().optional(),
   domain: z.string().optional(),
-  hrContact: z.string().length(10, { message: "HR contact must be 10 digits" }).regex(/^[0-9]+$/, "HR contact must contain only digits").optional(),
+  hrContact: z.string().length(10, { message: "HR contact must be 10 digits" }).regex(/^[0-9]+$/, { message: "HR contact must contain only digits" }).optional(),
   startYear: z.number().min(2000).max(2030).optional(),
   endYear: z.number().min(2000).max(2030).optional(),
 });

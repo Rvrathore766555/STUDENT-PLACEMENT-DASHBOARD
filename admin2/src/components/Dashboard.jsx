@@ -458,10 +458,17 @@ function Dashboard() {
                 <User className="h-4 w-4" />
                 Profile
               </DropdownMenuItem>
-              <DropdownMenuItem className="flex items-center gap-2">
-                <LogOut className="h-4 w-4 text-destructive" />
-                Logout
-              </DropdownMenuItem>
+              <DropdownMenuItem
+               className="flex items-center gap-2"
+               onClick={() => {
+                 localStorage.removeItem("adminToken");
+                  navigate("/login");
+                     }}
+                        >
+                  <LogOut className="h-4 w-4 text-destructive" />
+                     Logout
+                    </DropdownMenuItem>
+
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

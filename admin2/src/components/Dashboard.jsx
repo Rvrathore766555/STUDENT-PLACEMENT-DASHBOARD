@@ -52,16 +52,7 @@ import {
   BreadcrumbLink,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationPrevious,
-  PaginationNext,
-  PaginationEllipsis,
-} from "@/components/ui/pagination"; // Import ShadCN pagination components
+} from "@/components/ui/breadcrumb"; // Import ShadCN breadcrumb components
 import StudentOnboard from "./StudentOnboard";
 import InternshipForm from "./InternshipForm";
 import Performance from "./Performance";
@@ -95,8 +86,6 @@ function Dashboard() {
   });
   const [isAddingDetails, setIsAddingDetails] = useState(false);
   const [sortDirection, setSortDirection] = useState("asc");
-  const [currentPage, setCurrentPage] = useState(1); // Add state for current page
-  const [itemsPerPage] = useState(10); // Set items per page (can be adjusted)
   const navigate = useNavigate();
 
   const API_BASE_URL = "http://localhost:5000/api/internships";
@@ -156,7 +145,6 @@ function Dashboard() {
     setSelectedView("student-details");
     setIsEditing(false);
     setIsAddingDetails(false);
-    setCurrentPage(1); // Reset to first page when viewing student details
   };
 
   const handleStudentOnboardClick = () => {
@@ -191,7 +179,6 @@ function Dashboard() {
     setIsAddingDetails(false);
     fetchInternships();
     showToast("Internship added successfully", "success");
-    setCurrentPage(1); // Reset to first page after adding new data
   };
 
   const handleEditClick = (internship) => {
@@ -248,9 +235,7 @@ function Dashboard() {
       await fetchInternships();
       setIsDeleteModalOpen(false);
       setInternshipToDelete(null);
-      setSelectedRows([]); // Clear selected rows after deletion
       showToast("Internship deleted successfully", "success");
-      setCurrentPage(1); // Reset to first page after deletion
     } catch (err) {
       const errorMessage =
         err.response?.data?.message ||
@@ -281,7 +266,6 @@ function Dashboard() {
       setSelectedRows([]);
       setIsBulkDeleteModalOpen(false);
       showToast("Selected internships deleted successfully", "success");
-      setCurrentPage(1); // Reset to first page after bulk deletion
     } catch (err) {
       const errorMessage =
         err.response?.data?.message ||
@@ -352,7 +336,6 @@ function Dashboard() {
       setSelectedInternship(null);
       setEditFormData({});
       showToast("Internship updated successfully", "success");
-      setCurrentPage(1); // Reset to first page after editing
     } catch (err) {
       const errorMessage =
         err.response?.data?.message ||
@@ -380,19 +363,6 @@ function Dashboard() {
   const sortedInternships = [...internships].sort((a, b) => {
     return sortDirection === "asc" ? 1 : -1;
   });
-
-  // Pagination logic
-  const totalItems = sortedInternships.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  const paginatedInternships = sortedInternships.slice(startIndex, endIndex);
-
-  const handlePageChange = (page) => {
-    setCurrentPage(page);
-    // Scroll to the top of the table for better UX
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-background to-secondary/50 font-sans">
@@ -695,6 +665,7 @@ function Dashboard() {
             <Card className="card-hover border-primary-100/50 backdrop-blur-md">
               <CardHeader>
                 <div className="space-y-4">
+                  {/* Add Breadcrumb Navigation */}
                   <Breadcrumb>
                     <BreadcrumbList>
                       <BreadcrumbItem>
@@ -1058,250 +1029,184 @@ function Dashboard() {
                       </p>
                     )}
                     {!isLoading && !error && internships.length > 0 && (
-                      <>
-                        <div className="overflow-x-auto">
-                          <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md">
-                            <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
-                              <TableRow className="border-b border-primary-200/50">
-                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                      <div className="overflow-x-auto">
+                        <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md">
+                          <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
+                            <TableRow className="border-b border-primary-200/50">
+                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                <Checkbox
+                                  checked={
+                                    selectedRows.length === internships.length
+                                  }
+                                  onCheckedChange={handleSelectAll}
+                                  className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                                />
+                              </TableHead>
+                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                Name
+                              </TableHead>
+                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                Batch
+                              </TableHead>
+                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                Course
+                              </TableHead>
+                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                Internship
+                              </TableHead>
+                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                Company
+                              </TableHead>
+                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                Skills
+                              </TableHead>
+                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                HR Round
+                              </TableHead>
+                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                Tech Round
+                              </TableHead>
+                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                Resume
+                              </TableHead>
+                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                HR Contact
+                              </TableHead>
+                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                Email ID
+                              </TableHead>
+                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                Phone Number
+                              </TableHead>
+                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                Remark
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="ml-2 p-0 hover:bg-transparent"
+                                  onClick={handleRemarkSort}
+                                >
+                                  <ArrowUpDown
+                                    className={`h-4 w-4 text-primary-600 transition-transform duration-300 ${
+                                      sortDirection === "asc" ? "" : "rotate-180"
+                                    }`}
+                                  />
+                                </Button>
+                              </TableHead>
+                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                Actions
+                              </TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {sortedInternships.map((item, index) => (
+                              <TableRow
+                                key={item._id || item.name}
+                                className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
+                                  index % 2 === 0
+                                    ? "bg-white/90"
+                                    : "bg-primary-25/90"
+                                } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-md`}
+                              >
+                                <TableCell className="p-4">
                                   <Checkbox
-                                    checked={
-                                      selectedRows.length === internships.length
+                                    checked={selectedRows.includes(item._id)}
+                                    onCheckedChange={() =>
+                                      handleRowSelect(item._id)
                                     }
-                                    onCheckedChange={handleSelectAll}
                                     className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                                   />
-                                </TableHead>
-                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                  Name
-                                </TableHead>
-                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                  Batch
-                                </TableHead>
-                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                  Course
-                                </TableHead>
-                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                  Internship
-                                </TableHead>
-                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                  Company
-                                </TableHead>
-                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                  Skills
-                                </TableHead>
-                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                  HR Round
-                                </TableHead>
-                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                  Tech Round
-                                </TableHead>
-                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                  Resume
-                                </TableHead>
-                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                  HR Contact
-                                </TableHead>
-                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                  Email ID
-                                </TableHead>
-                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                  Phone Number
-                                </TableHead>
-                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                  Remark
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="ml-2 p-0 hover:bg-transparent"
-                                    onClick={handleRemarkSort}
-                                  >
-                                    <ArrowUpDown
-                                      className={`h-4 w-4 text-primary-600 transition-transform duration-300 ${
-                                        sortDirection === "asc" ? "" : "rotate-180"
-                                      }`}
-                                    />
-                                  </Button>
-                                </TableHead>
-                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                  Actions
-                                </TableHead>
+                                </TableCell>
+                                <TableCell className="p-4 font-medium text-primary-900">
+                                  {item.name}
+                                </TableCell>
+                                <TableCell className="p-4 text-primary-800">
+                                  {item.batch}
+                                </TableCell>
+                                <TableCell className="p-4 text-primary-800">
+                                  {item.courseName}
+                                </TableCell>
+                                <TableCell className="p-4 text-primary-800">
+                                  {item.alignedInternship}
+                                </TableCell>
+                                <TableCell className="p-4 text-primary-800">
+                                  {item.companyName}
+                                </TableCell>
+                                <TableCell className="p-4 text-primary-800">
+                                  {Array.isArray(item.skills)
+                                    ? item.skills.join(", ")
+                                    : "N/A"}
+                                </TableCell>
+                                <TableCell className="p-4 text-primary-800">
+                                  {item.hrRound === "Yes" ? "Yes" : "No"}
+                                </TableCell>
+                                <TableCell className="p-4 text-primary-800">
+                                  {item.techRound === "Yes" ? "Yes" : "No"}
+                                </TableCell>
+                                <TableCell className="p-4">
+                                  {item.resume ? (
+                                    <a
+                                      href={`http://localhost:5000/${item.resume}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-primary-600 hover:text-primary-800 hover:underline transition-all duration-300 ease-in-out-quart"
+                                    >
+                                      View
+                                    </a>
+                                  ) : (
+                                    "N/A"
+                                  )}
+                                </TableCell>
+                                <TableCell className="p-4 text-primary-800">
+                                  {item.hrContact || "N/A"}
+                                </TableCell>
+                                <TableCell className="p-4 text-primary-800">
+                                  {item.email || "N/A"}
+                                </TableCell>
+                                <TableCell className="p-4 text-primary-800">
+                                  {item.phoneNo || "N/A"}
+                                </TableCell>
+                                <TableCell className="p-4 text-primary-800">
+                                  {item.remark || "N/A"}
+                                </TableCell>
+                                <TableCell className="p-4">
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <Button
+                                        variant="ghost"
+                                        className="hover:bg-primary-50/50 focus:bg-primary-50/50 rounded-full p-2 backdrop-blur-sm transform hover:scale-110 transition-all duration-300 ease-in-out-quart"
+                                      >
+                                        <MoreVertical
+                                          className="h-4 w-4 text-primary-600"
+                                          strokeWidth={2}
+                                        />
+                                      </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent className="bg-white/90 border border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
+                                      <DropdownMenuItem
+                                        className="flex items-center gap-2 p-2 hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                        onClick={() => handleEditClick(item)}
+                                      >
+                                        <Edit className="h-4 w-4 text-primary-600" />
+                                        Edit
+                                      </DropdownMenuItem>
+                                      <DropdownMenuItem
+                                        className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                        onClick={() =>
+                                          handleDeleteClick(item._id)
+                                        }
+                                      >
+                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                        Delete
+                                      </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                </TableCell>
                               </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {paginatedInternships.map((item, index) => (
-                                <TableRow
-                                  key={item._id || item.name}
-                                  className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
-                                    index % 2 === 0
-                                      ? "bg-white/90"
-                                      : "bg-primary-25/90"
-                                  } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-md`}
-                                >
-                                  <TableCell className="p-4">
-                                    <Checkbox
-                                      checked={selectedRows.includes(item._id)}
-                                      onCheckedChange={() =>
-                                        handleRowSelect(item._id)
-                                      }
-                                      className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                                    />
-                                  </TableCell>
-                                  <TableCell className="p-4 font-medium text-primary-900">
-                                    {item.name}
-                                  </TableCell>
-                                  <TableCell className="p-4 text-primary-800">
-                                    {item.batch}
-                                  </TableCell>
-                                  <TableCell className="p-4 text-primary-800">
-                                    {item.courseName}
-                                  </TableCell>
-                                  <TableCell className="p-4 text-primary-800">
-                                    {item.alignedInternship}
-                                  </TableCell>
-                                  <TableCell className="p-4 text-primary-800">
-                                    {item.companyName}
-                                  </TableCell>
-                                  <TableCell className="p-4 text-primary-800">
-                                    {Array.isArray(item.skills)
-                                      ? item.skills.join(", ")
-                                      : "N/A"}
-                                  </TableCell>
-                                  <TableCell className="p-4 text-primary-800">
-                                    {item.hrRound === "Yes" ? "Yes" : "No"}
-                                  </TableCell>
-                                  <TableCell className="p-4 text-primary-800">
-                                    {item.techRound === "Yes" ? "Yes" : "No"}
-                                  </TableCell>
-                                  <TableCell className="p-4">
-                                    {item.resume ? (
-                                      <a
-                                        href={`http://localhost:5000/${item.resume}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-primary-600 hover:text-primary-800 hover:underline transition-all duration-300 ease-in-out-quart"
-                                      >
-                                        View
-                                      </a>
-                                    ) : (
-                                      "N/A"
-                                    )}
-                                  </TableCell>
-                                  <TableCell className="p-4 text-primary-800">
-                                    {item.hrContact || "N/A"}
-                                  </TableCell>
-                                  <TableCell className="p-4 text-primary-800">
-                                    {item.email || "N/A"}
-                                  </TableCell>
-                                  <TableCell className="p-4 text-primary-800">
-                                    {item.phoneNo || "N/A"}
-                                  </TableCell>
-                                  <TableCell className="p-4 text-primary-800">
-                                    {item.remark || "N/A"}
-                                  </TableCell>
-                                  <TableCell className="p-4">
-                                    <DropdownMenu>
-                                      <DropdownMenuTrigger asChild>
-                                        <Button
-                                          variant="ghost"
-                                          className="hover:bg-primary-50/50 focus:bg-primary-50/50 rounded-full p-2 backdrop-blur-sm transform hover:scale-110 transition-all duration-300 ease-in-out-quart"
-                                        >
-                                          <MoreVertical
-                                            className="h-4 w-4 text-primary-600"
-                                            strokeWidth={2}
-                                          />
-                                        </Button>
-                                      </DropdownMenuTrigger>
-                                      <DropdownMenuContent className="bg-white/90 border border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
-                                        <DropdownMenuItem
-                                          className="flex items-center gap-2 p-2 hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-                                          onClick={() => handleEditClick(item)}
-                                        >
-                                          <Edit className="h-4 w-4 text-primary-600" />
-                                          Edit
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem
-                                          className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-                                          onClick={() =>
-                                            handleDeleteClick(item._id)
-                                          }
-                                        >
-                                          <Trash2 className="h-4 w-4 text-destructive" />
-                                          Delete
-                                        </DropdownMenuItem>
-                                      </DropdownMenuContent>
-                                    </DropdownMenu>
-                                  </TableCell>
-                                </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
-                        </div>
-                        {/* Add Pagination Component */}
-                        {totalItems > itemsPerPage && (
-                          <Pagination className="mt-6">
-                            <PaginationContent>
-                              <PaginationItem>
-                                <PaginationPrevious
-                                  onClick={() =>
-                                    handlePageChange(Math.max(1, currentPage - 1))
-                                  }
-                                  className={
-                                    currentPage === 1
-                                      ? "pointer-events-none opacity-50"
-                                      : "cursor-pointer"
-                                  }
-                                />
-                              </PaginationItem>
-                              {[...Array(totalPages)].map((_, index) => {
-                                const page = index + 1;
-                                if (
-                                  page === 1 ||
-                                  page === totalPages ||
-                                  (page >= currentPage - 1 && page <= currentPage + 1)
-                                ) {
-                                  return (
-                                    <PaginationItem key={page}>
-                                      <PaginationLink
-                                        onClick={() => handlePageChange(page)}
-                                        isActive={currentPage === page}
-                                        className="cursor-pointer"
-                                      >
-                                        {page}
-                                      </PaginationLink>
-                                    </PaginationItem>
-                                  );
-                                }
-                                if (
-                                  (page === currentPage - 2 && currentPage > 3) ||
-                                  (page === currentPage + 2 && currentPage < totalPages - 2)
-                                ) {
-                                  return (
-                                    <PaginationItem key={page}>
-                                      <PaginationEllipsis />
-                                    </PaginationItem>
-                                  );
-                                }
-                                return null;
-                              })}
-                              <PaginationItem>
-                                <PaginationNext
-                                  onClick={() =>
-                                    handlePageChange(
-                                      Math.min(totalPages, currentPage + 1)
-                                    )
-                                  }
-                                  className={
-                                    currentPage === totalPages
-                                      ? "pointer-events-none opacity-50"
-                                      : "cursor-pointer"
-                                  }
-                                />
-                              </PaginationItem>
-                            </PaginationContent>
-                          </Pagination>
-                        )}
-                      </>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
                     )}
                   </>
                 )}

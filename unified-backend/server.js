@@ -7,6 +7,7 @@ const studentRoutes = require("./routes/studentRoutes");
 const performanceRoutes = require("./routes/performanceRoutes");
 const internshipRoutes = require("./routes/internshipRoutes");
 const placementRoutes = require("./routes/placementRoutes");
+const finialRoutes = require("./routes/finialRoutes");
 const errorHandler = require("./middleware/errorHandler");
 const path = require("path");
 
@@ -30,7 +31,7 @@ app.use(limiter);
 
 app.use(
     cors({
-        origin: ["http://localhost:5173", "http://localhost:5174"],
+        origin: ["http://localhost:5173"],
         methods: ["GET", "POST", "PATCH", "OPTIONS", "DELETE", "PUT"],
         allowedHeaders: ["Content-Type", "Authorization"],
         credentials: true,
@@ -39,12 +40,13 @@ app.use(
 
 app.use(express.json());
 
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+app.use("/uploads", express.static(path.join(__dirname, "Uploads")));
 
 app.use("/api/students", studentRoutes);
 app.use("/api/performance", performanceRoutes);
 app.use("/api/internships", internshipRoutes);
 app.use("/api/placements", placementRoutes);
+app.use("/api/finials", finialRoutes);
 
 // Handle 404 errors with JSON response
 app.use((req, res, next) => {

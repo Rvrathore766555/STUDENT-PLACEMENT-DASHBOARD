@@ -455,7 +455,7 @@ const PlacementDetails = () => {
     }
 
     // Prepare data to send to the backend
-    const placementData = {
+    const finialData = {
       name: formData.name,
       email: formData.email,
       phoneNo: formData.phoneNo,
@@ -466,26 +466,26 @@ const PlacementDetails = () => {
     };
 
     try {
-      const response = await fetch(`${API_BASE_URL}/placements`, {
+      const response = await fetch(`${API_BASE_URL}/finials`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(placementData),
+        body: JSON.stringify(finialData),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Failed to create placement");
+        throw new Error(data.error || "Failed to create finial record");
       }
 
-      toast.success(data.message || "Placement created successfully");
+      toast.success(data.message || "Finial record created successfully");
       handleDialogClose(); // Close dialog and reset form
       fetchPlacements(); // Refresh the placements list
     } catch (err) {
       toast.error(err.message);
-      console.error("Create Placement Error:", err.message);
+      console.error("Create Finial Error:", err.message);
     }
   };
 

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -18,12 +18,33 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { MoreVertical, Trash2, Edit } from "lucide-react";
 import { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 
 const FinalRecord = () => {
-  const [records, setRecords] = useState([]); // Blank data for now
+  const [records, setRecords] = useState([]);
   const [showDeleteMode, setShowDeleteMode] = useState(false);
   const [selectedRows, setSelectedRows] = useState([]);
   const [isAdding, setIsAdding] = useState(false);
+
+  // Fetch records from backend
+  useEffect(() => {
+    const fetchRecords = async () => {
+      try {
+        const response = await fetch("http://localhost:5000/api/finials");
+        const data = await response.json();
+        if (data.success) {
+          setRecords(data.data);
+        } else {
+          toast.error("Failed to fetch records");
+        }
+      } catch (error) {
+        toast.error("Error fetching records");
+        console.error("Error fetching records:", error);
+      }
+    };
+
+    fetchRecords();
+  }, []);
 
   // Toggle delete mode
   const handleToggleDeleteMode = () => {
@@ -49,9 +70,29 @@ const FinalRecord = () => {
     }
   };
 
-  // Handle bulk deletion (placeholder for now)
-  const handleBulkDelete = () => {
-    alert("Bulk delete functionality coming soon!");
+  // Handle bulk deletion
+  const handleBulkDelete = async () => {
+    try {
+      const response = await fetch("http://localhost:5000/api/finials", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ids: selectedRows }),
+      });
+      const data = await response.json();
+      if (data.success) {
+        setRecords(records.filter((record) => !selectedRows.includes(record._id)));
+        setSelectedRows([]);
+        setShowDeleteMode(false);
+        toast.success(data.message);
+      } else {
+        toast.error(data.error);
+      }
+    } catch (error) {
+      toast.error("Error deleting records");
+      console.error("Error deleting records:", error);
+    }
   };
 
   // Handle edit (placeholder)
@@ -59,9 +100,23 @@ const FinalRecord = () => {
     alert("Edit functionality coming soon!");
   };
 
-  // Handle delete (placeholder)
-  const handleDelete = () => {
-    alert("Delete functionality coming soon!");
+  // Handle delete
+  const handleDelete = async (recordId) => {
+    try {
+      const response = await fetch(`http://localhost:5000/api/finials/${recordId}`, {
+        method: "DELETE",
+      });
+      const data = await response.json();
+      if (data.success) {
+        setRecords(records.filter((record) => record._id !== recordId));
+        toast.success(data.message);
+      } else {
+        toast.error(data.error);
+      }
+    } catch (error) {
+      toast.error("Error deleting record");
+      console.error("Error deleting record:", error);
+    }
   };
 
   // Handle create onboard click
@@ -197,7 +252,7 @@ const FinalRecord = () => {
                   {records.length === 0 ? (
                     <TableRow>
                       <TableCell
-                        colSpan={showDeleteMode ? 16 : 15} // Adjust colSpan based on delete mode
+                        colSpan={showDeleteMode ? 16 : 15}
                         className="p-4 text-center text-primary-600 font-medium"
                       >
                         No data available
@@ -216,19 +271,19 @@ const FinalRecord = () => {
                           </TableCell>
                         )}
                         <TableCell className="p-4">{record.name}</TableCell>
-                        <TableCell className="p-4">{record.batch}</TableCell>
-                        <TableCell className="p-4">{record.course}</TableCell>
-                        <TableCell className="p-4">{record.internship}</TableCell>
-                        <TableCell className="p-4">{record.internshipStartDate}</TableCell>
-                        <TableCell className="p-4">{record.internshipCompletion}</TableCell>
+                        <TableCell className="p-4">{record.batchname}</TableCell>
+                        <TableCell className="p-4">{record.courseName}</TableCell>
+                        <TableCell className="p-4">{record.alignedInternship}</TableCell>
+                        <TableCell className="p-4">{record.internshipstartdate}</TableCell>
+                        <TableCell className="p-4">{record.internshipCompletionDate}</TableCell>
                         <TableCell className="p-4">{record.company}</TableCell>
-                        <TableCell className="p-4">{record.skills}</TableCell>
+                        <TableCell className="p-4">{record.skills.join(", ")}</TableCell>
                         <TableCell className="p-4">{record.hrRound}</TableCell>
                         <TableCell className="p-4">{record.techRound}</TableCell>
                         <TableCell className="p-4">{record.resume}</TableCell>
                         <TableCell className="p-4">{record.hrContact}</TableCell>
                         <TableCell className="p-4">{record.email}</TableCell>
-                        <TableCell className="p-4">{record.phoneNumber}</TableCell>
+                        <TableCell className="p-4">{record.phoneNo}</TableCell>
                         <TableCell className="p-4">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -244,7 +299,7 @@ const FinalRecord = () => {
                                 <Edit className="h-4 w-4 mr-2" />
                                 Edit
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={handleDelete}>
+                              <DropdownMenuItem onClick={() => handleDelete(record._id)}>
                                 <Trash2 className="h-4 w-4 mr-2" />
                                 Delete
                               </DropdownMenuItem>

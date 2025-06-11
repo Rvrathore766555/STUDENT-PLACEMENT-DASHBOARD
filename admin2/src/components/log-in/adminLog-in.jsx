@@ -1,10 +1,11 @@
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import ReCAPTCHA from "react-google-recaptcha";
 import xss from "xss";
 import bgImage from '@/assets/bgimage.jpg';
+import { Eye, EyeOff } from 'lucide-react';
 
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +18,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Link, useLocation } from "react-router-dom"; // Added useLocation
 
 // Secure Zod Schema
 const formSchema = z.object({
@@ -37,74 +39,53 @@ const formSchema = z.object({
     }),
 });
 
-// Google SSO Renderer
-function GoogleSSO({ clientId, onCredentialResponse }) {
-  const divRef = useRef(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const scriptId = "google-identity-script";
-
-    const loadScript = () => {
-      const script = document.createElement("script");
-      script.src = "https://accounts.google.com/gsi/client";
-      script.id = scriptId;
-      script.async = true;
-      script.defer = true;
-      script.onload = () => initButton();
-      document.body.appendChild(script);
-    };
-
-    const initButton = () => {
-      if (window.google?.accounts?.id) {
-        window.google.accounts.id.initialize({
-          client_id: clientId,
-          callback: onCredentialResponse,
-        });
-        window.google.accounts.id.renderButton(divRef.current, {
-          theme: "outline",
-          size: "large",
-          text: "signin_with",
-          shape: "pill",
-          width: 280,
-        });
-      }
-    };
-
-    const existingScript = document.getElementById(scriptId);
-    existingScript ? initButton() : loadScript();
-  }, [clientId, onCredentialResponse]);
-
-  return <div ref={divRef} className="flex justify-center mt-6" />;
-}
-
 export default function AdminLogin() {
   const [captchaVerified, setCaptchaVerified] = useState(false);
-  const [googleUser, setGoogleUser] = useState(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const location = useLocation(); // To check for registration success message
+  const [successMessage, setSuccessMessage] = useState(
+    location.state?.registered ? "Registration successful! Please login." : ""
+  );
 
   const form = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     if (!captchaVerified) {
-      alert("Please verify CAPTCHA!");
+      setError("Please verify CAPTCHA!");
       return;
     }
-    console.log("Sanitized Form Data:", data);
-    if (googleUser) {
-      console.log("Google User Credential:", googleUser);
+
+    setError("");
+    setLoading(true);
+
+    try {
+      const response = await fetch("http://localhost:3000/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Login failed");
+      }
+
+      console.log("Login successful:", result);
+      // TODO: Save token to localStorage or redirect to dashboard
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
-    // TODO: Secure backend authentication
   };
 
   const handleCaptcha = (value) => setCaptchaVerified(!!value);
-  const handleGoogleCredentialResponse = (response) => {
-    console.log("Google Credential Response:", response);
-    setGoogleUser(response);
-  };
 
   return (
     <div
@@ -123,6 +104,20 @@ export default function AdminLogin() {
         </CardHeader>
 
         <CardContent>
+          {/* Success Message */}
+          {successMessage && (
+            <div className="mb-4 p-3 bg-green-500/20 text-green-300 rounded-md text-center">
+              {successMessage}
+            </div>
+          )}
+
+          {/* Error Message */}
+          {error && (
+            <div className="mb-4 p-3 bg-red-500/20 text-red-300 rounded-md text-center">
+              {error}
+            </div>
+          )}
+
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               {/* Email Field */}
@@ -146,7 +141,7 @@ export default function AdminLogin() {
                 )}
               />
 
-              {/* Password Field */}
+              {/* Password Field with Show/Hide Toggle */}
               <FormField
                 control={form.control}
                 name="password"
@@ -156,17 +151,36 @@ export default function AdminLogin() {
                       Password
                     </FormLabel>
                     <FormControl>
-                      <Input
-                        type="password"
-                        placeholder="••••••••"
-                        {...field}
-                        className="bg-white/20 text-white placeholder-white border border-white/30 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                      />
+                      <div className="relative">
+                        <Input
+                          type={showPassword ? "text" : "password"}
+                          placeholder="••••••••"
+                          {...field}
+                          className="bg-white/20 text-white placeholder-white border border-white/30 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/70 hover:text-white"
+                        >
+                          {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                        </button>
+                      </div>
                     </FormControl>
                     <FormMessage className="text-red-300" />
                   </FormItem>
                 )}
               />
+
+              {/* Forgot Password Link */}
+              <div className="text-right">
+                <Link
+                  to="/admin/forgot-password"
+                  className="text-indigo-300 hover:text-indigo-200 text-sm"
+                >
+                  Forgot Password?
+                </Link>
+              </div>
 
               {/* CAPTCHA */}
               <div className="flex justify-center">
@@ -176,19 +190,29 @@ export default function AdminLogin() {
                 />
               </div>
 
-              {/* Submit Button */}
+              {/* Submit Button with Loading State */}
               <Button
                 type="submit"
                 className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-md transition-all"
-                disabled={!captchaVerified}
+                disabled={!captchaVerified || loading}
               >
-                Login
+                {loading ? "Logging in..." : "Login"}
               </Button>
             </form>
           </Form>
 
-          {/* OR Divider */}
-         
+          {/* Create Account Link */}
+          <div className="mt-6 text-center">
+            <p className="text-white/70 text-sm">
+              Don't have an account?{" "}
+              <Link
+                to="/admin/register"
+                className="text-indigo-300 hover:text-indigo-200"
+              >
+                Create Account
+              </Link>
+            </p>
+          </div>
         </CardContent>
       </Card>
     </div>

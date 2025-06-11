@@ -7,8 +7,9 @@ const studentRoutes = require("./routes/studentRoutes");
 const performanceRoutes = require("./routes/performanceRoutes");
 const internshipRoutes = require("./routes/internshipRoutes");
 const placementRoutes = require("./routes/placementRoutes");
-const finialRoutes = require("./routes/finialRoutes");
+const adminRoutes = require("./routes/adminRoutes"); // Keep this since we created it
 const errorHandler = require("./middleware/errorHandler");
+const helmet = require("helmet"); // Add helmet for security
 const path = require("path");
 
 dotenv.config();
@@ -31,7 +32,7 @@ app.use(limiter);
 
 app.use(
     cors({
-        origin: ["http://localhost:5173"],
+        origin: ["http://localhost:5173", "http://localhost:5174", "http://localhost:5000"],
         methods: ["GET", "POST", "PATCH", "OPTIONS", "DELETE", "PUT"],
         allowedHeaders: ["Content-Type", "Authorization"],
         credentials: true,
@@ -39,14 +40,15 @@ app.use(
 );
 
 app.use(express.json());
+app.use(helmet()); // Added for security headers
 
-app.use("/uploads", express.static(path.join(__dirname, "Uploads")));
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.use("/api/students", studentRoutes);
 app.use("/api/performance", performanceRoutes);
 app.use("/api/internships", internshipRoutes);
 app.use("/api/placements", placementRoutes);
-app.use("/api/finials", finialRoutes);
+app.use("/api/admin", adminRoutes);
 
 // Handle 404 errors with JSON response
 app.use((req, res, next) => {

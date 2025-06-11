@@ -300,7 +300,6 @@ function Performance() {
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Phone Number</TableHead>
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">Email</TableHead>
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Start Date</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">End Date</TableHead>
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Completion Date</TableHead>
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Course</TableHead>
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Internship</TableHead>
@@ -333,7 +332,6 @@ function Performance() {
                       <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.phoneNo || "N/A"}</TableCell>
                       <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">{student.email || "N/A"}</TableCell>
                       <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipstartdate || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipenddate || "N/A"}</TableCell>
                       <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipCompletionDate || "N/A"}</TableCell>
                       <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.courseName || "N/A"}</TableCell>
                       <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.alignedInternship || "N/A"}</TableCell>
@@ -399,7 +397,6 @@ function Performance() {
                         <FormControl>
                           <Button
                             variant="outline"
-                            role="combobox"
                             className={cn(
                               "w-full justify-between bg-white/90 border-primary-200/50 text-primary-900",
                               !field.value && "text-primary-500"
@@ -410,7 +407,7 @@ function Performance() {
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
-                      <PopoverContent className="w-full p-0 bg-white/90 border-primary-100/50">
+                      <PopoverContent className="w-full p-0 bg-white/90 rounded-lg border-primary-200/50">
                         <Command>
                           <CommandInput
                             placeholder="Search student..."
@@ -459,11 +456,11 @@ function Performance() {
                       disabled={!isEditFieldsEnabled}
                     >
                       <FormControl>
-                        <SelectTrigger className="bg-white/90 border-primary-200/50 text-primary-900">
+                        <SelectTrigger className="bg-white/90 border-primary-200/50 rounded-lg text-gray-900">
                           <SelectValue placeholder="Select performance" />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent className="bg-white/90 border-primary-100/50">
+                      <SelectContent className="bg-white rounded-lg border-primary-200/50">
                         <SelectItem value="Average">Average</SelectItem>
                         <SelectItem value="Good">Good</SelectItem>
                         <SelectItem value="Excellent">Excellent</SelectItem>
@@ -489,9 +486,9 @@ function Performance() {
                           value={field.value}
                           onChange={(e) => field.onChange(Number(e.target.value))}
                           disabled={!isEditFieldsEnabled}
-                          className="w-full h-2 bg-primary-200 rounded-lg appearance-none cursor-pointer disabled:opacity-50"
+                          className="w-full h-2 bg-gray-200 rounded-full appearance-none cursor-pointer disabled:opacity-80"
                         />
-                        <span className="text-primary-900 text-sm">{field.value}</span>
+                        <span className="text-gray-900 text-sm">{field.value}</span>
                       </div>
                     </FormControl>
                     <FormMessage />
@@ -503,13 +500,13 @@ function Performance() {
                   type="button"
                   variant="outline"
                   onClick={() => setShowEditDialog(false)}
-                  className="border-primary-200/50 text-primary-900 hover:bg-primary-50/50"
+                  className="border-primary-200/50 rounded-lg text-gray-900 hover:bg-gray-100/50"
                 >
                   Cancel
                 </Button>
                 <Button
                   type="submit"
-                  className="bg-primary-500 hover:bg-primary-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                  className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-all duration-300 ease-in-out transform hover:scale-105"
                   disabled={!isEditFieldsEnabled}
                 >
                   Save
@@ -520,10 +517,10 @@ function Performance() {
         </DialogContent>
       </Dialog>
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
+        <DialogContent className="sm:max-w-[425px] bg-white/90 rounded-lg border-primary-200/50 shadow-xl">
           <DialogHeader>
-            <DialogTitle className="text-primary-900">Confirm Deletion</DialogTitle>
-            <DialogDescription className="text-primary-700">
+            <DialogTitle className="text-gray-900">Confirm Deletion</DialogTitle>
+            <DialogDescription className="text-gray-700">
               Are you sure you want to delete this student? This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
@@ -531,13 +528,13 @@ function Performance() {
             <Button
               variant="outline"
               onClick={cancelDelete}
-              className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+              className="bg-gray-100/80 hover:bg-gray-200/60 text-gray-900 rounded-lg transition-all duration-300 ease-in-out transform hover:scale-105"
             >
               Cancel
             </Button>
             <Button
               onClick={confirmDelete}
-              className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+              className="bg-red-500 hover:bg-red-600 text-white rounded-lg transition-all duration-300 ease-in-out transform hover:scale-105"
             >
               Delete
             </Button>
@@ -545,10 +542,10 @@ function Performance() {
         </DialogContent>
       </Dialog>
       <Dialog open={showBulkDeleteDialog} onOpenChange={setShowBulkDeleteDialog}>
-        <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
+        <DialogContent className="sm:max-w-[425px] bg-white/90 rounded-lg border-primary-200/50 shadow-xl">
           <DialogHeader>
-            <DialogTitle className="text-primary-900">Confirm Bulk Deletion</DialogTitle>
-            <DialogDescription className="text-primary-700">
+            <DialogTitle className="text-gray-900">Confirm Bulk Deletion</DialogTitle>
+            <DialogDescription className="text-gray-700">
               Are you sure you want to delete {selectedRows.length} student(s)? This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
@@ -556,13 +553,13 @@ function Performance() {
             <Button
               variant="outline"
               onClick={cancelBulkDelete}
-              className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+              className="bg-gray-100/80 hover:bg-gray-200/60 text-gray-900 rounded-lg transition-all duration-300 ease-in-out transform hover:scale-105"
             >
               Cancel
             </Button>
             <Button
               onClick={confirmBulkDelete}
-              className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+              className="bg-red-500 hover:bg-red-600 text-white rounded-lg transition-all duration-300 ease-in-out transform hover:scale-105"
             >
               Delete
             </Button>

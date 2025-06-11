@@ -1,11 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import ReCAPTCHA from "react-google-recaptcha";
 import xss from "xss";
-import bgImage from '@/assets/bgimage.jpg';
-import { Eye, EyeOff } from 'lucide-react';
+import bgImage from "@/assets/bgimage.jpg";
+import { Eye, EyeOff } from "lucide-react";
+import { useNavigate, Link, useLocation } from "react-router-dom"; // ✅ Added useNavigate
 
 import { Button } from "@/components/ui/button";
 import {
@@ -18,8 +19,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link, useLocation } from "react-router-dom";
 
+// ✅ Secure Zod Schema
 const formSchema = z.object({
   email: z
     .string()
@@ -44,6 +45,7 @@ export default function AdminLogin() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate(); // ✅ Required to redirect after login
   const [successMessage, setSuccessMessage] = useState(
     location.state?.registered ? "Registration successful! Please login." : ""
   );
@@ -52,22 +54,6 @@ export default function AdminLogin() {
     resolver: zodResolver(formSchema),
     defaultValues: { email: "", password: "" },
   });
-
-  // Redirect if already logged in
-  useEffect(() => {
-    const token = localStorage.getItem("adminToken");
-    if (token) {
-      window.location.href = "/";
-    }
-  }, []);
-
-  // Clear success message after 5s
-  useEffect(() => {
-    if (successMessage) {
-      const timer = setTimeout(() => setSuccessMessage(""), 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [successMessage]);
 
   const onSubmit = async (data) => {
     if (!captchaVerified) {
@@ -91,11 +77,10 @@ export default function AdminLogin() {
         throw new Error(result.message || "Login failed");
       }
 
-      // ✅ Save token
-      localStorage.setItem("adminToken", result.token);
+      localStorage.setItem("token", result.token); // ✅ Save token
+      console.log("Login successful:", result);
+      navigate("/"); // ✅ Redirect to dashboard
 
-      // ✅ Redirect
-      window.location.href = "/";
     } catch (err) {
       setError(err.message);
     } finally {
@@ -114,7 +99,9 @@ export default function AdminLogin() {
 
       <Card className="relative z-10 w-full max-w-md bg-white/10 backdrop-blur-lg border border-white/20 shadow-xl rounded-2xl p-6">
         <CardHeader className="text-center">
-          <CardTitle className="text-3xl font-bold text-white">Admin Login</CardTitle>
+          <CardTitle className="text-3xl font-bold text-white">
+            Admin Login
+          </CardTitle>
         </CardHeader>
 
         <CardContent>
@@ -137,7 +124,9 @@ export default function AdminLogin() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-white font-medium">Email</FormLabel>
+                    <FormLabel className="text-white font-medium">
+                      Email
+                    </FormLabel>
                     <FormControl>
                       <Input
                         placeholder="admin@example.com"
@@ -155,7 +144,9 @@ export default function AdminLogin() {
                 name="password"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-white font-medium">Password</FormLabel>
+                    <FormLabel className="text-white font-medium">
+                      Password
+                    </FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Input
@@ -207,7 +198,10 @@ export default function AdminLogin() {
           <div className="mt-6 text-center">
             <p className="text-white/70 text-sm">
               Don't have an account?{" "}
-              <Link to="/admin/register" className="text-indigo-300 hover:text-indigo-200">
+              <Link
+                to="/admin/register"
+                className="text-indigo-300 hover:text-indigo-200"
+              >
                 Create Account
               </Link>
             </p>

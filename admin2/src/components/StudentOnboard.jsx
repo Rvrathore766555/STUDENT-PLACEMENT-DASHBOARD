@@ -60,7 +60,16 @@ import {
   BreadcrumbLink,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"; // Import ShadCN breadcrumb components
+} from "@/components/ui/breadcrumb";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationPrevious,
+  PaginationNext,
+  PaginationEllipsis,
+} from "@/components/ui/pagination"; // Import pagination components
 
 const StudentOnboard = () => {
   const [students, setStudents] = useState([]);
@@ -85,7 +94,9 @@ const StudentOnboard = () => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleteStudentId, setDeleteStudentId] = useState(null);
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
-  const [sortDirection, setSortDirection] = useState("asc"); // New state for sort direction
+  const [sortDirection, setSortDirection] = useState("asc");
+  const [currentPage, setCurrentPage] = useState(1); // Add state for current page
+  const rowsPerPage = 5; // Set rows per page to 5
   const tableRef = useRef(null);
 
   // Helper function to format date to DD/MM/YYYY
@@ -267,6 +278,7 @@ const StudentOnboard = () => {
       setCompletedRows(
         new Set(sortedStudents.filter((s) => s.sCompleted).map((s) => s._id))
       );
+      setCurrentPage(1); // Reset to first page when data is fetched
     } catch (error) {
       console.error("Error fetching students:", error.message);
       toast.error("Failed to fetch students.");
@@ -309,7 +321,7 @@ const StudentOnboard = () => {
       const phoneRegex = /^\d{10}$/;
       if (!phoneRegex.test(formData.phoneNo.trim())) {
         return toast.error("Phone number must be exactly 10 digits.");
-      } // Removed invalid character `Đ` and added semicolon
+      }
 
       if (!/^[A-Za-z\s]{3,50}$/.test(formData.name.trim())) {
         return toast.error(
@@ -612,10 +624,11 @@ const StudentOnboard = () => {
 
   // Handle select all checkboxes
   const handleSelectAll = () => {
-    if (selectedRows.length === students.length) {
+    const visibleStudents = paginatedStudents.map((student) => student._id);
+    if (selectedRows.length === visibleStudents.length) {
       setSelectedRows([]);
     } else {
-      setSelectedRows(students.map((student) => student._id));
+      setSelectedRows(visibleStudents);
     }
   };
 
@@ -683,6 +696,45 @@ const StudentOnboard = () => {
   const sortedStudents = [...students].sort((a, b) => {
     return sortDirection === "asc" ? 1 : -1;
   });
+
+  // Calculate pagination details
+  const totalPages = Math.ceil(sortedStudents.length / rowsPerPage);
+  const startIndex = (currentPage - 1) * rowsPerPage;
+  const endIndex = startIndex + rowsPerPage;
+  const paginatedStudents = sortedStudents.slice(startIndex, endIndex);
+
+  // Handle page change
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+    setSelectedRows([]); // Reset selected rows when changing pages
+    if (tableRef.current) {
+      tableRef.current.scrollTop = 0; // Scroll to top of table on page change
+    }
+  };
+
+  // Generate page numbers with ellipsis
+  const getPageNumbers = () => {
+    const maxPagesToShow = 5;
+    const pages = [];
+    let startPage = Math.max(1, currentPage - 2);
+    let endPage = Math.min(totalPages, startPage + maxPagesToShow - 1);
+
+    if (endPage - startPage + 1 < maxPagesToShow) {
+      startPage = Math.max(1, endPage - maxPagesToShow + 1);
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      pages.push(i);
+    }
+
+    return {
+      pages,
+      showLeftEllipsis: startPage > 1,
+      showRightEllipsis: endPage < totalPages,
+    };
+  };
+
+  const { pages, showLeftEllipsis, showRightEllipsis } = getPageNumbers();
 
   // Fetch students on component mount
   useEffect(() => {
@@ -1030,7 +1082,10 @@ const StudentOnboard = () => {
                       {showDeleteMode && (
                         <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
                           <Checkbox
-                            checked={selectedRows.length === students.length}
+                            checked={
+                              selectedRows.length ===
+                              paginatedStudents.length
+                            }
                             onCheckedChange={handleSelectAll}
                             className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                           />
@@ -1107,7 +1162,7 @@ const StudentOnboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {sortedStudents.map((student, index) => (
+                    {paginatedStudents.map((student, index) => (
                       <TableRow
                         key={student._id || index}
                         className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
@@ -1232,6 +1287,80 @@ const StudentOnboard = () => {
                     ))}
                   </TableBody>
                 </Table>
+                {/* Add Pagination Component */}
+                {totalPages > 1 && (
+                  <Pagination className="mt-4">
+                    <PaginationContent>
+                      <PaginationItem>
+                        <PaginationPrevious
+                          onClick={() =>
+                            handlePageChange(Math.max(1, currentPage - 1))
+                          }
+                          className={
+                            currentPage === 1
+                              ? "pointer-events-none opacity-50"
+                              : "cursor-pointer"
+                          }
+                        />
+                      </PaginationItem>
+                      {showLeftEllipsis && (
+                        <>
+                          <PaginationItem>
+                            <PaginationLink
+                              onClick={() => handlePageChange(1)}
+                              className="cursor-pointer"
+                            >
+                              1
+                            </PaginationLink>
+                          </PaginationItem>
+                          <PaginationItem>
+                            <PaginationEllipsis />
+                          </PaginationItem>
+                        </>
+                      )}
+                      {pages.map((page) => (
+                        <PaginationItem key={page}>
+                          <PaginationLink
+                            onClick={() => handlePageChange(page)}
+                            isActive={currentPage === page}
+                            className="cursor-pointer"
+                          >
+                            {page}
+                          </PaginationLink>
+                        </PaginationItem>
+                      ))}
+                      {showRightEllipsis && (
+                        <>
+                          <PaginationItem>
+                            <PaginationEllipsis />
+                          </PaginationItem>
+                          <PaginationItem>
+                            <PaginationLink
+                              onClick={() => handlePageChange(totalPages)}
+                              className="cursor-pointer"
+                            >
+                              {totalPages}
+                            </PaginationLink>
+                          </PaginationItem>
+                        </>
+                      )}
+                      <PaginationItem>
+                        <PaginationNext
+                          onClick={() =>
+                            handlePageChange(
+                              Math.min(totalPages, currentPage + 1)
+                            )
+                          }
+                          className={
+                            currentPage === totalPages
+                              ? "pointer-events-none opacity-50"
+                              : "cursor-pointer"
+                          }
+                        />
+                      </PaginationItem>
+                    </PaginationContent>
+                  </Pagination>
+                )}
               </div>
             )}
           </CardContent>

@@ -259,7 +259,7 @@ function Performance() {
                   className="bg-blue-500 hover:bg-blue-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                 >
                   <Pencil className="h-4 w-4" />
-                  Update Performance
+                  Create Performance
                 </Button>
                 {showUpdateDropdown && (
                   <Popover open={showUpdateDropdown} onOpenChange={setShowUpdateDropdown}>

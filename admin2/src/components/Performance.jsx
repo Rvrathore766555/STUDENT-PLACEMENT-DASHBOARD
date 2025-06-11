@@ -8,21 +8,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { MoreVertical, Trash2, ArrowUp, ArrowDown, Check, ChevronsUpDown, Pencil } from "lucide-react";
+import { MoreVertical, Trash2, ArrowUp, ArrowDown, Pencil } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import axios from "axios";
 import { toast, Toaster } from "react-hot-toast";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-} from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
 
 // Form validation schema for edit form
 const editFormSchema = z.object({
@@ -42,8 +33,7 @@ function Performance() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleteStudentId, setDeleteStudentId] = useState(null);
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
-  const [searchResults, setSearchResults] = useState([]);
-  const [isSearching, setIsSearching] = useState(false);
+  const [nameSuggestions, setNameSuggestions] = useState([]);
   const tableRef = useRef(null);
 
   // Initialize form for editing students
@@ -70,25 +60,47 @@ function Performance() {
     }
   };
 
-  // Search students by name
-  const searchStudents = async (query) => {
+  // Fetch name suggestions based on input
+  const fetchNameSuggestions = async (query) => {
     if (!query) {
-      setSearchResults([]);
-      setIsSearching(false);
+      setNameSuggestions([]);
       return;
     }
-    setIsSearching(true);
     try {
       const response = await axios.get(`http://localhost:5000/api/performance?name=${encodeURIComponent(query)}`, {
         timeout: 5000,
       });
-      setSearchResults(response.data.data || []);
+      const names = [...new Set(response.data.data.map((item) => item.name))].filter((name) =>
+        name.toLowerCase().includes(query.toLowerCase())
+      );
+      setNameSuggestions(names);
     } catch (error) {
-      console.error("Error searching students:", error.message, error.stack);
-      toast.error("Failed to search students.");
-      setSearchResults([]);
-    } finally {
-      setIsSearching(false);
+      console.error("Error fetching name suggestions:", error.message, error.stack);
+      toast.error("Failed to fetch name suggestions.");
+      setNameSuggestions([]);
+    }
+  };
+
+  // Fetch student details based on selected name
+  const fetchStudentDetails = async (selectedName) => {
+    try {
+      const response = await axios.get(`http://localhost:5000/api/performance?name=${encodeURIComponent(selectedName)}`, {
+        timeout: 5000,
+      });
+      const student = response.data.data.find((item) => item.name === selectedName);
+      if (student) {
+        setSelectedStudentId(student._id);
+        editForm.setValue("name", student.name || "");
+        editForm.setValue("performance", student.performance || "Average");
+        editForm.setValue("projectsDone", student.projectsDone !== undefined ? student.projectsDone : 0);
+      } else {
+        toast.error("No matching student found.");
+        setSelectedStudentId(null);
+      }
+    } catch (error) {
+      console.error("Error fetching student details:", error.message, error.stack);
+      toast.error("Failed to fetch student details.");
+      setSelectedStudentId(null);
     }
   };
 
@@ -184,6 +196,7 @@ function Performance() {
       performance: student.performance || "Average",
       projectsDone: student.projectsDone !== undefined ? student.projectsDone : 0,
     });
+    setNameSuggestions([]);
     setShowEditDialog(true);
   };
 
@@ -195,32 +208,62 @@ function Performance() {
       projectsDone: 0,
     });
     setSelectedStudentId(null);
-    setSearchResults([]);
+    setNameSuggestions([]);
     setShowEditDialog(true);
   };
 
   // Handle edit form submission
   const handleEditSubmit = async (values) => {
-    if (!selectedStudentId) {
-      toast.error("Please select a student to update.");
-      return;
-    }
     try {
-      const response = await axios.put(`http://localhost:5000/api/performance/${selectedStudentId}`, {
-        performance: values.performance,
-        projectsDone: values.projectsDone,
-      });
+      let response;
+      if (selectedStudentId) {
+        // Update existing performance
+        response = await axios.put(`http://localhost:5000/api/performance/${selectedStudentId}`, {
+          performance: values.performance,
+          projectsDone: values.projectsDone,
+        });
+      } else {
+        // Create new performance
+        const student = students.find((s) => s.name === values.name);
+        if (!student) {
+          toast.error("Selected student not found in database.");
+          return;
+        }
+        response = await axios.post(`http://localhost:5000/api/performance`, {
+          name: student.name,
+          email: student.email,
+          phoneNo: student.phoneNo,
+          batch: student.batch,
+          startYear: student.startYear,
+          endYear: student.endYear,
+          courseName: student.courseName,
+          skills: student.skills,
+          resume: student.resume,
+          hrRound: student.hrRound,
+          techRound: student.techRound,
+          alignedInternship: student.alignedInternship,
+          companyName: student.companyName,
+          domain: student.domain,
+          hrContact: student.hrContact,
+          internshipstartdate: student.internshipstartdate,
+          internshipenddate: student.internshipenddate,
+          internshipCompletionDate: student.internshipCompletionDate,
+          performance: values.performance,
+          projectsDone: values.projectsDone,
+        });
+      }
       if (response.data.success) {
         await fetchStudents();
         setShowEditDialog(false);
         setSelectedStudentId(null);
-        toast.success("Student performance updated successfully!");
+        setNameSuggestions([]);
+        toast.success(selectedStudentId ? "Student performance updated successfully!" : "Student performance created successfully!");
       } else {
-        toast.error(response.data.error || "Failed to update student performance.");
+        toast.error(response.data.error || "Failed to process student performance.");
       }
     } catch (error) {
-      console.error("Error updating student:", error.message, error.stack);
-      toast.error("Failed to update student performance.");
+      console.error("Error processing student performance:", error.message, error.stack);
+      toast.error("Failed to process student performance.");
     }
   };
 
@@ -230,8 +273,21 @@ function Performance() {
     setSelectedRows([]);
   };
 
+  // Handle name input change
+  const handleNameChange = (value) => {
+    editForm.setValue("name", value);
+    fetchNameSuggestions(value);
+  };
+
+  // Handle name selection
+  const handleNameSelect = (name) => {
+    editForm.setValue("name", name);
+    setNameSuggestions([]);
+    fetchStudentDetails(name);
+  };
+
   // Check if other fields should be enabled
-  const isEditFieldsEnabled = !!selectedStudentId;
+  const isEditFieldsEnabled = !!editForm.watch("name");
 
   return (
     <main className="flex-1 p-6 bg-transparent overflow-auto relative">
@@ -379,9 +435,9 @@ function Performance() {
       <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
         <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
           <DialogHeader>
-            <DialogTitle className="text-primary-900">Update Student Performance</DialogTitle>
+            <DialogTitle className="text-primary-900">{selectedStudentId ? "Update Student Performance" : "Create Student Performance"}</DialogTitle>
             <DialogDescription className="text-primary-700">
-              Select a student and update their performance details.
+              {selectedStudentId ? "Select a student and update their performance details." : "Select a student to create a new performance record."}
             </DialogDescription>
           </DialogHeader>
           <Form {...editForm}>
@@ -390,56 +446,29 @@ function Performance() {
                 control={editForm.control}
                 name="name"
                 render={({ field }) => (
-                  <FormItem className="flex flex-col">
+                  <FormItem className="flex flex-col relative">
                     <FormLabel className="text-primary-900">Name</FormLabel>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            variant="outline"
-                            className={cn(
-                              "w-full justify-between bg-white/90 border-primary-200/50 text-primary-900",
-                              !field.value && "text-primary-500"
-                            )}
+                    <FormControl>
+                      <Input
+                        {...field}
+                        placeholder="Enter student name"
+                        onChange={(e) => handleNameChange(e.target.value)}
+                        className="bg-white/90 border-primary-200/50 rounded-lg text-gray-900"
+                      />
+                    </FormControl>
+                    {nameSuggestions.length > 0 && (
+                      <ul className="absolute top-full left-0 w-full bg-white/90 border-primary-200/50 rounded-lg shadow-lg max-h-40 overflow-y-auto z-10">
+                        {nameSuggestions.map((name) => (
+                          <li
+                            key={name}
+                            className="p-2 hover:bg-primary-50/80 cursor-pointer transition-all duration-300 ease-in-out-quart"
+                            onClick={() => handleNameSelect(name)}
                           >
-                            {field.value || "Select student"}
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-full p-0 bg-white/90 rounded-lg border-primary-200/50">
-                        <Command>
-                          <CommandInput
-                            placeholder="Search student..."
-                            className="h-9"
-                            onValueChange={(value) => searchStudents(value)}
-                          />
-                          <CommandEmpty>{isSearching ? "Searching..." : "No student found."}</CommandEmpty>
-                          <CommandGroup>
-                            {searchResults.map((student) => (
-                              <CommandItem
-                                key={student._id}
-                                value={student.name}
-                                onSelect={() => {
-                                  field.onChange(student.name);
-                                  setSelectedStudentId(student._id);
-                                  editForm.setValue("performance", student.performance || "Average");
-                                  editForm.setValue("projectsDone", student.projectsDone !== undefined ? student.projectsDone : 0);
-                                }}
-                              >
-                                {student.name}
-                                <Check
-                                  className={cn(
-                                    "ml-auto h-4 w-4",
-                                    field.value === student.name ? "opacity-100" : "opacity-0"
-                                  )}
-                                />
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
+                            {name}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -499,7 +528,10 @@ function Performance() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setShowEditDialog(false)}
+                  onClick={() => {
+                    setShowEditDialog(false);
+                    setNameSuggestions([]);
+                  }}
                   className="border-primary-200/50 rounded-lg text-gray-900 hover:bg-gray-100/50"
                 >
                   Cancel
@@ -509,7 +541,7 @@ function Performance() {
                   className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-all duration-300 ease-in-out transform hover:scale-105"
                   disabled={!isEditFieldsEnabled}
                 >
-                  Save
+                  {selectedStudentId ? "Save" : "Create"}
                 </Button>
               </DialogFooter>
             </form>
@@ -559,7 +591,7 @@ function Performance() {
             </Button>
             <Button
               onClick={confirmBulkDelete}
-              className="bg-red-500 hover:bg-red-600 text-white rounded-lg transition-all duration-300 ease-in-out transform hover:scale-105"
+              className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
             >
               Delete
             </Button>

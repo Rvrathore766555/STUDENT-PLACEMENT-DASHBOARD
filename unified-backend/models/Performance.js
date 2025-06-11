@@ -83,11 +83,11 @@ const performanceSchema = new mongoose.Schema({
     performance: {
         type: String,
         enum: ["Average", "Good", "Excellent"],
-
+        default: undefined,
     },
     projectsDone: {
         type: Number,
-
+        default: undefined,
     },
 }, { timestamps: true });
 

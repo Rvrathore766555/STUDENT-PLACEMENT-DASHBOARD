@@ -18,8 +18,8 @@ import { toast, Toaster } from "react-hot-toast";
 // Form validation schema for edit form
 const editFormSchema = z.object({
   name: z.string().min(1, { message: "Name is required" }),
-  performance: z.enum(["Average", "Good", "Excellent"], { message: "Performance rating is required" }),
-  projectsDone: z.number().min(0).max(50, { message: "Projects done must be between 0 and 50" }),
+  performance: z.enum(["Average", "Good", "Excellent"], { message: "Performance rating is required" }).optional(),
+  projectsDone: z.number().min(0).max(50, { message: "Projects done must be between 0 and 50" }).optional(),
 });
 
 function Performance() {
@@ -41,8 +41,8 @@ function Performance() {
     resolver: zodResolver(editFormSchema),
     defaultValues: {
       name: "",
-      performance: "Average",
-      projectsDone: 0,
+      performance: "",
+      projectsDone: "",
     },
   });
 
@@ -91,8 +91,8 @@ function Performance() {
       if (student) {
         setSelectedStudentId(student._id);
         editForm.setValue("name", student.name || "");
-        editForm.setValue("performance", student.performance || "Average");
-        editForm.setValue("projectsDone", student.projectsDone !== undefined ? student.projectsDone : 0);
+        editForm.setValue("performance", student.performance || "");
+        editForm.setValue("projectsDone", student.projectsDone !== undefined ? student.projectsDone : "");
       } else {
         toast.error("No matching student found.");
         setSelectedStudentId(null);
@@ -193,8 +193,8 @@ function Performance() {
     setSelectedStudentId(student._id);
     editForm.reset({
       name: student.name || "",
-      performance: student.performance || "Average",
-      projectsDone: student.projectsDone !== undefined ? student.projectsDone : 0,
+      performance: student.performance || "",
+      projectsDone: student.projectsDone !== undefined ? student.projectsDone : "",
     });
     setNameSuggestions([]);
     setShowEditDialog(true);
@@ -204,8 +204,8 @@ function Performance() {
   const handleCreatePerformance = () => {
     editForm.reset({
       name: "",
-      performance: "Average",
-      projectsDone: 0,
+      performance: "",
+      projectsDone: "",
     });
     setSelectedStudentId(null);
     setNameSuggestions([]);
@@ -219,8 +219,8 @@ function Performance() {
       if (selectedStudentId) {
         // Update existing performance
         response = await axios.put(`http://localhost:5000/api/performance/${selectedStudentId}`, {
-          performance: values.performance,
-          projectsDone: values.projectsDone,
+          performance: values.performance || undefined,
+          projectsDone: values.projectsDone !== undefined ? values.projectsDone : undefined,
         });
       } else {
         // Create new performance
@@ -248,8 +248,8 @@ function Performance() {
           internshipstartdate: student.internshipstartdate,
           internshipenddate: student.internshipenddate,
           internshipCompletionDate: student.internshipCompletionDate,
-          performance: values.performance,
-          projectsDone: values.projectsDone,
+          performance: values.performance || undefined,
+          projectsDone: values.projectsDone !== undefined ? values.projectsDone : undefined,
         });
       }
       if (response.data.success) {
@@ -394,8 +394,8 @@ function Performance() {
                       <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">{student.hrRound || "N/A"}</TableCell>
                       <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">{student.techRound || "N/A"}</TableCell>
                       <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.skills?.join(", ") || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.performance || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.projectsDone !== undefined ? student.projectsDone : "N/A"}</TableCell>
+                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.performance || ""}</TableCell>
+                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.projectsDone !== undefined ? student.projectsDone : ""}</TableCell>
                       <TableCell className="p-4">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -512,12 +512,12 @@ function Performance() {
                           min="0"
                           max="50"
                           step="1"
-                          value={field.value}
+                          value={field.value || 0}
                           onChange={(e) => field.onChange(Number(e.target.value))}
                           disabled={!isEditFieldsEnabled}
                           className="w-full h-2 bg-gray-200 rounded-full appearance-none cursor-pointer disabled:opacity-80"
                         />
-                        <span className="text-gray-900 text-sm">{field.value}</span>
+                        <span className="text-gray-900 text-sm">{field.value || 0}</span>
                       </div>
                     </FormControl>
                     <FormMessage />
@@ -607,8 +607,8 @@ const formSchema = z.object({
   name: z.string().min(1, { message: "Name is required" }),
   email: z.string().email({ message: "Invalid email address" }).optional(),
   phoneNo: z.string().length(10, { message: "Phone number must be 10 digits" }).regex(/^[0-9]+$/, "Phone number must contain only digits").optional(),
-  performance: z.enum(["Average", "Good", "Excellent"], { message: "Performance rating is required" }),
-  projectsDone: z.number().min(0).max(50, { message: "Projects done must be between 0 and 50" }),
+  performance: z.enum(["Average", "Good", "Excellent"], { message: "Performance rating is required" }).optional(),
+  projectsDone: z.number().min(0).max(50, { message: "Projects done must be between 0 and 50" }).optional(),
   internshipstartdate: z.string().regex(
     /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
     "Start date must be in DD/MM/YYYY format"

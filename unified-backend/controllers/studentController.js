@@ -163,8 +163,8 @@ exports.markAsComplete = async(req, res, next) => {
             internshipstartdate: student.internshipstartdate || "",
             internshipenddate: student.internshipenddate || "",
             internshipCompletionDate: internshipCompletionDate,
-            performance: "Average",
-            projectsDone: 0,
+            performance: undefined,
+            projectsDone: undefined,
         };
 
         console.log("Creating performance record:", performanceData);

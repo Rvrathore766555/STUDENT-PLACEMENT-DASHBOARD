@@ -28,12 +28,13 @@ function Performance() {
   const [showDeleteMode, setShowDeleteMode] = useState(false);
   const [showScrollUp, setShowScrollUp] = useState(false);
   const [showScrollDown, setShowScrollDown] = useState(false);
-  const [showEditDialog, setShowEditDialog] = useState(false);
-  const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleteStudentId, setDeleteStudentId] = useState(null);
   const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
   const [nameSuggestions, setNameSuggestions] = useState([]);
+  const [view, setView] = useState("table"); // "table" or "form"
+  const [formMode, setFormMode] = useState("create"); // "create" or "edit"
+  const [selectedStudentId, setSelectedStudentId] = useState(null);
   const tableRef = useRef(null);
 
   // Initialize form for editing students
@@ -105,8 +106,10 @@ function Performance() {
   };
 
   useEffect(() => {
-    fetchStudents();
-  }, []);
+    if (view === "table") {
+      fetchStudents();
+    }
+  }, [view]);
 
   // Handle table scroll
   const handleScroll = () => {
@@ -197,7 +200,8 @@ function Performance() {
       projectsDone: student.projectsDone !== undefined ? student.projectsDone : "",
     });
     setNameSuggestions([]);
-    setShowEditDialog(true);
+    setFormMode("edit");
+    setView("form");
   };
 
   // Handle create performance button click
@@ -209,7 +213,8 @@ function Performance() {
     });
     setSelectedStudentId(null);
     setNameSuggestions([]);
-    setShowEditDialog(true);
+    setFormMode("create");
+    setView("form");
   };
 
   // Handle edit form submission
@@ -253,8 +258,7 @@ function Performance() {
         });
       }
       if (response.data.success) {
-        await fetchStudents();
-        setShowEditDialog(false);
+        setView("table");
         setSelectedStudentId(null);
         setNameSuggestions([]);
         toast.success(selectedStudentId ? "Student performance updated successfully!" : "Student performance created successfully!");
@@ -289,265 +293,364 @@ function Performance() {
   // Check if other fields should be enabled
   const isEditFieldsEnabled = !!editForm.watch("name");
 
+  // Handle form cancel
+  const handleFormCancel = () => {
+    setView("table");
+    setNameSuggestions([]);
+    editForm.reset();
+    setSelectedStudentId(null);
+  };
+
   return (
     <main className="flex-1 p-6 bg-transparent overflow-auto relative">
       <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
-      <Card className="card-hover border-primary-100/50 backdrop-blur-md">
-        <CardHeader>
-          <div className="flex justify-between items-center">
-            <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
-              Student Performance
-            </CardTitle>
-            <div className="flex gap-2">
-              <Button
-                onClick={handleCreatePerformance}
-                className="bg-blue-500 hover:bg-blue-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-              >
-                <Pencil className="h-4 w-4" />
-                Create Performance
-              </Button>
-              <Button
-                onClick={handleToggleDeleteMode}
-                className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
-                  showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
-                }`}
-              >
-                {showDeleteMode ? "Cancel Delete" : "Delete"}
-              </Button>
-              {showDeleteMode && (
+      <style>
+        {`
+          /* Style the range input track */
+          input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #e5e7eb; /* Tailwind bg-gray-200 */
+            border-radius: 9999px; /* Tailwind rounded-full */
+            outline: none;
+            cursor: pointer;
+            position: relative;
+            margin: 8px 0; /* Add vertical spacing for alignment */
+          }
+
+          /* Style the thumb */
+          input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            background: #3b82f6; /* Tailwind bg-blue-500 */
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            position: relative;
+            top: -4px; /* Center thumb vertically on track */
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Subtle shadow for depth */
+          }
+
+          input[type="range"]::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            background: #3b82f6; /* Tailwind bg-blue-500 */
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+          }
+
+          /* Style the filled track dynamically */
+          input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 9999px;
+            background: linear-gradient(
+              to right,
+              #3b82f6 calc((var(--value) / 50) * 100%), /* Tailwind bg-blue-500 */
+              #e5e7eb calc((var(--value) / 50) * 100%) /* Tailwind bg-gray-200 */
+            );
+          }
+
+          input[type="range"]::-moz-range-track {
+            height: 6px;
+            border-radius: 9999px;
+            background: #e5e7eb; /* Tailwind bg-gray-200 */
+          }
+
+          input[type="range"]::-moz-range-progress {
+            height: 6px;
+            border-radius: 9999px;
+            background: #3b82f6; /* Tailwind bg-blue-500 */
+          }
+
+          /* Hover effect for thumb */
+          input[type="range"]:hover::-webkit-slider-thumb {
+            background: #2563eb; /* Tailwind bg-blue-600 */
+          }
+
+          input[type="range"]:hover::-moz-range-thumb {
+            background: #2563eb; /* Tailwind bg-blue-600 */
+          }
+
+          /* Disabled state */
+          input[type="range"]:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+          }
+
+          /* Ensure thumb stays within track bounds */
+          input[type="range"]::-webkit-slider-thumb {
+            margin-top: 0;
+          }
+        `}
+      </style>
+      {view === "table" ? (
+        <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+          <CardHeader>
+            <div className="flex justify-between items-center">
+              <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+                Student Performance
+              </CardTitle>
+              <div className="flex gap-2">
                 <Button
-                  onClick={handleBulkDelete}
-                  className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                  disabled={selectedRows.length === 0}
+                  onClick={handleCreatePerformance}
+                  className="bg-blue-500 hover:bg-blue-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                 >
-                  <Trash2 className="h-4 w-4" />
-                  Confirm Delete
+                  <Pencil className="h-4 w-4" />
+                  Create Performance
                 </Button>
-              )}
+                <Button
+                  onClick={handleToggleDeleteMode}
+                  className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                    showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
+                  }`}
+                >
+                  {showDeleteMode ? "Cancel Delete" : "Delete"}
+                </Button>
+                {showDeleteMode && (
+                  <Button
+                    onClick={handleBulkDelete}
+                    className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                    disabled={selectedRows.length === 0}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Confirm Delete
+                  </Button>
+                )}
+              </div>
             </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {students.length === 0 ? (
-            <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
-              No data available
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md w-full table-auto shadow-[0_2px_8px_0_rgba(0,0,0,0.05)]">
-                <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
-                  <TableRow className="border-b border-primary-200/50">
-                    {showDeleteMode && (
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
-                        <Checkbox
-                          checked={selectedRows.length === students.length}
-                          onCheckedChange={handleSelectAll}
-                          className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                        />
-                      </TableHead>
-                    )}
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      <div className="flex items-center justify-center">
-                        Name
-                        {showScrollUp && <ArrowUp className="ml-2 h-4 w-4 text-primary-600" />}
-                        {showScrollDown && <ArrowDown className="ml-2 h-4 w-4 text-primary-600" />}
-                      </div>
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Phone Number</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">Email</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Start Date</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Completion Date</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Course</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Internship</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">HR Round</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">Tech Round</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Skills</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Performance Rating</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Projects Done</TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">Action</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {students.map((student, index) => (
-                    <TableRow
-                      key={student._id}
-                      className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
-                        index % 2 === 0 ? "bg-white/90" : "bg-primary-25/90"
-                      } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-[0_4px_12px_0_rgba(0,0,0,0.05),0_2px_8px_0_rgba(0,0,0,0.03)]`}
-                    >
+          </CardHeader>
+          <CardContent>
+            {students.length === 0 ? (
+              <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
+                No data available
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md w-full table-auto shadow-[0_2px_8px_0_rgba(0,0,0,0.05)]">
+                  <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
+                    <TableRow className="border-b border-primary-200/50">
                       {showDeleteMode && (
-                        <TableCell className="p-4">
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
                           <Checkbox
-                            checked={selectedRows.includes(student._id)}
-                            onCheckedChange={() => handleRowSelect(student._id)}
+                            checked={selectedRows.length === students.length}
+                            onCheckedChange={handleSelectAll}
                             className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                           />
-                        </TableCell>
+                        </TableHead>
                       )}
-                      <TableCell className="p-4 font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.name || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.phoneNo || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">{student.email || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipstartdate || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipCompletionDate || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.courseName || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.alignedInternship || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">{student.hrRound || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">{student.techRound || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.skills?.join(", ") || "N/A"}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.performance || ""}</TableCell>
-                      <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.projectsDone !== undefined ? student.projectsDone : ""}</TableCell>
-                      <TableCell className="p-4">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              className="hover:bg-primary-50/50 focus:bg-primary-50/50 rounded-full p-2 backdrop-blur-sm transform hover:scale-110 transition-all duration-300 ease-in-out-quart"
-                            >
-                              <MoreVertical className="h-4 w-4 text-primary-600" strokeWidth={2} />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
-                            <DropdownMenuItem
-                              className="flex items-center gap-2 p-2 hover:bg-blue-100/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-                              onClick={() => handleEdit(student)}
-                            >
-                              <Pencil className="h-4 w-4 text-blue-600" />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-                              onClick={() => handleDelete(student._id)}
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        <div className="flex items-center justify-center">
+                          Name
+                          {showScrollUp && <ArrowUp className="ml-2 h-4 w-4 text-primary-600" />}
+                          {showScrollDown && <ArrowDown className="ml-2 h-4 w-4 text-primary-600" />}
+                        </div>
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Phone Number</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">Email</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Start Date</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Completion Date</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Course</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Internship</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">HR Round</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">Tech Round</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Skills</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Performance Rating</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Projects Done</TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">Action</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
-        <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
-          <DialogHeader>
-            <DialogTitle className="text-primary-900">{selectedStudentId ? "Update Student Performance" : "Create Student Performance"}</DialogTitle>
-            <DialogDescription className="text-primary-700">
-              {selectedStudentId ? "Select a student and update their performance details." : "Select a student to create a new performance record."}
-            </DialogDescription>
-          </DialogHeader>
-          <Form {...editForm}>
-            <form onSubmit={editForm.handleSubmit(handleEditSubmit)} className="space-y-6">
-              <FormField
-                control={editForm.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem className="flex flex-col relative">
-                    <FormLabel className="text-primary-900">Name</FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        placeholder="Enter student name"
-                        onChange={(e) => handleNameChange(e.target.value)}
-                        className="bg-white/90 border-primary-200/50 rounded-lg text-gray-900"
-                      />
-                    </FormControl>
-                    {nameSuggestions.length > 0 && (
-                      <ul className="absolute top-full left-0 w-full bg-white/90 border-primary-200/50 rounded-lg shadow-lg max-h-40 overflow-y-auto z-10">
-                        {nameSuggestions.map((name) => (
-                          <li
-                            key={name}
-                            className="p-2 hover:bg-primary-50/80 cursor-pointer transition-all duration-300 ease-in-out-quart"
-                            onClick={() => handleNameSelect(name)}
-                          >
-                            {name}
-                          </li>
-                        ))}
-                      </ul>
+                  </TableHeader>
+                  <TableBody>
+                    {students.map((student, index) => (
+                      <TableRow
+                        key={student._id}
+                        className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
+                          index % 2 === 0 ? "bg-white/90" : "bg-primary-25/90"
+                        } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-[0_4px_12px_0_rgba(0,0,0,0.05),0_2px_8px_0_rgba(0,0,0,0.03)]`}
+                      >
+                        {showDeleteMode && (
+                          <TableCell className="p-4">
+                            <Checkbox
+                              checked={selectedRows.includes(student._id)}
+                              onCheckedChange={() => handleRowSelect(student._id)}
+                              className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                            />
+                          </TableCell>
+                        )}
+                        <TableCell className="p-4 font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.name || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.phoneNo || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">{student.email || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipstartdate || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipCompletionDate || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.courseName || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden max-w-[120px]">{student.alignedInternship || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-center max-w-[80px]">{student.hrRound || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-center max-w-[48px]">{student.techRound || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.skills?.join(", ") || "N/A"}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.performance || ""}</TableCell>
+                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.projectsDone !== undefined ? student.projectsDone : ""}</TableCell>
+                        <TableCell className="p-4">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                className="hover:bg-primary-50/50 focus:bg-primary-50/50 rounded-full p-2 backdrop-blur-sm transform hover:scale-110 transition-all duration-300 ease-in-out-quart"
+                              >
+                                <MoreVertical className="h-4 w-4 text-primary-600" strokeWidth={2} />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
+                              <DropdownMenuItem
+                                className="flex items-center gap-2 p-2 hover:bg-blue-100/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                onClick={() => handleEdit(student)}
+                              >
+                                <Pencil className="h-4 w-4 text-blue-600" />
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                onClick={() => handleDelete(student._id)}
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+              {formMode === "edit" ? "Update Student Performance" : "Create Student Performance"}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="p-6 bg-white/90 border-primary-100/50 rounded-xl shadow-md backdrop-blur-md animate-in slide-in-from-top">
+              <p className="text-primary-700 mb-6">
+                {formMode === "edit" ? "Select a student and update their performance details." : "Select a student to create a new performance record."}
+              </p>
+              <Form {...editForm}>
+                <form onSubmit={editForm.handleSubmit(handleEditSubmit)} className="space-y-6">
+                  <FormField
+                    control={editForm.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-col relative">
+                        <FormLabel className="text-primary-900">Name</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            placeholder="Enter student name"
+                            onChange={(e) => handleNameChange(e.target.value)}
+                            className="bg-white/90 border-primary-200/50 rounded-lg text-gray-900"
+                          />
+                        </FormControl>
+                        {nameSuggestions.length > 0 && (
+                          <ul className="absolute top-full left-0 w-full bg-white/90 border-primary-200/50 rounded-lg shadow-lg max-h-40 overflow-y-auto z-10">
+                            {nameSuggestions.map((name) => (
+                              <li
+                                key={name}
+                                className="p-2 hover:bg-primary-50/80 cursor-pointer transition-all duration-300 ease-in-out-quart"
+                                onClick={() => handleNameSelect(name)}
+                              >
+                                {name}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <FormMessage />
+                      </FormItem>
                     )}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={editForm.control}
-                name="performance"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-primary-900">Performance</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
+                  />
+                  <FormField
+                    control={editForm.control}
+                    name="performance"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-primary-900">Performance</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                          disabled={!isEditFieldsEnabled}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="bg-white/90 border-primary-200/50 rounded-lg text-gray-900">
+                              <SelectValue placeholder="Select performance" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent className="bg-white rounded-lg border-primary-200/50">
+                            <SelectItem value="Average">Average</SelectItem>
+                            <SelectItem value="Good">Good</SelectItem>
+                            <SelectItem value="Excellent">Excellent</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={editForm.control}
+                    name="projectsDone"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-primary-900">Projects Done</FormLabel>
+                        <FormControl>
+                          <div className="flex flex-col gap-2">
+                            <input
+                              type="range"
+                              min="0"
+                              max="50"
+                              step="1"
+                              value={field.value || 0}
+                              onChange={(e) => {
+                                field.onChange(Number(e.target.value));
+                                e.target.style.setProperty('--value', e.target.value);
+                              }}
+                              disabled={!isEditFieldsEnabled}
+                              className="w-full rounded-full appearance-none cursor-pointer disabled:opacity-80"
+                              style={{ '--value': field.value || 0 }}
+                            />
+                            <span className="text-gray-900 text-sm text-center">{field.value || 0}</span>
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <div className="flex justify-end gap-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleFormCancel}
+                      className="border-primary-200/50 rounded-lg text-gray-900 hover:bg-gray-100/50"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-all duration-300 ease-in-out transform hover:scale-105"
                       disabled={!isEditFieldsEnabled}
                     >
-                      <FormControl>
-                        <SelectTrigger className="bg-white/90 border-primary-200/50 rounded-lg text-gray-900">
-                          <SelectValue placeholder="Select performance" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent className="bg-white rounded-lg border-primary-200/50">
-                        <SelectItem value="Average">Average</SelectItem>
-                        <SelectItem value="Good">Good</SelectItem>
-                        <SelectItem value="Excellent">Excellent</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={editForm.control}
-                name="projectsDone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-primary-900">Projects Done</FormLabel>
-                    <FormControl>
-                      <div className="flex flex-col gap-2">
-                        <input
-                          type="range"
-                          min="0"
-                          max="50"
-                          step="1"
-                          value={field.value || 0}
-                          onChange={(e) => field.onChange(Number(e.target.value))}
-                          disabled={!isEditFieldsEnabled}
-                          className="w-full h-2 bg-gray-200 rounded-full appearance-none cursor-pointer disabled:opacity-80"
-                        />
-                        <span className="text-gray-900 text-sm">{field.value || 0}</span>
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setShowEditDialog(false);
-                    setNameSuggestions([]);
-                  }}
-                  className="border-primary-200/50 rounded-lg text-gray-900 hover:bg-gray-100/50"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  className="bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-all duration-300 ease-in-out transform hover:scale-105"
-                  disabled={!isEditFieldsEnabled}
-                >
-                  {selectedStudentId ? "Save" : "Create"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
+                      {formMode === "edit" ? "Save" : "Create"}
+                    </Button>
+                  </div>
+                </form>
+              </Form>
+            </div>
+          </CardContent>
+        </Card>
+      )}
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <DialogContent className="sm:max-w-[425px] bg-white/90 rounded-lg border-primary-200/50 shadow-xl">
           <DialogHeader>

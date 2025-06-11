@@ -16,7 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreVertical, Trash2, Edit } from "lucide-react";
+import { MoreVertical, Trash2 } from "lucide-react";
 import { Toaster } from "react-hot-toast";
 import toast from "react-hot-toast";
 
@@ -33,7 +33,9 @@ const FinalRecord = () => {
         const response = await fetch("http://localhost:5000/api/finials");
         const data = await response.json();
         if (data.success) {
-          setRecords(data.data);
+          // Sort records by createdAt in descending order (last in, first out)
+          const sortedRecords = data.data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+          setRecords(sortedRecords);
         } else {
           toast.error("Failed to fetch records");
         }
@@ -93,11 +95,6 @@ const FinalRecord = () => {
       toast.error("Error deleting records");
       console.error("Error deleting records:", error);
     }
-  };
-
-  // Handle edit (placeholder)
-  const handleEdit = () => {
-    alert("Edit functionality coming soon!");
   };
 
   // Handle delete
@@ -166,11 +163,7 @@ const FinalRecord = () => {
                 </Button>
                 <Button
                   onClick={handleToggleDeleteMode}
-                  className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
-                    showDeleteMode
-                      ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground"
-                      : ""
-                  }`}
+                  className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""}`}
                 >
                   {showDeleteMode ? "Cancel Delete" : "Delete"}
                 </Button>
@@ -231,12 +224,6 @@ const FinalRecord = () => {
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
                       Tech Round
                     </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                      Resume
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
-                      HR Contact
-                    </TableHead>
                     <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">
                       Email ID
                     </TableHead>
@@ -252,7 +239,7 @@ const FinalRecord = () => {
                   {records.length === 0 ? (
                     <TableRow>
                       <TableCell
-                        colSpan={showDeleteMode ? 16 : 15}
+                        colSpan={showDeleteMode ? 14 : 13}
                         className="p-4 text-center text-primary-600 font-medium"
                       >
                         No data available
@@ -280,8 +267,6 @@ const FinalRecord = () => {
                         <TableCell className="p-4">{record.skills.join(", ")}</TableCell>
                         <TableCell className="p-4">{record.hrRound}</TableCell>
                         <TableCell className="p-4">{record.techRound}</TableCell>
-                        <TableCell className="p-4">{record.resume}</TableCell>
-                        <TableCell className="p-4">{record.hrContact}</TableCell>
                         <TableCell className="p-4">{record.email}</TableCell>
                         <TableCell className="p-4">{record.phoneNo}</TableCell>
                         <TableCell className="p-4">
@@ -295,10 +280,6 @@ const FinalRecord = () => {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent>
-                              <DropdownMenuItem onClick={handleEdit}>
-                                <Edit className="h-4 w-4 mr-2" />
-                                Edit
-                              </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => handleDelete(record._id)}>
                                 <Trash2 className="h-4 w-4 mr-2" />
                                 Delete

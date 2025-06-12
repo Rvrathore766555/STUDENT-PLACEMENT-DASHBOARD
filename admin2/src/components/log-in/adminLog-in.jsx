@@ -77,7 +77,7 @@ export default function AdminLogin() {
         throw new Error(result.message || "Login failed");
       }
 
-      localStorage.setItem("token", result.token); // ✅ Save token
+       localStorage.setItem("adminToken", result.token); // ✅ Save token
       console.log("Login successful:", result);
       navigate("/"); // ✅ Redirect to dashboard
 

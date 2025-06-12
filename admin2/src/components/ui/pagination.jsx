@@ -18,17 +18,9 @@ const Pagination = ({ totalItems, onPageChange, onRowsPerPageChange, className }
   // Calculate total pages, ensuring rowsPerPage is never 0
   const totalPages = Math.ceil(safeTotalItems / (rowsPerPage || DEFAULT_ROWS_PER_PAGE));
 
-  // Reset to page 1 if rowsPerPage changes, and notify parent
-  useEffect(() => {
-    setCurrentPage(1);
-    if (typeof onRowsPerPageChange === "function") {
-      onRowsPerPageChange(rowsPerPage);
-    }
-  }, [rowsPerPage, onRowsPerPageChange]);
-
   // Update current page and notify parent
   const handlePageChange = (newPage) => {
-    if (newPage >= 1 && newPage <= totalPages) {
+    if (newPage >= 1 && newPage <= totalPages && newPage !== currentPage) {
       setCurrentPage(newPage);
       if (typeof onPageChange === "function") {
         onPageChange(newPage);
@@ -41,17 +33,20 @@ const Pagination = ({ totalItems, onPageChange, onRowsPerPageChange, className }
     const newValue = Number(value);
     // Ensure the value is a positive number, default to DEFAULT_ROWS_PER_PAGE if invalid
     const safeValue = isNaN(newValue) || newValue <= 0 ? DEFAULT_ROWS_PER_PAGE : newValue;
-    setRowsPerPage(safeValue);
+    if (safeValue !== rowsPerPage) {
+      setRowsPerPage(safeValue);
+      setCurrentPage(1); // Reset to page 1
+      if (typeof onRowsPerPageChange === "function") {
+        onRowsPerPageChange(safeValue);
+      }
+    }
   };
 
   return (
     <nav
       role="navigation"
       aria-label="pagination"
-      className={cn(
-        "mx-auto flex w-full justify-end items-center gap-4 py-4 text-gray-700",
-        className
-      )}
+      className={cn("mx-auto flex w-full justify-end items-center gap-4 py-4", className)}
     >
       <PaginationRowsPerPage
         value={rowsPerPage}
@@ -79,18 +74,17 @@ const Pagination = ({ totalItems, onPageChange, onRowsPerPageChange, className }
 };
 Pagination.displayName = "Pagination";
 
-const PaginationContent = React.forwardRef(({ className, ...props }, ref) => (
+const PaginationContent = ({ className, ...props }) => (
   <ul
-    ref={ref}
     className={cn("flex flex-row items-center gap-1", className)}
     {...props}
   />
-));
+);
 PaginationContent.displayName = "PaginationContent";
 
-const PaginationItem = React.forwardRef(({ className, ...props }, ref) => (
-  <li ref={ref} className={cn("", className)} {...props} />
-));
+const PaginationItem = ({ className, ...props }) => (
+  <li className={cn("", className)} {...props} />
+);
 PaginationItem.displayName = "PaginationItem";
 
 const PaginationLink = ({ className, isActive, disabled, size = "icon", ...props }) => (
@@ -101,8 +95,7 @@ const PaginationLink = ({ className, isActive, disabled, size = "icon", ...props
         variant: isActive ? "outline" : "ghost",
         size,
       }),
-      "rounded-full h-9 w-9 transition-all duration-200 hover:bg-gray-100",
-      disabled && "opacity-50 cursor-not-allowed hover:bg-transparent",
+      disabled && "opacity-50 cursor-not-allowed",
       className
     )}
     disabled={disabled}
@@ -166,12 +159,12 @@ PaginationLast.displayName = "PaginationLast";
 // Rows per page dropdown component
 const PaginationRowsPerPage = ({ value, onChange }) => (
   <div className="flex items-center gap-2">
-    <span className="text-sm font-medium text-gray-700">Rows per page</span>
+    <span className="text-sm text-gray-700">Rows per page</span>
     <Select value={value.toString()} onValueChange={(val) => onChange(Number(val))}>
-      <SelectTrigger className="w-20 h-9 border-gray-300 focus:ring-blue-500 focus:border-blue-500 rounded-md">
+      <SelectTrigger className="w-20 h-9 border-gray-300 focus:ring-primary-400 focus:border-primary-400">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent className="bg-white border-gray-200 shadow-lg rounded-md">
+      <SelectContent className="bg-white border-gray-200 shadow-lg">
         {[10, 20, 30, 40, 50].map((option) => (
           <SelectItem key={option} value={option.toString()}>
             {option}
@@ -185,7 +178,7 @@ PaginationRowsPerPage.displayName = "PaginationRowsPerPage";
 
 // Page label component
 const PaginationPageLabel = ({ currentPage, totalPages }) => (
-  <span className="text-sm font-medium text-gray-700 mx-2">
+  <span className="text-sm text-gray-700 mx-2">
     Page {currentPage} of {totalPages}
   </span>
 );

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,8 +21,50 @@ import { MoreVertical, Trash2 } from "lucide-react";
 import { Toaster, toast } from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationFirst,
+  PaginationPrevious,
+  PaginationNext,
+  PaginationLast,
+  PaginationRowsPerPage,
+  PaginationPageLabel,
+} from "@/components/ui/pagination";
 
 const API_BASE_URL = "http://localhost:5000/api";
+
+// Error Boundary Component
+class ErrorBoundary extends React.Component {
+  state = { hasError: false, error: null };
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error("ErrorBoundary caught an error:", error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-6 text-center">
+          <h2 className="text-xl font-bold text-red-600">Something went wrong.</h2>
+          <p className="text-gray-600 mt-2">{this.state.error?.message || "An unexpected error occurred."}</p>
+          <Button
+            onClick={() => this.setState({ hasError: false, error: null })}
+            className="mt-4 bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+          >
+            Try Again
+          </Button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 const FinalRecord = () => {
   const [records, setRecords] = useState([]);
@@ -38,6 +80,8 @@ const FinalRecord = () => {
     "Add Company",
   ]);
   const [batchOptions, setBatchOptions] = useState(["1-Year Diploma", "Add Batch"]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
 
   // React Hook Form for Create Form
   const createForm = useForm({
@@ -78,6 +122,32 @@ const FinalRecord = () => {
     fetchRecords();
   }, []);
 
+  // Pagination logic
+  const totalItems = records.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / rowsPerPage));
+  const currentData = useMemo(() => {
+    const startIndex = (currentPage - 1) * rowsPerPage;
+    const endIndex = Math.min(startIndex + rowsPerPage, totalItems);
+    return records.slice(startIndex, endIndex);
+  }, [records, currentPage, rowsPerPage, totalItems]);
+
+  // Handle page change
+  const handlePageChange = (newPage) => {
+    if (newPage !== currentPage) {
+      setCurrentPage(newPage);
+      setSelectedRows([]);
+    }
+  };
+
+  // Handle rows per page change
+  const handleRowsPerPageChange = (newRowsPerPage) => {
+    if (newRowsPerPage !== rowsPerPage) {
+      setRowsPerPage(newRowsPerPage);
+      setCurrentPage(1);
+      setSelectedRows([]);
+    }
+  };
+
   // Toggle delete mode
   const handleToggleDeleteMode = () => {
     setShowDeleteMode((prev) => !prev);
@@ -93,12 +163,17 @@ const FinalRecord = () => {
     );
   };
 
-  // Handle select all checkboxes
+  // Handle select all checkboxes for the current page
   const handleSelectAll = () => {
-    if (selectedRows.length === records.length) {
-      setSelectedRows([]);
+    const currentPageIds = currentData.map((record) => record._id);
+    const allSelectedOnPage = currentPageIds.every((id) => selectedRows.includes(id));
+    if (allSelectedOnPage) {
+      setSelectedRows((prev) => prev.filter((id) => !currentPageIds.includes(id)));
     } else {
-      setSelectedRows(records.map((record) => record._id));
+      setSelectedRows((prev) => [
+        ...prev,
+        ...currentPageIds.filter((id) => !prev.includes(id)),
+      ]);
     }
   };
 
@@ -117,6 +192,7 @@ const FinalRecord = () => {
         setRecords(records.filter((record) => !selectedRows.includes(record._id)));
         setSelectedRows([]);
         setShowDeleteMode(false);
+        setCurrentPage(1);
         toast.success(data.message);
       } else {
         toast.error(data.error);
@@ -136,6 +212,7 @@ const FinalRecord = () => {
       const data = await response.json();
       if (data.success) {
         setRecords(records.filter((record) => record._id !== recordId));
+        setCurrentPage(1);
         toast.success(data.message);
       } else {
         toast.error(data.error);
@@ -312,6 +389,8 @@ const FinalRecord = () => {
               (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
             );
             setRecords(sortedRecords);
+            setCurrentPage(1);
+            setSelectedRows([]);
           }
         } catch (error) {
           console.error("Error fetching records:", error);
@@ -325,383 +404,391 @@ const FinalRecord = () => {
   };
 
   return (
-    <main className="flex-1 p-6 bg-transparent overflow-auto relative">
-      <Toaster
-        position="top-center"
-        toastOptions={{
-          duration: 3000,
-          style: {
-            background: "#fff",
-            color: "#333",
-            border: "1px solid #e5e7eb",
-            borderRadius: "8px",
-            padding: "12px",
-          },
-        }}
-      />
-      {isCreateFormOpen && (
-        <Card className="card-hover border-primary-100/50 backdrop-blur-md mb-6">
-          <CardHeader>
-            <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
-              Create Placement Status
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={createForm.handleSubmit(handleCreateSubmit)} className="grid gap-4">
-              <div className="grid gap-2 relative">
-                <Label htmlFor="name">Name</Label>
-                <Input
-                  id="name"
-                  {...createForm.register("name")}
-                  onChange={handleNameInputChange}
-                  className="border border-gray-300 rounded-md p-2 focus:ring-2 focus:ring-blue-500"
-                  placeholder="Type to search names..."
-                  autoComplete="off"
-                />
-                {showSuggestions && nameSuggestions.length > 0 && (
-                  <ul className="absolute z-10 bg-white border border-gray-300 rounded-md mt-1 w-full max-h-40 overflow-y-auto">
-                    {nameSuggestions.map((name) => (
-                      <li
-                        key={name}
-                        onClick={() => handleNameSelect(name)}
-                        className="p-2 hover:bg-gray-100 cursor-pointer"
-                      >
-                        {name}
-                      </li>
+    <ErrorBoundary>
+      <main className="flex-1 p-6 bg-transparent overflow-auto relative">
+        <Toaster
+          position="top-center"
+          toastOptions={{
+            duration: 3000,
+            style: {
+              background: "#fff",
+              color: "#333",
+              border: "1px solid #e5e7eb",
+              borderRadius: "8px",
+              padding: "12px",
+            },
+          }}
+        />
+        {isCreateFormOpen && (
+          <Card className="card-hover border-primary-100/50 backdrop-blur-md mb-6">
+            <CardHeader>
+              <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+                Create Placement Status
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={createForm.handleSubmit(handleCreateSubmit)} className="grid gap-4">
+                <div className="grid gap-2 relative">
+                  <Label htmlFor="name">Name</Label>
+                  <Input
+                    id="name"
+                    {...createForm.register("name")}
+                    onChange={handleNameInputChange}
+                    className="border border-gray-300 rounded-md p-2 focus:ring-2 focus:ring-blue-500"
+                    placeholder="Type to search names..."
+                    autoComplete="off"
+                  />
+                  {showSuggestions && nameSuggestions.length > 0 && (
+                    <ul className="absolute z-10 bg-white border border-gray-300 rounded-md mt-1 w-full max-h-40 overflow-y-auto">
+                      {nameSuggestions.map((name) => (
+                        <li
+                          key={name}
+                          onClick={() => handleNameSelect(name)}
+                          className="p-2 hover:bg-gray-100 cursor-pointer"
+                        >
+                          {name}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="email">Email (Auto-filled)</Label>
+                  <Input
+                    id="email"
+                    {...createForm.register("email")}
+                    readOnly
+                    className="border border-gray-300 rounded-md p-2 bg-gray-100"
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="phoneNo">Phone Number (Auto-filled)</Label>
+                  <Input
+                    id="phoneNo"
+                    {...createForm.register("phoneNo")}
+                    readOnly
+                    className="border border-gray-300 rounded-md p-2 bg-gray-100"
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="callResponse">Status 1: Call Response</Label>
+                  <select
+                    id="callResponse"
+                    {...createForm.register("callResponse")}
+                    className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Select Response</option>
+                    <option value="Positive">Positive</option>
+                    <option value="Negative">Negative</option>
+                    <option value="Not Picked">Not Picked</option>
+                    <option value="Not Interested">Not Interested</option>
+                  </select>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="interviewCount">Status 2: Interview Count</Label>
+                  <Input
+                    id="interviewCount"
+                    type="number"
+                    min="0"
+                    {...createForm.register("interviewCount")}
+                    className="border border-gray-300 rounded-md p-2 focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="companyName">Status 3: Company Name</Label>
+                  <select
+                    id="companyName"
+                    {...createForm.register("companyName")}
+                    className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Company select karo</option>
+                    {companyNameOptions.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
                     ))}
-                  </ul>
-                )}
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email (Auto-filled)</Label>
-                <Input
-                  id="email"
-                  {...createForm.register("email")}
-                  readOnly
-                  className="border border-gray-300 rounded-md p-2 bg-gray-100"
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="phoneNo">Phone Number (Auto-filled)</Label>
-                <Input
-                  id="phoneNo"
-                  {...createForm.register("phoneNo")}
-                  readOnly
-                  className="border border-gray-300 rounded-md p-2 bg-gray-100"
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="callResponse">Status 1: Call Response</Label>
-                <select
-                  id="callResponse"
-                  {...createForm.register("callResponse")}
-                  className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">Select Response</option>
-                  <option value="Positive">Positive</option>
-                  <option value="Negative">Negative</option>
-                  <option value="Not Picked">Not Picked</option>
-                  <option value="Not Interested">Not Interested</option>
-                </select>
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="interviewCount">Status 2: Interview Count</Label>
-                <Input
-                  id="interviewCount"
-                  type="number"
-                  min="0"
-                  {...createForm.register("interviewCount")}
-                  className="border border-gray-300 rounded-md p-2 focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="companyName">Status 3: Company Name</Label>
-                <select
-                  id="companyName"
-                  {...createForm.register("companyName")}
-                  className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">Company select karo</option>
-                  {companyNameOptions.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
-                {createForm.watch("companyName") === "Add Company" && (
-                  <div className="mt-2 flex items-end gap-2">
-                    <div className="flex-1">
-                      <Label htmlFor="customCompanyName">New Company Name</Label>
-                      <Input
-                        id="customCompanyName"
-                        {...createForm.register("customCompanyName")}
-                        className="border border-gray-300 rounded-md p-2 mt-1 focus:ring-2 focus:ring-blue-500"
-                        placeholder="New company name daalo"
-                        autoFocus
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            handleAddCompany();
-                          }
-                        }}
-                      />
+                  </select>
+                  {createForm.watch("companyName") === "Add Company" && (
+                    <div className="mt-2 flex items-end gap-2">
+                      <div className="flex-1">
+                        <Label htmlFor="customCompanyName">New Company Name</Label>
+                        <Input
+                          id="customCompanyName"
+                          {...createForm.register("customCompanyName")}
+                          className="border border-gray-300 rounded-md p-2 mt-1 focus:ring-2 focus:ring-blue-500"
+                          placeholder="New company name daalo"
+                          autoFocus
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleAddCompany();
+                            }
+                          }}
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        onClick={handleAddCompany}
+                        disabled={!createForm.watch("customCompanyName").trim()}
+                        className="bg-green-500 hover:bg-green-600 text-white rounded-xl h-10 disabled:opacity-50"
+                      >
+                        Add
+                      </Button>
                     </div>
-                    <Button
-                      type="button"
-                      onClick={handleAddCompany}
-                      disabled={!createForm.watch("customCompanyName").trim()}
-                      className="bg-green-500 hover:bg-green-600 text-white rounded-xl h-10 disabled:opacity-50"
-                    >
-                      Add
-                    </Button>
-                  </div>
-                )}
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="batch">Batch</Label>
-                <select
-                  id="batch"
-                  {...createForm.register("batch")}
-                  className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="">Batch select karo</option>
-                  {batchOptions.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                </select>
-                {createForm.watch("batch") === "Add Batch" && (
-                  <div className="mt-2 flex items-end gap-2">
-                    <div className="flex-1">
-                      <Label htmlFor="customBatch">New Batch</Label>
-                      <Input
-                        id="customBatch"
-                        {...createForm.register("customBatch")}
-                        className="border border-gray-300 rounded-md p-2 mt-1 focus:ring-2 focus:ring-blue-500"
-                        placeholder="New batch name daalo"
-                        autoFocus
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            handleAddBatch();
-                          }
-                        }}
-                      />
+                  )}
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="batch">Batch</Label>
+                  <select
+                    id="batch"
+                    {...createForm.register("batch")}
+                    className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Batch select karo</option>
+                    {batchOptions.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
+                  {createForm.watch("batch") === "Add Batch" && (
+                    <div className="mt-2 flex items-end gap-2">
+                      <div className="flex-1">
+                        <Label htmlFor="customBatch">New Batch</Label>
+                        <Input
+                          id="customBatch"
+                          {...createForm.register("customBatch")}
+                          className="border border-gray-300 rounded-md p-2 mt-1 focus:ring-2 focus:ring-blue-500"
+                          placeholder="New batch name daalo"
+                          autoFocus
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleAddBatch();
+                            }
+                          }}
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        onClick={handleAddBatch}
+                        disabled={!createForm.watch("customBatch").trim()}
+                        className="bg-green-500 hover:bg-green-600 text-white rounded-xl h-10 disabled:opacity-50"
+                      >
+                        Add
+                      </Button>
                     </div>
-                    <Button
-                      type="button"
-                      onClick={handleAddBatch}
-                      disabled={!createForm.watch("customBatch").trim()}
-                      className="bg-green-500 hover:bg-green-600 text-white rounded-xl h-10 disabled:opacity-50"
-                    >
-                      Add
-                    </Button>
-                  </div>
-                )}
-              </div>
-              <div className="flex justify-end gap-2 mt-4">
+                  )}
+                </div>
+                <div className="flex justify-end gap-2 mt-4">
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setIsCreateFormOpen(false);
+                      createForm.reset();
+                    }}
+                    className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+                  >
+                    Submit
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        )}
+        {isAdding ? (
+          <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+            <CardHeader>
+              <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+                Create Final Record
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
+                Final record creation form coming soon!
+              </p>
+              <div className="flex justify-end gap-2 mt-6">
                 <Button
-                  type="button"
-                  onClick={() => {
-                    setIsCreateFormOpen(false);
-                    createForm.reset();
-                  }}
-                  className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
+                  variant="outline"
+                  onClick={() => setIsAdding(false)}
+                  className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                 >
                   Cancel
                 </Button>
-                <Button
-                  type="submit"
-                  className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
-                >
-                  Submit
-                </Button>
               </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
-      {isAdding ? (
-        <Card className="card-hover border-primary-100/50 backdrop-blur-md">
-          <CardHeader>
-            <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
-              Create Final Record
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
-              Final record creation form coming soon!
-            </p>
-            <div className="flex justify-end gap-2 mt-6">
-              <Button
-                variant="outline"
-                onClick={() => setIsAdding(false)}
-                className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-              >
-                Cancel
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card className="card-hover border-primary-100/50 backdrop-blur-md">
-          <CardHeader>
-            <div className="flex justify-between items-center">
-              <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
-                Final Record
-              </CardTitle>
-              <div className="flex gap-2">
-                <Button
-                  onClick={handleCreateStatus}
-                  className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                >
-                  Create Status
-                </Button>
-                <Button
-                  onClick={handleCreateOnboard}
-                  className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                >
-                  Create Onboard
-                </Button>
-                <Button
-                  onClick={handleToggleDeleteMode}
-                  className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
-                    showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
-                  }`}
-                >
-                  {showDeleteMode ? "Cancel Delete" : "Delete"}
-                </Button>
-                {showDeleteMode && (
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+            <CardHeader>
+              <div className="flex justify-between items-center">
+                <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+                  Final Record
+                </CardTitle>
+                <div className="flex gap-2">
                   <Button
-                    onClick={handleBulkDelete}
-                    className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                    disabled={selectedRows.length === 0}
+                    onClick={handleCreateStatus}
+                    className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                   >
-                    <Trash2 className="h-4 w-4" />
-                    Confirm Delete
+                    Create Status
                   </Button>
-                )}
+                  <Button
+                    onClick={handleCreateOnboard}
+                    className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                  >
+                    Create Onboard
+                  </Button>
+                  <Button
+                    onClick={handleToggleDeleteMode}
+                    className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                      showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
+                    }`}
+                  >
+                    {showDeleteMode ? "Cancel Delete" : "Delete"}
+                  </Button>
+                  {showDeleteMode && (
+                    <Button
+                      onClick={handleBulkDelete}
+                      className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                      disabled={selectedRows.length === 0}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Confirm Delete
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md content-table-auto w-full">
-                <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
-                  <TableRow className="border-b border-primary-200/50">
-                    {showDeleteMode && (
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
-                        <Checkbox
-                          checked={selectedRows.length === records.length}
-                          onCheckedChange={handleSelectAll}
-                          className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                        />
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md content-table-auto w-full">
+                  <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
+                    <TableRow className="border-b border-primary-200/50">
+                      {showDeleteMode && (
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
+                          <Checkbox
+                            checked={currentData.every((record) => selectedRows.includes(record._id))}
+                            onCheckedChange={handleSelectAll}
+                            className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                          />
+                        </TableHead>
+                      )}
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        Name
                       </TableHead>
-                    )}
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Name
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                      Batch
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Course
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Internship
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Internship Start Date
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Internship Completion
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
-                      Company
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
-                      Skills
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                      HR Round
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                      Tech Round
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">
-                      Email ID
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                      Phone Number
-                    </TableHead>
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">
-                      Actions
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {records.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={showDeleteMode ? 14 : 13}
-                        className="p-4 text-center text-primary-600 font-medium"
-                      >
-                        No data available
-                      </TableCell>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                        Batch
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        Course
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        Internship
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        Internship Start Date
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        Internship Completion
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
+                        Company
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
+                        Skills
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                        HR Round
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                        Tech Round
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">
+                        Email ID
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        Phone Number
+                      </TableHead>
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">
+                        Actions
+                      </TableHead>
                     </TableRow>
-                  ) : (
-                    records.map((record) => (
-                      <TableRow key={record._id}>
-                        {showDeleteMode && (
-                          <TableCell className="p-4">
-                            <Checkbox
-                              checked={selectedRows.includes(record._id)}
-                              onCheckedChange={() => handleRowSelect(record._id)}
-                              className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                            />
-                          </TableCell>
-                        )}
-                        <TableCell className="p-4">{record.name}</TableCell>
-                        <TableCell className="p-4">{record.batchname}</TableCell>
-                        <TableCell className="p-4">{record.courseName}</TableCell>
-                        <TableCell className="p-4">{record.alignedInternship}</TableCell>
-                        <TableCell className="p-4">{record.internshipstartdate}</TableCell>
-                        <TableCell className="p-4">{record.internshipCompletionDate}</TableCell>
-                        <TableCell className="p-4">{record.company}</TableCell>
-                        <TableCell className="p-4">{record.skills.join(", ")}</TableCell>
-                        <TableCell className="p-4">{record.hrRound}</TableCell>
-                        <TableCell className="p-4">{record.techRound}</TableCell>
-                        <TableCell className="p-4">{record.email}</TableCell>
-                        <TableCell className="p-4">{record.phoneNo}</TableCell>
-                        <TableCell className="p-4">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                className="hover:bg-primary-50/50 rounded-full p-2"
-                              >
-                                <MoreVertical className="h-4 w-4 text-primary-600" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent>
-                              <DropdownMenuItem onClick={() => handleDelete(record._id)}>
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                  </TableHeader>
+                  <TableBody>
+                    {records.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={showDeleteMode ? 14 : 13}
+                          className="p-4 text-center text-primary-600 font-medium"
+                        >
+                          No data available
                         </TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-    </main>
+                    ) : (
+                      currentData.map((record) => (
+                        <TableRow key={record._id}>
+                          {showDeleteMode && (
+                            <TableCell className="p-4">
+                              <Checkbox
+                                checked={selectedRows.includes(record._id)}
+                                onCheckedChange={() => handleRowSelect(record._id)}
+                                className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                              />
+                            </TableCell>
+                          )}
+                          <TableCell className="p-4">{record.name}</TableCell>
+                          <TableCell className="p-4">{record.batchname}</TableCell>
+                          <TableCell className="p-4">{record.courseName}</TableCell>
+                          <TableCell className="p-4">{record.alignedInternship}</TableCell>
+                          <TableCell className="p-4">{record.internshipstartdate}</TableCell>
+                          <TableCell className="p-4">{record.internshipCompletionDate}</TableCell>
+                          <TableCell className="p-4">{record.company}</TableCell>
+                          <TableCell className="p-4">{record.skills.join(", ")}</TableCell>
+                          <TableCell className="p-4">{record.hrRound}</TableCell>
+                          <TableCell className="p-4">{record.techRound}</TableCell>
+                          <TableCell className="p-4">{record.email}</TableCell>
+                          <TableCell className="p-4">{record.phoneNo}</TableCell>
+                          <TableCell className="p-4">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  className="hover:bg-primary-50/50 rounded-full p-2"
+                                >
+                                  <MoreVertical className="h-4 w-4 text-primary-600" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent>
+                                <DropdownMenuItem onClick={() => handleDelete(record._id)}>
+                                  <Trash2 className="h-4 w-4 mr-2" />
+                                  Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+              <Pagination
+                totalItems={totalItems}
+                onPageChange={handlePageChange}
+                onRowsPerPageChange={handleRowsPerPageChange}
+                className="mt-6"
+              />
+            </CardContent>
+          </Card>
+        )}
+      </main>
+    </ErrorBoundary>
   );
 };
 

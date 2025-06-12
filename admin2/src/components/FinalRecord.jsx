@@ -17,7 +17,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MoreVertical, Trash2 } from "lucide-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { MoreVertical, Trash2, Eye } from "lucide-react";
 import { Toaster, toast } from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -82,6 +87,15 @@ const FinalRecord = () => {
   const [batchOptions, setBatchOptions] = useState(["1-Year Diploma", "Add Batch"]);
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [visibleColumns, setVisibleColumns] = useState({
+    course: true,
+    internshipStartDate: true,
+    internshipCompletion: true,
+    company: true,
+    skills: true,
+    hrRound: true,
+    techRound: true,
+  });
 
   // React Hook Form for Create Form
   const createForm = useForm({
@@ -105,7 +119,6 @@ const FinalRecord = () => {
         const response = await fetch(`${API_BASE_URL}/finials`);
         const data = await response.json();
         if (data.success) {
-          // Sort records by createdAt in descending order (last in, first out)
           const sortedRecords = data.data.sort(
             (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
           );
@@ -403,6 +416,54 @@ const FinalRecord = () => {
     }
   };
 
+  // Handle column visibility toggle
+  const handleColumnToggle = (column) => {
+    setVisibleColumns((prev) => ({
+      ...prev,
+      [column]: !prev[column],
+    }));
+  };
+
+  // Handle select all/deselect all columns
+  const handleSelectAllColumns = () => {
+    const allSelected = Object.values(visibleColumns).every((value) => value);
+    setVisibleColumns({
+      course: !allSelected,
+      internshipStartDate: !allSelected,
+      internshipCompletion: !allSelected,
+      company: !allSelected,
+      skills: !allSelected,
+      hrRound: !allSelected,
+      techRound: !allSelected,
+    });
+  };
+
+  // Define all columns with their display names and keys
+  const allColumns = [
+    { key: "name", label: "Name", mandatory: true },
+    { key: "batch", label: "Batch", mandatory: true },
+    { key: "course", label: "Course", mandatory: false },
+    { key: "internship", label: "Internship", mandatory: true },
+    { key: "internshipStartDate", label: "Internship Start Date", mandatory: false },
+    { key: "internshipCompletion", label: "Internship Completion", mandatory: false },
+    { key: "company", label: "Company", mandatory: false },
+    { key: "skills", label: "Skills", mandatory: false },
+    { key: "hrRound", label: "HR Round", mandatory: false },
+    { key: "techRound", label: "Tech Round", mandatory: false },
+    { key: "email", label: "Email ID", mandatory: true },
+    { key: "phoneNo", label: "Phone Number", mandatory: true },
+  ];
+
+  // Filter columns for display based on visibility state
+  const displayedColumns = useMemo(() => {
+    return allColumns.filter(
+      (col) => col.mandatory || visibleColumns[col.key]
+    );
+  }, [visibleColumns]);
+
+  // Check if all non-mandatory columns are selected
+  const allColumnsSelected = Object.values(visibleColumns).every((value) => value);
+
   return (
     <ErrorBoundary>
       <main className="flex-1 p-6 bg-transparent overflow-auto relative">
@@ -638,6 +699,48 @@ const FinalRecord = () => {
                   >
                     Create Status
                   </Button>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                      >
+                        <Eye className="h-4 w-4" />
+                        View
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-64 p-4 bg-white border border-gray-200 rounded-lg shadow-lg">
+                      <div className="grid gap-2">
+                        <h4 className="font-medium text-primary-900">Toggle Columns</h4>
+                        <div className="flex items-center gap-2">
+                          <Checkbox
+                            id="selectAll"
+                            checked={allColumnsSelected}
+                            onCheckedChange={handleSelectAllColumns}
+                            className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                          />
+                          <Label htmlFor="selectAll" className="text-sm text-primary-700">
+                            {allColumnsSelected ? "Deselect All" : "Select All"}
+                          </Label>
+                        </div>
+                        <hr className="my-2 border-gray-200" />
+                        {allColumns
+                          .filter((col) => !col.mandatory)
+                          .map((col) => (
+                            <div key={col.key} className="flex items-center gap-2">
+                              <Checkbox
+                                id={col.key}
+                                checked={visibleColumns[col.key]}
+                                onCheckedChange={() => handleColumnToggle(col.key)}
+                                className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                              />
+                              <Label htmlFor={col.key} className="text-sm text-primary-700">
+                                {col.label}
+                              </Label>
+                            </div>
+                          ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                   <Button
                     onClick={handleCreateOnboard}
                     className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
@@ -679,42 +782,14 @@ const FinalRecord = () => {
                           />
                         </TableHead>
                       )}
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                        Name
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                        Batch
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                        Course
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                        Internship
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                        Internship Start Date
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                        Internship Completion
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
-                        Company
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
-                        Skills
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                        HR Round
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
-                        Tech Round
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">
-                        Email ID
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                        Phone Number
-                      </TableHead>
+                      {displayedColumns.map((col) => (
+                        <TableHead
+                          key={col.key}
+                          className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]"
+                        >
+                          {col.label}
+                        </TableHead>
+                      ))}
                       <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">
                         Actions
                       </TableHead>
@@ -724,7 +799,7 @@ const FinalRecord = () => {
                     {records.length === 0 ? (
                       <TableRow>
                         <TableCell
-                          colSpan={showDeleteMode ? 14 : 13}
+                          colSpan={showDeleteMode ? displayedColumns.length + 2 : displayedColumns.length + 1}
                           className="p-4 text-center text-primary-600 font-medium"
                         >
                           No data available
@@ -742,18 +817,17 @@ const FinalRecord = () => {
                               />
                             </TableCell>
                           )}
-                          <TableCell className="p-4">{record.name}</TableCell>
-                          <TableCell className="p-4">{record.batchname}</TableCell>
-                          <TableCell className="p-4">{record.courseName}</TableCell>
-                          <TableCell className="p-4">{record.alignedInternship}</TableCell>
-                          <TableCell className="p-4">{record.internshipstartdate}</TableCell>
-                          <TableCell className="p-4">{record.internshipCompletionDate}</TableCell>
-                          <TableCell className="p-4">{record.company}</TableCell>
-                          <TableCell className="p-4">{record.skills.join(", ")}</TableCell>
-                          <TableCell className="p-4">{record.hrRound}</TableCell>
-                          <TableCell className="p-4">{record.techRound}</TableCell>
-                          <TableCell className="p-4">{record.email}</TableCell>
-                          <TableCell className="p-4">{record.phoneNo}</TableCell>
+                          {displayedColumns.map((col) => (
+                            <TableCell key={col.key} className="p-4">
+                              {col.key === "skills"
+                                ? record[col.key].join(", ")
+                                : col.key === "batch"
+                                ? record.batchname
+                                : col.key === "internship"
+                                ? record.alignedInternship
+                                : record[col.key]}
+                            </TableCell>
+                          ))}
                           <TableCell className="p-4">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>

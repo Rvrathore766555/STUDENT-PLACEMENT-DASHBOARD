@@ -27,10 +27,12 @@ import {
   Pagination,
   PaginationContent,
   PaginationItem,
-  PaginationLink,
+  PaginationFirst,
   PaginationPrevious,
   PaginationNext,
-  PaginationEllipsis,
+  PaginationLast,
+  PaginationRowsPerPage,
+  PaginationPageLabel,
 } from "@/components/ui/pagination";
 
 // Form validation schema for edit form
@@ -54,7 +56,7 @@ function Performance() {
   const [formMode, setFormMode] = useState("create"); // "create" or "edit"
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [currentPage, setCurrentPage] = useState(1); // Pagination state
-  const [rowsPerPage] = useState(10); // Number of rows per page
+  const [rowsPerPage, setRowsPerPage] = useState(10); // Number of rows per page
   const [columnVisibility, setColumnVisibility] = useState({
     phoneNo: true,
     startDate: true,
@@ -377,6 +379,16 @@ function Performance() {
   const handlePageChange = (page) => {
     setCurrentPage(page);
     setSelectedRows([]); // Clear selected rows when changing pages
+    if (tableRef.current) {
+      tableRef.current.scrollTop = 0; // Scroll to top of table
+    }
+  };
+
+  // Handle rows per page change
+  const handleRowsPerPageChange = (newRowsPerPage) => {
+    setRowsPerPage(newRowsPerPage);
+    setCurrentPage(1); // Reset to first page
+    setSelectedRows([]); // Clear selected rows
     if (tableRef.current) {
       tableRef.current.scrollTop = 0; // Scroll to top of table
     }
@@ -748,40 +760,31 @@ function Performance() {
                     </TableBody>
                   </Table>
                 </div>
-                {totalPages > 1 && (
+                {students.length > 0 && (
                   <Pagination className="mt-4">
+                    <PaginationRowsPerPage
+                      value={rowsPerPage}
+                      onChange={handleRowsPerPageChange}
+                    />
+                    <PaginationPageLabel
+                      currentPage={currentPage}
+                      totalPages={totalPages}
+                    />
                     <PaginationContent>
+                      <PaginationFirst
+                        onClick={() => handlePageChange(1)}
+                        className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                      />
                       <PaginationPrevious
                         onClick={() => handlePageChange(currentPage - 1)}
                         className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
                       />
-                      {[...Array(totalPages)].map((_, index) => {
-                        const page = index + 1;
-                        if (
-                          page === 1 ||
-                          page === totalPages ||
-                          (page >= currentPage - 2 && page <= currentPage + 2)
-                        ) {
-                          return (
-                            <PaginationItem key={page}>
-                              <PaginationLink
-                                onClick={() => handlePageChange(page)}
-                                isActive={currentPage === page}
-                              >
-                                {page}
-                              </PaginationLink>
-                            </PaginationItem>
-                          );
-                        } else if (
-                          (page === currentPage - 3 && currentPage > 4) ||
-                          (page === currentPage + 3 && currentPage < totalPages - 3)
-                        ) {
-                          return <PaginationEllipsis key={page} />;
-                        }
-                        return null;
-                      })}
                       <PaginationNext
                         onClick={() => handlePageChange(currentPage + 1)}
+                        className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                      />
+                      <PaginationLast
+                        onClick={() => handlePageChange(totalPages)}
                         className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
                       />
                     </PaginationContent>

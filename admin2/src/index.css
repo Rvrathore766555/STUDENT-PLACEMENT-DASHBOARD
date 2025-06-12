@@ -10,7 +10,7 @@
         --card-foreground: 222 47% 11%;
         --popover: 0 0% 100%;
         --popover-foreground: 222 47% 11%;
-        --primary: 221 83% 53%;
+        --primary: 210 70% 16%;
         --primary-foreground: 0 0% 100%;
         --secondary: 210 40% 96%;
         --secondary-foreground: 222 47% 11%;
@@ -46,7 +46,7 @@
         --muted-foreground: 215 20% 65%;
         --accent: 48 100% 47%;
         --accent-foreground: 210 40% 98%;
-        --destructive: 0 62% 30%;
+        --destructive: 17 100% 50%;
         --destructive-foreground: 210 40% 98%;
         --border: 217 32% 17%;
         --input: 217 32% 17%;

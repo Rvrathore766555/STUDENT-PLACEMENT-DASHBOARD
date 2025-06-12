@@ -556,7 +556,7 @@ function Performance() {
                 <div className="flex gap-2">
                   <Button
                     onClick={handleCreatePerformance}
-                    className="bg-blue-500 hover:bg-blue-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                    className="bg-primary text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                   >
                     <Pencil className="h-4 w-4" />
                     Create Performance
@@ -564,7 +564,7 @@ function Performance() {
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
-                        className="bg-blue-500 hover:bg-blue-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                        className="bg-primary text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                       >
                         <Eye className="h-4 w-4" />
                         View
@@ -577,7 +577,7 @@ function Performance() {
                           {!areAllColumnsSelected && (
                             <Button
                               variant="link"
-                              className="text-blue-500 hover:text-blue-600 p-0 text-sm"
+                              className="text-primary-500 hover:text-primary-600 p-0 text-sm"
                               onClick={handleSelectAllColumns}
                             >
                               Select All
@@ -615,7 +615,7 @@ function Performance() {
                   </Popover>
                   <Button
                     onClick={handleToggleDeleteMode}
-                    className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                    className={`bg-destructive hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
                       showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
                     }`}
                   >
@@ -624,7 +624,7 @@ function Performance() {
                   {showDeleteMode && (
                     <Button
                       onClick={handleBulkDelete}
-                      className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                      className="bg-destructive hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                       disabled={selectedRows.length === 0}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -656,40 +656,40 @@ function Performance() {
                           </TableHead>
                         )}
                         <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                          <div className="flex items-center justify-center">
+                          <div className="flex items-left">
                             Name
                             {showScrollUp && <ArrowUp className="ml-2 h-4 w-4 text-primary-600" />}
                             {showScrollDown && <ArrowDown className="ml-2 h-4 w-4 text-primary-600" />}
                           </div>
                         </TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">Email</TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Performance Rating</TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Internship</TableHead>
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-left min-w-[150px]">Email</TableHead>
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-left min-w-[120px]">Performance Rating</TableHead>
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-left min-w-[120px]">Internship</TableHead>
                         {columnVisibility.phoneNo && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Phone Number</TableHead>
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-left min-w-[120px]">Phone Number</TableHead>
                         )}
                         {columnVisibility.startDate && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Start Date</TableHead>
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-left min-w-[120px]">Start Date</TableHead>
                         )}
                         {columnVisibility.completionDate && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Completion Date</TableHead>
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-left min-w-[120px]">Completion Date</TableHead>
                         )}
                         {columnVisibility.course && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Course</TableHead>
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-left min-w-[120px]">Course</TableHead>
                         )}
                         {columnVisibility.hrRound && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">HR Round</TableHead>
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-left min-w-[80px]">HR Round</TableHead>
                         )}
                         {columnVisibility.techRound && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">Tech Round</TableHead>
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-left min-w-[80px]">Tech Round</TableHead>
                         )}
                         {columnVisibility.skills && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Skills</TableHead>
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-left min-w-[100px]">Skills</TableHead>
                         )}
                         {columnVisibility.projectsDone && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Projects Done</TableHead>
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-left min-w-[100px]">Projects Done</TableHead>
                         )}
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">Action</TableHead>
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-left w-[80px]">Action</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>

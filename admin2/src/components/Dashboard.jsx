@@ -115,7 +115,7 @@ function Dashboard() {
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-background to-secondary/50 font-sans">
-      <header className="bg-gradient-to-r from-primary-900 to-primary-700 text-primary-foreground p-4 flex justify-between items-center shadow-lg sticky top-0 z-50 backdrop-blur-md">
+      <header className="bg-primary text-primary-foreground p-4 flex justify-between items-center shadow-lg sticky top-0 z-50 backdrop-blur-md">
         <div className="flex items-center gap-4">
           <Button
             variant="ghost"
@@ -177,7 +177,7 @@ function Dashboard() {
 
       <div className="flex flex-1 overflow-hidden">
         <aside
-          className={`bg-gradient-to-b from-primary-900 to-primary-800 text-primary-foreground p-6 transition-all duration-500 ease-in-out-back ${
+          className={`bg-primary text-primary-foreground p-6 transition-all duration-500 ease-in-out-back ${
             isSidebarOpen ? "w-64" : "w-16"
           } shadow-xl backdrop-blur-md`}
         >

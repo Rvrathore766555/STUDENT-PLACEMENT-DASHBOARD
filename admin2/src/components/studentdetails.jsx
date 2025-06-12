@@ -460,7 +460,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
-                      className="bg-primary-500 hover:bg-primary-600 text-white flex items-center gap-2"
+                      className="bg-primary text-white flex items-center gap-2"
                     >
                       <Eye className="h-4 w-4" />
                       View
@@ -510,7 +510,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                   </PopoverContent>
                 </Popover>
                 <Button
-                  className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2"
+                  className="bg-destructive hover:bg-destructive-500 text-white flex items-center gap-2"
                   onClick={handleBulkDeleteClick}
                   disabled={selectedRows.length === 0}
                 >

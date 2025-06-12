@@ -1376,7 +1376,7 @@ const StudentOnboard = () => {
                                   />
                                 </Button>
                               </DropdownMenuTrigger>
-                              <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 bg-white/90 backdrop-blur-md">
+                              <DropdownMenuContent className="bg-white/ border-primary-100/50 rounded-xl shadow-xl p-2 bg-white/90 backdrop-blur-md">
                                 <DropdownMenuItem
                                   className="flex items-center gap-2 p-2 hover:bg-primary-secondary/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform"
                                   onClick={() => handleEdit(student)}

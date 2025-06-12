@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -21,7 +22,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { MoreVertical, Trash2, Edit, Eye } from "lucide-react";
+import { MoreVertical, Trash2, Edit, Eye, Award } from "lucide-react"; // Added Award import
 import { Toaster, toast } from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,6 +38,7 @@ import {
   PaginationRowsPerPage,
   PaginationPageLabel,
 } from "@/components/ui/pagination";
+import { BreadcrumbNavigation } from "@/components/ui/breadcrump-navigation";
 
 // Backend API base URL
 const API_BASE_URL = "http://localhost:5000/api";
@@ -66,6 +68,8 @@ const PlacementDetails = () => {
     internshipCompletionDate: true,
     projectsDone: true,
   });
+
+  const navigate = useNavigate();
 
   // React Hook Form for Edit Form
   const editForm = useForm();
@@ -130,7 +134,7 @@ const PlacementDetails = () => {
   const handleRowsPerPageChange = (newRowsPerPage) => {
     try {
       if (newRowsPerPage !== rowsPerPage) {
-        setRowsPerPage(newRowsPerPage);
+        setRowsPerPageChange(newRowsPerPage);
         setCurrentPage(1);
         setSelectedRows([]);
       }
@@ -154,10 +158,10 @@ const PlacementDetails = () => {
   // Handle checkbox selection for bulk delete
   const handleRowSelect = (placementId) => {
     try {
-      setSelectedRows((prev) =>
-        prev.includes(placementId)
-          ? prev.filter((id) => id !== placementId)
-          : [...prev, placementId]
+      setSelectedRows((prevRows) =>
+        prevRows.includes(placementId)
+          ? prevRows.filter((id) => id !== placementId)
+          : [...prevRows, placementId]
       );
     } catch (err) {
       console.error("Error in handleRowSelect:", err);
@@ -165,7 +169,7 @@ const PlacementDetails = () => {
     }
   };
 
-  // Handle select all checkboxes for the current page
+  // Handle select all checkboxes for current page
   const handleSelectAll = () => {
     try {
       const currentPageIds = currentData.map((placement) => placement._id);
@@ -469,6 +473,33 @@ const PlacementDetails = () => {
     .filter((col) => !col.mandatory)
     .every((col) => visibleColumns[col.key]);
 
+  // Breadcrumb items based on state
+  const breadcrumbItems = [
+    {
+      href: "/",
+      label: "Dashboard",
+      icon: <Award className="h-4 w-4 text-primary-600" />,
+    },
+    {
+      label: "Placement",
+    },
+    editingPlacement
+      ? {
+          href: "/dashboard/placement-details",
+          label: "Placement Details",
+        }
+      : {
+          label: "Placement Details",
+        },
+    ...(editingPlacement
+      ? [
+          {
+            label: "Edit Placement",
+          },
+        ]
+      : []),
+  ];
+
   return (
     <main className="flex-1 p-6 bg-transparent overflow-auto relative">
       <Toaster
@@ -487,7 +518,8 @@ const PlacementDetails = () => {
       {editingPlacement && (
         <Card className="card-hover border-primary-100/50 backdrop-blur-md mb-6">
           <CardHeader>
-            <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+            <BreadcrumbNavigation customItems={breadcrumbItems} />
+            <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in mt-4">
               Edit Placement
             </CardTitle>
           </CardHeader>
@@ -682,7 +714,8 @@ const PlacementDetails = () => {
       {!editingPlacement && (
         <Card className="card-hover border-primary-100/50 backdrop-blur-md">
           <CardHeader>
-            <div className="flex justify-between items-center">
+            <BreadcrumbNavigation customItems={breadcrumbItems} />
+            <div className="flex justify-between items-center mt-4">
               <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
                 Placement Details
               </CardTitle>

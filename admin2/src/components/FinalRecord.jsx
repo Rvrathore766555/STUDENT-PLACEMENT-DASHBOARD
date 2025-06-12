@@ -122,6 +122,10 @@ const FinalRecord = () => {
           const sortedRecords = data.data.sort(
             (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
           );
+          // Debug: Log the first record to inspect field names
+          if (sortedRecords.length > 0) {
+            console.log("Sample record:", sortedRecords[0]);
+          }
           setRecords(sortedRecords);
         } else {
           toast.error("Failed to fetch records");
@@ -401,6 +405,9 @@ const FinalRecord = () => {
             const sortedRecords = data.data.sort(
               (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
             );
+            if (sortedRecords.length > 0) {
+              console.log("Sample record:", sortedRecords[0]);
+            }
             setRecords(sortedRecords);
             setCurrentPage(1);
             setSelectedRows([]);
@@ -444,8 +451,8 @@ const FinalRecord = () => {
     { key: "batch", label: "Batch", mandatory: true },
     { key: "course", label: "Course", mandatory: false },
     { key: "internship", label: "Internship", mandatory: true },
-    { key: "internshipStartDate", label: "Internship Start Date", mandatory: false },
-    { key: "internshipCompletion", label: "Internship Completion", mandatory: false },
+    { key: "internshipStartDate", label: "Internship Start Date", mandatory: true },
+    { key: "internshipCompletion", label: "Internship Completion", mandatory: true },
     { key: "company", label: "Company", mandatory: false },
     { key: "skills", label: "Skills", mandatory: false },
     { key: "hrRound", label: "HR Round", mandatory: false },
@@ -466,18 +473,12 @@ const FinalRecord = () => {
 
   return (
     <ErrorBoundary>
-      <main className="flex-1 p-6 bg-transparent overflow-auto relative">
+      <main className="flex-1 p-4 bg-transparent overflow-auto relative">
         <Toaster
           position="top-center"
           toastOptions={{
             duration: 3000,
-            style: {
-              background: "#fff",
-              color: "#333",
-              border: "1px solid #e5e7eb",
-              borderRadius: "8px",
-              padding: "12px",
-            },
+            className: "bg-white text-gray-800 border border-gray-200 rounded-lg shadow-md",
           }}
         />
         {isCreateFormOpen && (
@@ -500,7 +501,7 @@ const FinalRecord = () => {
                     autoComplete="off"
                   />
                   {showSuggestions && nameSuggestions.length > 0 && (
-                    <ul className="absolute z-10 bg-white border border-gray-300 rounded-md mt-1 w-full max-h-40 overflow-y-auto">
+                    <ul className="absolute z-10 bg-white border border-gray-300 rounded-md mt-1 w-full max-h-40 overflow-y-auto shadow-md">
                       {nameSuggestions.map((name) => (
                         <li
                           key={name}
@@ -562,7 +563,7 @@ const FinalRecord = () => {
                     {...createForm.register("companyName")}
                     className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="">Company select karo</option>
+                    <option value="">Select Company</option>
                     {companyNameOptions.map((option) => (
                       <option key={option} value={option}>
                         {option}
@@ -577,7 +578,7 @@ const FinalRecord = () => {
                           id="customCompanyName"
                           {...createForm.register("customCompanyName")}
                           className="border border-gray-300 rounded-md p-2 mt-1 focus:ring-2 focus:ring-blue-500"
-                          placeholder="New company name daalo"
+                          placeholder="Enter new company name"
                           autoFocus
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
@@ -605,7 +606,7 @@ const FinalRecord = () => {
                     {...createForm.register("batch")}
                     className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="">Batch select karo</option>
+                    <option value="">Select Batch</option>
                     {batchOptions.map((option) => (
                       <option key={option} value={option}>
                         {option}
@@ -620,7 +621,7 @@ const FinalRecord = () => {
                           id="customBatch"
                           {...createForm.register("customBatch")}
                           className="border border-gray-300 rounded-md p-2 mt-1 focus:ring-2 focus:ring-blue-500"
-                          placeholder="New batch name daalo"
+                          placeholder="Enter new batch name"
                           autoFocus
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
@@ -820,12 +821,16 @@ const FinalRecord = () => {
                           {displayedColumns.map((col) => (
                             <TableCell key={col.key} className="p-4">
                               {col.key === "skills"
-                                ? record[col.key].join(", ")
+                                ? record[col.key]?.join(", ") || ""
                                 : col.key === "batch"
-                                ? record.batchname
+                                ? record.batchname || ""
                                 : col.key === "internship"
-                                ? record.alignedInternship
-                                : record[col.key]}
+                                ? record.alignedInternship || ""
+                                : col.key === "internshipStartDate"
+                                ? record.internshipStartDate || record.internship_start_date || "" // Try both camelCase and snake_case
+                                : col.key === "internshipCompletion"
+                                ? record.internshipCompletionDate || ""
+                                : record[col.key] || ""}
                             </TableCell>
                           ))}
                           <TableCell className="p-4">

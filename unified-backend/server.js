@@ -7,6 +7,7 @@ const studentRoutes = require("./routes/studentRoutes");
 const performanceRoutes = require("./routes/performanceRoutes");
 const internshipRoutes = require("./routes/internshipRoutes");
 const placementRoutes = require("./routes/placementRoutes");
+const finialRoutes = require("./routes/finialRoutes");
 const adminRoutes = require("./routes/adminRoutes"); // Keep this since we created it
 const errorHandler = require("./middleware/errorHandler");
 const helmet = require("helmet"); // Add helmet for security
@@ -48,6 +49,7 @@ app.use("/api/students", studentRoutes);
 app.use("/api/performance", performanceRoutes);
 app.use("/api/internships", internshipRoutes);
 app.use("/api/placements", placementRoutes);
+app.use("/api/finials", finialRoutes);
 app.use("/api/admin", adminRoutes);
 
 // Handle 404 errors with JSON response

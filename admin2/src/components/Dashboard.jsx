@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { jwtDecode } from "jwt-decode";
 
-
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -72,28 +71,20 @@ import toast from "react-hot-toast";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { PlusCircle } from "lucide-react";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationFirst,
+  PaginationPrevious,
+  PaginationNext,
+  PaginationLast,
+  PaginationRowsPerPage,
+  PaginationPageLabel,
+} from "@/components/ui/pagination";
 
 function Dashboard() {
   const [adminEmail, setAdminEmail] = useState("");
-
-  useEffect(() => {
-    const token = localStorage.getItem("adminToken");
-    console.log("Token from localStorage:", token); // 🧪 Step 1: confirm token mila?
-
-    if (token) {
-      try {
-        const decoded = jwtDecode(token);
-        console.log("Decoded token:", decoded); // 🧪 Step 2: confirm decode
-        if (decoded.email) {
-          setAdminEmail(decoded.email);
-        }
-      } catch (err) {
-        console.error("Error decoding token:", err);
-      }
-    }
-  }, []);
-
-  
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [internships, setInternships] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -129,6 +120,9 @@ function Dashboard() {
     domain: true,
     remark: true,
   });
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
 
   const navigate = useNavigate();
   const API_BASE_URL = "http://localhost:5000/api/internships";
@@ -173,6 +167,20 @@ function Dashboard() {
   };
 
   useEffect(() => {
+    const token = localStorage.getItem("adminToken");
+    if (token) {
+      try {
+        const decoded = jwtDecode(token);
+        if (decoded.email) {
+          setAdminEmail(decoded.email);
+        }
+      } catch (err) {
+        console.error("Error decoding token:", err);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     if (selectedView === "student-details") {
       fetchInternships();
     }
@@ -192,10 +200,25 @@ function Dashboard() {
   };
 
   const handleSelectAll = () => {
-    if (selectedRows.length === internships.length) {
-      setSelectedRows([]);
+    const startIndex = (currentPage - 1) * rowsPerPage;
+    const endIndex = startIndex + rowsPerPage;
+    const currentPageItems = sortedInternships.slice(startIndex, endIndex);
+    
+    const allSelectedOnPage = currentPageItems.every((item) =>
+      selectedRows.includes(item._id)
+    );
+
+    if (allSelectedOnPage) {
+      setSelectedRows((prev) =>
+        prev.filter((id) => !currentPageItems.some((item) => item._id === id))
+      );
     } else {
-      setSelectedRows(internships.map((item) => item._id));
+      setSelectedRows((prev) => [
+        ...prev,
+        ...currentPageItems
+          .filter((item) => !prev.includes(item._id))
+          .map((item) => item._id),
+      ]);
     }
   };
 
@@ -219,6 +242,7 @@ function Dashboard() {
     setSelectedView("student-details");
     setIsEditing(false);
     setIsAddingDetails(false);
+    setCurrentPage(1); // Reset pagination when switching views
   };
 
   const handleStudentOnboardClick = () => {
@@ -253,6 +277,7 @@ function Dashboard() {
     setIsAddingDetails(false);
     fetchInternships();
     showToast("Internship added successfully", "success");
+    setCurrentPage(1); // Reset to first page after adding
   };
 
   const handleEditClick = (internship) => {
@@ -309,6 +334,8 @@ function Dashboard() {
       await fetchInternships();
       setIsDeleteModalOpen(false);
       setInternshipToDelete(null);
+      setSelectedRows([]);
+      setCurrentPage(1); // Reset to first page after deletion
       showToast("Internship deleted successfully", "success");
     } catch (err) {
       const errorMessage =
@@ -339,6 +366,7 @@ function Dashboard() {
       await fetchInternships();
       setSelectedRows([]);
       setIsBulkDeleteModalOpen(false);
+      setCurrentPage(1); // Reset to first page after bulk deletion
       showToast("Selected internships deleted successfully", "success");
     } catch (err) {
       const errorMessage =
@@ -438,6 +466,11 @@ function Dashboard() {
     return sortDirection === "asc" ? 1 : -1;
   });
 
+  // Pagination logic
+  const startIndex = (currentPage - 1) * rowsPerPage;
+  const endIndex = startIndex + rowsPerPage;
+  const paginatedInternships = sortedInternships.slice(startIndex, endIndex);
+
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-background to-secondary/50 font-sans">
       <header className="bg-gradient-to-r from-primary-900 to-primary-700 text-primary-foreground p-4 flex justify-between items-center shadow-lg sticky top-0 z-50 backdrop-blur-md">
@@ -464,44 +497,39 @@ function Dashboard() {
             <Bell className="h-5 w-5 animate-pulse" />
           </Button>
           <DropdownMenu>
-  <DropdownMenuTrigger asChild>
-    <Button
-      variant="outline"
-      className="flex items-center gap-2 border-gray-200/50 bg-gray-800/50 text-primary-foreground hover:bg-gray-700/50 hover:shadow-xl transition-all duration-300 ease-in-out-quart rounded-full px-4 py-2 transform hover:scale-105 backdrop-blur-sm"
-    >
-      <User className="h-5 w-5" />
-      <span>Admin</span>
-      <ChevronDown className="h-4 w-4 transition-transform duration-300 ease-in-out-quart" />
-    </Button>
-  </DropdownMenuTrigger>
-
-  <DropdownMenuContent className="mt-2 animate-in slide-in-from-top">
-    {/* ✅ Moved inside Dropdown */}
-    <div className="px-4 py-2 text-sm text-muted-foreground">
-      Logged in as: <span className="font-medium text-primary">{adminEmail}</span>
-    </div>
-
-    <DropdownMenuItem
-      className="flex items-center gap-2"
-      onClick={() => navigate("/login")}
-    >
-      <User className="h-4 w-4" />
-      Profile
-    </DropdownMenuItem>
-
-    <DropdownMenuItem
-      className="flex items-center gap-2"
-      onClick={() => {
-        localStorage.removeItem("adminToken");
-        navigate("/login");
-      }}
-    >
-      <LogOut className="h-4 w-4 text-destructive" />
-      Logout
-    </DropdownMenuItem>
-  </DropdownMenuContent>
-</DropdownMenu>
-
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                className="flex items-center gap-2 border-gray-200/50 bg-gray-800/50 text-primary-foreground hover:bg-gray-700/50 hover:shadow-xl transition-all duration-300 ease-in-out-quart rounded-full px-4 py-2 transform hover:scale-105 backdrop-blur-sm"
+              >
+                <User className="h-5 w-5" />
+                <span>Admin</span>
+                <ChevronDown className="h-4 w-4 transition-transform duration-300 ease-in-out-quart" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="mt-2 animate-in slide-in-from-top">
+              <div className="px-4 py-2 text-sm text-muted-foreground">
+                Logged in as: <span className="font-medium text-primary">{adminEmail}</span>
+              </div>
+              <DropdownMenuItem
+                className="flex items-center gap-2"
+                onClick={() => navigate("/login")}
+              >
+                <User className="h-4 w-4" />
+                Profile
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="flex items-center gap-2"
+                onClick={() => {
+                  localStorage.removeItem("adminToken");
+                  navigate("/login");
+                }}
+              >
+                <LogOut className="h-4 w-4 text-destructive" />
+                Logout
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
 
@@ -1169,163 +1197,176 @@ function Dashboard() {
                       </p>
                     )}
                     {!isLoading && !error && internships.length > 0 && (
-                      <div className="overflow-x-auto">
-                        <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md">
-                          <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
-                            <TableRow className="border-b border-primary-200/50">
-                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                <Checkbox
-                                  checked={
-                                    selectedRows.length === internships.length
-                                  }
-                                  onCheckedChange={handleSelectAll}
-                                  className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                                />
-                              </TableHead>
-                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                Name
-                              </TableHead>
-                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                Email ID
-                              </TableHead>
-                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                Phone Number
-                              </TableHead>
-                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                Internship
-                              </TableHead>
-                              {optionalColumns
-                                .filter((col) => visibleColumns[col.key])
-                                .map((col) => (
-                                  <TableHead
-                                    key={col.key}
-                                    className="p-4 text-base font-bold text-primary-900 text-center"
-                                  >
-                                    {col.label}
-                                    {col.key === "remark" && (
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="ml-2 p-0 hover:bg-transparent"
-                                        onClick={handleRemarkSort}
-                                      >
-                                        <ArrowUpDown
-                                          className={`h-4 w-4 text-primary-600 transition-transform duration-300 ${
-                                            sortDirection === "asc"
-                                              ? ""
-                                              : "rotate-180"
-                                          }`}
-                                        />
-                                      </Button>
-                                    )}
-                                  </TableHead>
-                                ))}
-                              <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                                Actions
-                              </TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {sortedInternships.map((item, index) => (
-                              <TableRow
-                                key={item._id || item.name}
-                                className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
-                                  index % 2 === 0
-                                    ? "bg-white/90"
-                                    : "bg-primary-25/90"
-                                } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-md`}
-                              >
-                                <TableCell className="p-4">
+                      <>
+                        <div className="overflow-x-auto">
+                          <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md">
+                            <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
+                              <TableRow className="border-b border-primary-200/50">
+                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
                                   <Checkbox
-                                    checked={selectedRows.includes(item._id)}
-                                    onCheckedChange={() =>
-                                      handleRowSelect(item._id)
+                                    checked={
+                                      paginatedInternships.every((item) =>
+                                        selectedRows.includes(item._id)
+                                      )
                                     }
+                                    onCheckedChange={handleSelectAll}
                                     className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                                   />
-                                </TableCell>
-                                <TableCell className="p-4 font-medium text-primary-900">
-                                  {item.name}
-                                </TableCell>
-                                <TableCell className="p-4 text-primary-800">
-                                  {item.email || "N/A"}
-                                </TableCell>
-                                <TableCell className="p-4 text-primary-800">
-                                  {item.phoneNo || "N/A"}
-                                </TableCell>
-                                <TableCell className="p-4 text-primary-800">
-                                  {item.alignedInternship}
-                                </TableCell>
+                                </TableHead>
+                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                  Name
+                                </TableHead>
+                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                  Email ID
+                                </TableHead>
+                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                  Phone Number
+                                </TableHead>
+                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                  Internship
+                                </TableHead>
                                 {optionalColumns
                                   .filter((col) => visibleColumns[col.key])
                                   .map((col) => (
-                                    <TableCell
+                                    <TableHead
                                       key={col.key}
-                                      className="p-4 text-primary-800"
+                                      className="p-4 text-base font-bold text-primary-900 text-center"
                                     >
-                                      {col.key === "skills" ? (
-                                        Array.isArray(item.skills)
-                                          ? item.skills.join(", ")
-                                          : "N/A"
-                                      ) : col.key === "resume" ? (
-                                        item.resume ? (
-                                          <a
-                                            href={`http://localhost:5000/${item.resume}`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="text-primary-600 hover:text-primary-800 hover:underline transition-all duration-300 ease-in-out-quart"
-                                          >
-                                            View
-                                          </a>
-                                        ) : (
-                                          "N/A"
-                                        )
-                                      ) : col.key === "hrRound" ||
-                                        col.key === "techRound" ? (
-                                        item[col.key] === "Yes" ? "Yes" : "No"
-                                      ) : (
-                                        item[col.key] || "N/A"
+                                      {col.label}
+                                      {col.key === "remark" && (
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          className="ml-2 p-0 hover:bg-transparent"
+                                          onClick={handleRemarkSort}
+                                        >
+                                          <ArrowUpDown
+                                            className={`h-4 w-4 text-primary-600 transition-transform duration-300 ${
+                                              sortDirection === "asc"
+                                                ? ""
+                                                : "rotate-180"
+                                            }`}
+                                          />
+                                        </Button>
                                       )}
-                                    </TableCell>
+                                    </TableHead>
                                   ))}
-                                <TableCell className="p-4">
-                                  <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                      <Button
-                                        variant="ghost"
-                                        className="hover:bg-primary-50/50 focus:bg-primary-50/50 rounded-full p-2 backdrop-blur-sm transform hover:scale-110 transition-all duration-300 ease-in-out-quart"
-                                      >
-                                        <MoreVertical
-                                          className="h-4 w-4 text-primary-600"
-                                          strokeWidth={2}
-                                        />
-                                      </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent className="bg-white/90 border border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
-                                      <DropdownMenuItem
-                                        className="flex items-center gap-2 p-2 hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-                                        onClick={() => handleEditClick(item)}
-                                      >
-                                        <Edit className="h-4 w-4 text-primary-600" />
-                                        Edit
-                                      </DropdownMenuItem>
-                                      <DropdownMenuItem
-                                        className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-                                        onClick={() =>
-                                          handleDeleteClick(item._id)
-                                        }
-                                      >
-                                        <Trash2 className="h-4 w-4 text-destructive" />
-                                        Delete
-                                      </DropdownMenuItem>
-                                    </DropdownMenuContent>
-                                  </DropdownMenu>
-                                </TableCell>
+                                <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                                  Actions
+                                </TableHead>
                               </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      </div>
+                            </TableHeader>
+                            <TableBody>
+                              {paginatedInternships.map((item, index) => (
+                                <TableRow
+                                  key={item._id || item.name}
+                                  className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
+                                    index % 2 === 0
+                                      ? "bg-white/90"
+                                      : "bg-primary-25/90"
+                                  } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-md`}
+                                >
+                                  <TableCell className="p-4">
+                                    <Checkbox
+                                      checked={selectedRows.includes(item._id)}
+                                      onCheckedChange={() =>
+                                        handleRowSelect(item._id)
+                                      }
+                                      className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                                    />
+                                  </TableCell>
+                                  <TableCell className="p-4 font-medium text-primary-900">
+                                    {item.name}
+                                  </TableCell>
+                                  <TableCell className="p-4 text-primary-800">
+                                    {item.email || "N/A"}
+                                  </TableCell>
+                                  <TableCell className="p-4 text-primary-800">
+                                    {item.phoneNo || "N/A"}
+                                  </TableCell>
+                                  <TableCell className="p-4 text-primary-800">
+                                    {item.alignedInternship}
+                                  </TableCell>
+                                  {optionalColumns
+                                    .filter((col) => visibleColumns[col.key])
+                                    .map((col) => (
+                                      <TableCell
+                                        key={col.key}
+                                        className="p-4 text-primary-800"
+                                      >
+                                        {col.key === "skills" ? (
+                                          Array.isArray(item.skills)
+                                            ? item.skills.join(", ")
+                                            : "N/A"
+                                        ) : col.key === "resume" ? (
+                                          item.resume ? (
+                                            <a
+                                              href={`http://localhost:5000/${item.resume}`}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="text-primary-600 hover:text-primary-800 hover:underline transition-all duration-300 ease-in-out-quart"
+                                            >
+                                              View
+                                            </a>
+                                          ) : (
+                                            "N/A"
+                                          )
+                                        ) : col.key === "hrRound" ||
+                                          col.key === "techRound" ? (
+                                          item[col.key] === "Yes" ? "Yes" : "No"
+                                        ) : (
+                                          item[col.key] || "N/A"
+                                        )}
+                                      </TableCell>
+                                    ))}
+                                  <TableCell className="p-4">
+                                    <DropdownMenu>
+                                      <DropdownMenuTrigger asChild>
+                                        <Button
+                                          variant="ghost"
+                                          className="hover:bg-primary-50/50 focus:bg-primary-50/50 rounded-full p-2 backdrop-blur-sm transform hover:scale-110 transition-all duration-300 ease-in-out-quart"
+                                        >
+                                          <MoreVertical
+                                            className="h-4 w-4 text-primary-600"
+                                            strokeWidth={2}
+                                          />
+                                        </Button>
+                                      </DropdownMenuTrigger>
+                                      <DropdownMenuContent className="bg-white/90 border border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
+                                        <DropdownMenuItem
+                                          className="flex items-center gap-2 p-2 hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                          onClick={() => handleEditClick(item)}
+                                        >
+                                          <Edit className="h-4 w-4 text-primary-600" />
+                                          Edit
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                          className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                          onClick={() =>
+                                            handleDeleteClick(item._id)
+                                          }
+                                        >
+                                          <Trash2 className="h-4 w-4 text-destructive" />
+                                          Delete
+                                        </DropdownMenuItem>
+                                      </DropdownMenuContent>
+                                    </DropdownMenu>
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                        <Pagination
+                          totalItems={sortedInternships.length}
+                          onPageChange={(page) => setCurrentPage(page)}
+                          onRowsPerPageChange={(rows) => {
+                            setRowsPerPage(rows);
+                            setCurrentPage(1); // Reset to page 1 when rows per page changes
+                          }}
+                          className="mt-4"
+                        />
+                      </>
                     )}
                   </>
                 )}

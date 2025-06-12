@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -86,6 +87,15 @@ function Performance() {
         timeout: 10000,
       });
       let data = response.data.data || [];
+      // Filter students to only include those with both performance and projectsDone filled
+      data = data.filter(
+        (student) =>
+          student.performance !== undefined &&
+          student.performance !== null &&
+          student.performance !== "" &&
+          student.projectsDone !== undefined &&
+          student.projectsDone !== null
+      );
       data = data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
       setStudents(data);
       setCurrentPage(1); // Reset to first page when data is fetched

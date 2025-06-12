@@ -23,6 +23,15 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationPrevious,
+  PaginationNext,
+  PaginationEllipsis,
+} from "@/components/ui/pagination";
 
 // Form validation schema for edit form
 const editFormSchema = z.object({
@@ -44,6 +53,8 @@ function Performance() {
   const [view, setView] = useState("table"); // "table" or "form"
   const [formMode, setFormMode] = useState("create"); // "create" or "edit"
   const [selectedStudentId, setSelectedStudentId] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1); // Pagination state
+  const [rowsPerPage] = useState(10); // Number of rows per page
   const [columnVisibility, setColumnVisibility] = useState({
     phoneNo: true,
     startDate: true,
@@ -75,6 +86,7 @@ function Performance() {
       let data = response.data.data || [];
       data = data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
       setStudents(data);
+      setCurrentPage(1); // Reset to first page when data is fetched
     } catch (error) {
       console.error("Error fetching students:", error.message, error.stack);
       toast.error("Failed to fetch students data.");
@@ -149,7 +161,15 @@ function Performance() {
 
   // Handle select all
   const handleSelectAll = () => {
-    setSelectedRows(selectedRows.length === students.length ? [] : students.map((student) => student._id));
+    const currentPageStudents = students.slice(
+      (currentPage - 1) * rowsPerPage,
+      currentPage * rowsPerPage
+    );
+    setSelectedRows(
+      selectedRows.length === currentPageStudents.length
+        ? []
+        : currentPageStudents.map((student) => student._id)
+    );
   };
 
   // Handle bulk delete
@@ -344,6 +364,22 @@ function Performance() {
       skills: false,
       projectsDone: false,
     });
+  };
+
+  // Pagination calculations
+  const totalPages = Math.ceil(students.length / rowsPerPage);
+  const paginatedStudents = students.slice(
+    (currentPage - 1) * rowsPerPage,
+    currentPage * rowsPerPage
+  );
+
+  // Handle page change
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+    setSelectedRows([]); // Clear selected rows when changing pages
+    if (tableRef.current) {
+      tableRef.current.scrollTop = 0; // Scroll to top of table
+    }
   };
 
   // Check if other fields should be enabled
@@ -583,134 +619,175 @@ function Performance() {
                 No data available
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md w-full table-auto shadow-[0_2px_8px_0_rgba(0,0,0,0.05)]">
-                  <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
-                    <TableRow className="border-b border-primary-200/50">
-                      {showDeleteMode && (
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
-                          <Checkbox
-                            checked={selectedRows.length === students.length}
-                            onCheckedChange={handleSelectAll}
-                            className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                          />
-                        </TableHead>
-                      )}
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                        <div className="flex items-center justify-center">
-                          Name
-                          {showScrollUp && <ArrowUp className="ml-2 h-4 w-4 text-primary-600" />}
-                          {showScrollDown && <ArrowDown className="ml-2 h-4 w-4 text-primary-600" />}
-                        </div>
-                      </TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">Email</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Performance Rating</TableHead>
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Internship</TableHead>
-                      {columnVisibility.phoneNo && (
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Phone Number</TableHead>
-                      )}
-                      {columnVisibility.startDate && (
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Start Date</TableHead>
-                      )}
-                      {columnVisibility.completionDate && (
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Completion Date</TableHead>
-                      )}
-                      {columnVisibility.course && (
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Course</TableHead>
-                      )}
-                      {columnVisibility.hrRound && (
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">HR Round</TableHead>
-                      )}
-                      {columnVisibility.techRound && (
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">Tech Round</TableHead>
-                      )}
-                      {columnVisibility.skills && (
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Skills</TableHead>
-                      )}
-                      {columnVisibility.projectsDone && (
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Projects Done</TableHead>
-                      )}
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">Action</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {students.map((student, index) => (
-                      <TableRow
-                        key={student._id}
-                        className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
-                          index % 2 === 0 ? "bg-white/90" : "bg-primary-25/90"
-                        } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-[0_4px_12px_0_rgba(0,0,0,0.05),0_2px_8px_0_rgba(0,0,0,0.03)]`}
-                      >
+              <>
+                <div className="overflow-x-auto" ref={tableRef} onScroll={handleScroll}>
+                  <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md w-full table-auto shadow-[0_2px_8px_0_rgba(0,0,0,0.05)]">
+                    <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
+                      <TableRow className="border-b border-primary-200/50">
                         {showDeleteMode && (
-                          <TableCell className="p-4">
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
                             <Checkbox
-                              checked={selectedRows.includes(student._id)}
-                              onCheckedChange={() => handleRowSelect(student._id)}
+                              checked={selectedRows.length === paginatedStudents.length && paginatedStudents.length > 0}
+                              onCheckedChange={handleSelectAll}
                               className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                             />
-                          </TableCell>
+                          </TableHead>
                         )}
-                        <TableCell className="p-4 font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.name || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">{student.email || "N/A"}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.performance || ""}</TableCell>
-                        <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden max-w-[120px]">{student.alignedInternship || "N/A"}</TableCell>
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                          <div className="flex items-center justify-center">
+                            Name
+                            {showScrollUp && <ArrowUp className="ml-2 h-4 w-4 text-primary-600" />}
+                            {showScrollDown && <ArrowDown className="ml-2 h-4 w-4 text-primary-600" />}
+                          </div>
+                        </TableHead>
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">Email</TableHead>
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Performance Rating</TableHead>
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Internship</TableHead>
                         {columnVisibility.phoneNo && (
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.phoneNo || "N/A"}</TableCell>
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Phone Number</TableHead>
                         )}
                         {columnVisibility.startDate && (
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipstartdate || "N/A"}</TableCell>
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Start Date</TableHead>
                         )}
                         {columnVisibility.completionDate && (
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipCompletionDate || "N/A"}</TableCell>
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Completion Date</TableHead>
                         )}
                         {columnVisibility.course && (
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.courseName || "N/A"}</TableCell>
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">Course</TableHead>
                         )}
                         {columnVisibility.hrRound && (
-                          <TableCell className="p-4 text-primary-800 text-center max-w-[80px]">{student.hrRound || "N/A"}</TableCell>
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">HR Round</TableHead>
                         )}
                         {columnVisibility.techRound && (
-                          <TableCell className="p-4 text-center max-w-[48px]">{student.techRound || "N/A"}</TableCell>
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">Tech Round</TableHead>
                         )}
                         {columnVisibility.skills && (
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.skills?.join(", ") || "N/A"}</TableCell>
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Skills</TableHead>
                         )}
                         {columnVisibility.projectsDone && (
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.projectsDone !== undefined ? student.projectsDone : ""}</TableCell>
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">Projects Done</TableHead>
                         )}
-                        <TableCell className="p-4">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                className="hover:bg-primary-50/50 focus:bg-primary-50/50 rounded-full p-2 backdrop-blur-sm transform hover:scale-110 transition-all duration-300 ease-in-out-quart"
-                              >
-                                <MoreVertical className="h-4 w-4 text-primary-600" strokeWidth={2} />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
-                              <DropdownMenuItem
-                                className="flex items-center gap-2 p-2 hover:bg-blue-100/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-                                onClick={() => handleEdit(student)}
-                              >
-                                <Pencil className="h-4 w-4 text-blue-600" />
-                                Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-                                onClick={() => handleDelete(student._id)}
-                              >
-                                <Trash2 className="h-4 w-4 text-destructive" />
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">Action</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedStudents.map((student, index) => (
+                        <TableRow
+                          key={student._id}
+                          className={`border-b border-primary-200/50 hover:bg-primary-50/50 transition-all duration-300 ease-in-out-quart ${
+                            index % 2 === 0 ? "bg-white/90" : "bg-primary-25/90"
+                          } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-[0_4px_12px_0_rgba(0,0,0,0.05),0_2px_8px_0_rgba(0,0,0,0.03)]`}
+                        >
+                          {showDeleteMode && (
+                            <TableCell className="p-4">
+                              <Checkbox
+                                checked={selectedRows.includes(student._id)}
+                                onCheckedChange={() => handleRowSelect(student._id)}
+                                className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                              />
+                            </TableCell>
+                          )}
+                          <TableCell className="p-4 font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.name || "N/A"}</TableCell>
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">{student.email || "N/A"}</TableCell>
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.performance || ""}</TableCell>
+                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden max-w-[120px]">{student.alignedInternship || "N/A"}</TableCell>
+                          {columnVisibility.phoneNo && (
+                            <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.phoneNo || "N/A"}</TableCell>
+                          )}
+                          {columnVisibility.startDate && (
+                            <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipstartdate || "N/A"}</TableCell>
+                          )}
+                          {columnVisibility.completionDate && (
+                            <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.internshipCompletionDate || "N/A"}</TableCell>
+                          )}
+                          {columnVisibility.course && (
+                            <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">{student.courseName || "N/A"}</TableCell>
+                          )}
+                          {columnVisibility.hrRound && (
+                            <TableCell className="p-4 text-primary-800 text-center max-w-[80px]">{student.hrRound || "N/A"}</TableCell>
+                          )}
+                          {columnVisibility.techRound && (
+                            <TableCell className="p-4 text-center max-w-[48px]">{student.techRound || "N/A"}</TableCell>
+                          )}
+                          {columnVisibility.skills && (
+                            <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.skills?.join(", ") || "N/A"}</TableCell>
+                          )}
+                          {columnVisibility.projectsDone && (
+                            <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">{student.projectsDone !== undefined ? student.projectsDone : ""}</TableCell>
+                          )}
+                          <TableCell className="p-4">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  className="hover:bg-primary-50/50 focus:bg-primary-50/50 rounded-full p-2 backdrop-blur-sm transform hover:scale-110 transition-all duration-300 ease-in-out-quart"
+                                >
+                                  <MoreVertical className="h-4 w-4 text-primary-600" strokeWidth={2} />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
+                                <DropdownMenuItem
+                                  className="flex items-center gap-2 p-2 hover:bg-blue-100/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                  onClick={() => handleEdit(student)}
+                                >
+                                  <Pencil className="h-4 w-4 text-blue-600" />
+                                  Edit
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                  onClick={() => handleDelete(student._id)}
+                                >
+                                  <Trash2 className="h-4 w-4 text-destructive" />
+                                  Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+                {totalPages > 1 && (
+                  <Pagination className="mt-4">
+                    <PaginationContent>
+                      <PaginationPrevious
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                      />
+                      {[...Array(totalPages)].map((_, index) => {
+                        const page = index + 1;
+                        if (
+                          page === 1 ||
+                          page === totalPages ||
+                          (page >= currentPage - 2 && page <= currentPage + 2)
+                        ) {
+                          return (
+                            <PaginationItem key={page}>
+                              <PaginationLink
+                                onClick={() => handlePageChange(page)}
+                                isActive={currentPage === page}
+                              >
+                                {page}
+                              </PaginationLink>
+                            </PaginationItem>
+                          );
+                        } else if (
+                          (page === currentPage - 3 && currentPage > 4) ||
+                          (page === currentPage + 3 && currentPage < totalPages - 3)
+                        ) {
+                          return <PaginationEllipsis key={page} />;
+                        }
+                        return null;
+                      })}
+                      <PaginationNext
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                      />
+                    </PaginationContent>
+                  </Pagination>
+                )}
+              </>
             )}
           </CardContent>
         </Card>

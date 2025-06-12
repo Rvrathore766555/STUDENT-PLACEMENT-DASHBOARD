@@ -8,14 +8,18 @@ const performanceRoutes = require("./routes/performanceRoutes");
 const internshipRoutes = require("./routes/internshipRoutes");
 const placementRoutes = require("./routes/placementRoutes");
 const finialRoutes = require("./routes/finialRoutes");
-const adminRoutes = require("./routes/adminRoutes"); // Keep this since we created it
+const adminRoutes = require("./routes/adminRoutes");
 const errorHandler = require("./middleware/errorHandler");
-const helmet = require("helmet"); // Add helmet for security
+const helmet = require("helmet");
 const path = require("path");
+const tokenManager = require("./utils/tokenManager"); // Corrected name to tokenManager
 
 dotenv.config();
 
 const app = express();
+
+// Clear all tokens on server startup
+tokenManager.clearTokens(); // Add this line to clear tokens on startup
 
 if (!process.env.MONGO_URI) {
     console.error("❌ MONGO_URI is not defined in .env file");
@@ -41,10 +45,17 @@ app.use(
 );
 
 app.use(express.json());
-app.use(helmet()); // Added for security headers
+app.use(helmet());
 
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
+// Attach token list to request (optional if needed globally)
+app.use((req, res, next) => {
+    req.activeTokens = tokenManager; // Updated to use tokenManager
+    next();
+});
+
+// API Routes
 app.use("/api/students", studentRoutes);
 app.use("/api/performance", performanceRoutes);
 app.use("/api/internships", internshipRoutes);
@@ -52,7 +63,7 @@ app.use("/api/placements", placementRoutes);
 app.use("/api/finials", finialRoutes);
 app.use("/api/admin", adminRoutes);
 
-// Handle 404 errors with JSON response
+// 404 Handler
 app.use((req, res, next) => {
     res.status(404).json({
         success: false,
@@ -60,6 +71,7 @@ app.use((req, res, next) => {
     });
 });
 
+// Error Handler Middleware
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;

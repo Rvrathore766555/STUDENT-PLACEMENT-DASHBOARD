@@ -6,5 +6,5 @@ const { adminLogin, adminRegister } = require('../controllers/adminController');
 router.post('/login', adminLogin);
 
 // Admin Register Route
-router.post('/register', adminRegister);
+
 module.exports = router;

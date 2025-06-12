@@ -19,12 +19,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import StudentDetails from "./studentdetails";
-import StudentOnboard from "./StudentOnboard";
-import InternshipForm from "./InternshipForm";
-import Performance from "./Performance";
-import PlacementDetails from "./PlacementDetails";
-import FinalRecord from "./FinalRecord";
+import StudentDetails from "./studentdetails"; // Same folder se import
+import StudentOnboard from "./StudentOnboard"; // Same folder se import
+import InternshipForm from "./InternshipForm"; // Same folder se import
+import Performance from "./Performance"; // Same folder se import
+import PlacementDetails from "./PlacementDetails"; // Same folder se import
+import FinalRecord from "./FinalRecord"; // Same folder se import
+import Role from "./Role.jsx"; // Same folder se import
 import axios from "axios";
 
 function Dashboard() {
@@ -34,15 +35,15 @@ function Dashboard() {
   const [isInternshipMenuOpen, setIsInternshipMenuOpen] = useState(false);
   const [isPlacementMenuOpen, setIsPlacementMenuOpen] = useState(false);
   const [internships, setInternships] = useState([]);
-  const [isLoading, setIsLoading] = useState(false); // Add loading state
-  const [error, setError] = useState(null); // Add error state
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   const navigate = useNavigate();
   const API_BASE_URL = "http://localhost:5000/api/internships";
 
   const fetchInternships = async () => {
-    setIsLoading(true); // Set loading to true before fetching
-    setError(null); // Reset error state
+    setIsLoading(true);
+    setError(null);
     try {
       const response = await axios.get(API_BASE_URL, {
         headers: { "Content-Type": "application/json" },
@@ -57,10 +58,10 @@ function Dashboard() {
       setInternships(data);
     } catch (err) {
       console.error(err.message);
-      setError(err.message); // Set error state
+      setError(err.message);
       setInternships([]);
     } finally {
-      setIsLoading(false); // Set loading to false after fetching
+      setIsLoading(false);
     }
   };
 
@@ -106,6 +107,10 @@ function Dashboard() {
 
   const handleFinalRecordClick = () => {
     setSelectedView("final-record");
+  };
+
+  const handleRoleClick = () => {
+    setSelectedView("role");
   };
 
   return (
@@ -292,9 +297,10 @@ function Dashboard() {
                     <Button
                       variant="ghost"
                       className="w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
+                      onClick={handleRoleClick}
                     >
                       <Users className="h-5 w-5 text-accent-400" />
-                      Role
+                      Roles
                     </Button>
                   </li>
                 </>
@@ -335,7 +341,7 @@ function Dashboard() {
                       variant="ghost"
                       size="icon"
                       className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
-                      onClick={() => setSelectedView("role")}
+                      onClick={handleRoleClick}
                     >
                       <Users className="h-5 w-5 text-accent-400" />
                     </Button>
@@ -399,8 +405,8 @@ function Dashboard() {
               internships={internships}
               fetchInternships={fetchInternships}
               setIsInternshipMenuOpen={setIsInternshipMenuOpen}
-              isLoading={isLoading} // Pass loading state
-              error={error} // Pass error state
+              isLoading={isLoading}
+              error={error}
             />
           )}
           {selectedView === "fetch-details" && <StudentOnboard />}
@@ -419,18 +425,7 @@ function Dashboard() {
               </CardContent>
             </Card>
           )}
-          {selectedView === "role" && (
-            <Card className="card-hover border-primary-100/50 backdrop-blur-md">
-              <CardHeader>
-                <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
-                  Role
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-primary-600">Placeholder for Role content</p>
-              </CardContent>
-            </Card>
-          )}
+          {selectedView === "role" && <Role />}
           {selectedView === "placement-details" && <PlacementDetails />}
           {selectedView === "final-record" && <FinalRecord />}
         </main>

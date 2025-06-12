@@ -79,8 +79,8 @@ import {
   PaginationPrevious,
   PaginationNext,
   PaginationLast,
-  PaginationRowsPerPage,
   PaginationPageLabel,
+  PaginationRowsPerPage,
 } from "@/components/ui/pagination";
 
 function Dashboard() {
@@ -467,9 +467,28 @@ function Dashboard() {
   });
 
   // Pagination logic
+  const totalItems = sortedInternships.length;
+  const totalPages = Math.ceil(totalItems / rowsPerPage);
   const startIndex = (currentPage - 1) * rowsPerPage;
-  const endIndex = startIndex + rowsPerPage;
+  const endIndex = Math.min(startIndex + rowsPerPage, totalItems);
   const paginatedInternships = sortedInternships.slice(startIndex, endIndex);
+
+  // Pagination handlers
+  const handleFirstPage = () => {
+    setCurrentPage(1);
+  };
+
+  const handlePreviousPage = () => {
+    setCurrentPage((prev) => Math.max(prev - 1, 1));
+  };
+
+  const handleNextPage = () => {
+    setCurrentPage((prev) => Math.min(prev + 1, totalPages));
+  };
+
+  const handleLastPage = () => {
+    setCurrentPage(totalPages);
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-background to-secondary/50 font-sans">
@@ -1357,15 +1376,50 @@ function Dashboard() {
                             </TableBody>
                           </Table>
                         </div>
-                        <Pagination
-                          totalItems={sortedInternships.length}
-                          onPageChange={(page) => setCurrentPage(page)}
-                          onRowsPerPageChange={(rows) => {
-                            setRowsPerPage(rows);
-                            setCurrentPage(1); // Reset to page 1 when rows per page changes
-                          }}
-                          className="mt-4"
-                        />
+                        <Pagination className="mt-4">
+                          <PaginationContent>
+                            <PaginationItem>
+                              <PaginationFirst
+                                onClick={handleFirstPage}
+                                disabled={currentPage === 1}
+                              />
+                            </PaginationItem>
+                            <PaginationItem>
+                              <PaginationPrevious
+                                onClick={handlePreviousPage}
+                                disabled={currentPage === 1}
+                              />
+                            </PaginationItem>
+                            <PaginationItem>
+                              <PaginationPageLabel
+                                startIndex={startIndex + 1}
+                                endIndex={endIndex}
+                                totalItems={totalItems}
+                              />
+                            </PaginationItem>
+                            <PaginationItem>
+                              <PaginationNext
+                                onClick={handleNextPage}
+                                disabled={currentPage === totalPages}
+                              />
+                            </PaginationItem>
+                            <PaginationItem>
+                              <PaginationLast
+                                onClick={handleLastPage}
+                                disabled={currentPage === totalPages}
+                              />
+                            </PaginationItem>
+                            <PaginationItem>
+                              <PaginationRowsPerPage
+                                rowsPerPage={rowsPerPage}
+                                onRowsPerPageChange={(rows) => {
+                                  setRowsPerPage(rows);
+                                  setCurrentPage(1);
+                                }}
+                              />
+                            </PaginationItem>
+                          </PaginationContent>
+                        </Pagination>
                       </>
                     )}
                   </>

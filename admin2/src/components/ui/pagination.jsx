@@ -48,7 +48,10 @@ const Pagination = ({ totalItems, onPageChange, onRowsPerPageChange, className }
     <nav
       role="navigation"
       aria-label="pagination"
-      className={cn("mx-auto flex w-full justify-end items-center gap-4 py-4", className)}
+      className={cn(
+        "mx-auto flex w-full justify-end items-center gap-4 py-4 text-gray-700",
+        className
+      )}
     >
       <PaginationRowsPerPage
         value={rowsPerPage}
@@ -98,7 +101,8 @@ const PaginationLink = ({ className, isActive, disabled, size = "icon", ...props
         variant: isActive ? "outline" : "ghost",
         size,
       }),
-      disabled && "opacity-50 cursor-not-allowed",
+      "rounded-full h-9 w-9 transition-all duration-200 hover:bg-gray-100",
+      disabled && "opacity-50 cursor-not-allowed hover:bg-transparent",
       className
     )}
     disabled={disabled}
@@ -162,12 +166,12 @@ PaginationLast.displayName = "PaginationLast";
 // Rows per page dropdown component
 const PaginationRowsPerPage = ({ value, onChange }) => (
   <div className="flex items-center gap-2">
-    <span className="text-sm text-gray-700">Rows per page</span>
+    <span className="text-sm font-medium text-gray-700">Rows per page</span>
     <Select value={value.toString()} onValueChange={(val) => onChange(Number(val))}>
-      <SelectTrigger className="w-20 h-9 border-gray-300 focus:ring-primary-400 focus:border-primary-400">
+      <SelectTrigger className="w-20 h-9 border-gray-300 focus:ring-blue-500 focus:border-blue-500 rounded-md">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent className="bg-white border-gray-200 shadow-lg">
+      <SelectContent className="bg-white border-gray-200 shadow-lg rounded-md">
         {[10, 20, 30, 40, 50].map((option) => (
           <SelectItem key={option} value={option.toString()}>
             {option}
@@ -181,7 +185,7 @@ PaginationRowsPerPage.displayName = "PaginationRowsPerPage";
 
 // Page label component
 const PaginationPageLabel = ({ currentPage, totalPages }) => (
-  <span className="text-sm text-gray-700 mx-2">
+  <span className="text-sm font-medium text-gray-700 mx-2">
     Page {currentPage} of {totalPages}
   </span>
 );

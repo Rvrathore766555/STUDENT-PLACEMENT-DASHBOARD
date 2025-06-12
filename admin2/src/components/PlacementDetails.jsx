@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -26,6 +26,17 @@ import { Toaster, toast } from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useForm } from "react-hook-form";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationFirst,
+  PaginationPrevious,
+  PaginationNext,
+  PaginationLast,
+  PaginationRowsPerPage,
+  PaginationPageLabel,
+} from "@/components/ui/pagination";
 
 // Backend API base URL
 const API_BASE_URL = "http://localhost:5000/api";
@@ -37,6 +48,8 @@ const PlacementDetails = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [editingPlacement, setEditingPlacement] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
   const [visibleColumns, setVisibleColumns] = useState({
     phoneNo: true,
     startYear: true,
@@ -91,27 +104,83 @@ const PlacementDetails = () => {
     fetchPlacements();
   }, []);
 
+  // Pagination logic
+  const totalItems = placements.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / rowsPerPage));
+  const currentData = useMemo(() => {
+    const startIndex = (currentPage - 1) * rowsPerPage;
+    const endIndex = Math.min(startIndex + rowsPerPage, totalItems);
+    return placements.slice(startIndex, endIndex);
+  }, [placements, currentPage, rowsPerPage, totalItems]);
+
+  // Handle page change
+  const handlePageChange = (newPage) => {
+    try {
+      if (newPage !== currentPage && newPage >= 1 && newPage <= totalPages) {
+        setCurrentPage(newPage);
+        setSelectedRows([]);
+      }
+    } catch (err) {
+      console.error("Error in handlePageChange:", err);
+      toast.error("An error occurred while changing pages");
+    }
+  };
+
+  // Handle rows per page change
+  const handleRowsPerPageChange = (newRowsPerPage) => {
+    try {
+      if (newRowsPerPage !== rowsPerPage) {
+        setRowsPerPage(newRowsPerPage);
+        setCurrentPage(1);
+        setSelectedRows([]);
+      }
+    } catch (err) {
+      console.error("Error in handleRowsPerPageChange:", err);
+      toast.error("An error occurred while changing rows per page");
+    }
+  };
+
   // Toggle delete mode
   const handleToggleDeleteMode = () => {
-    setShowDeleteMode((prev) => !prev);
-    setSelectedRows([]);
+    try {
+      setShowDeleteMode((prev) => !prev);
+      setSelectedRows([]);
+    } catch (err) {
+      console.error("Error in handleToggleDeleteMode:", err);
+      toast.error("An error occurred while toggling delete mode");
+    }
   };
 
   // Handle checkbox selection for bulk delete
   const handleRowSelect = (placementId) => {
-    setSelectedRows((prev) =>
-      prev.includes(placementId)
-        ? prev.filter((id) => id !== placementId)
-        : [...prev, placementId]
-    );
+    try {
+      setSelectedRows((prev) =>
+        prev.includes(placementId)
+          ? prev.filter((id) => id !== placementId)
+          : [...prev, placementId]
+      );
+    } catch (err) {
+      console.error("Error in handleRowSelect:", err);
+      toast.error("An error occurred while selecting rows");
+    }
   };
 
-  // Handle select all checkboxes
+  // Handle select all checkboxes for the current page
   const handleSelectAll = () => {
-    if (selectedRows.length === placements.length) {
-      setSelectedRows([]);
-    } else {
-      setSelectedRows(placements.map((placement) => placement._id));
+    try {
+      const currentPageIds = currentData.map((placement) => placement._id);
+      const allSelectedOnPage = currentPageIds.every((id) => selectedRows.includes(id));
+      if (allSelectedOnPage) {
+        setSelectedRows((prev) => prev.filter((id) => !currentPageIds.includes(id)));
+      } else {
+        setSelectedRows((prev) => [
+          ...prev,
+          ...currentPageIds.filter((id) => !prev.includes(id)),
+        ]);
+      }
+    } catch (err) {
+      console.error("Error in handleSelectAll:", err);
+      toast.error("An error occurred while selecting all rows");
     }
   };
 
@@ -128,46 +197,56 @@ const PlacementDetails = () => {
       toast.success(data.message || "Placements deleted successfully");
       setShowDeleteMode(false);
       setSelectedRows([]);
+      setCurrentPage(1);
       fetchPlacements();
     } catch (err) {
-      toast.error(err.message);
       console.error("Bulk Delete Error:", err.message);
+      toast.error(err.message);
     }
   };
 
   // Handle bulk deletion with confirmation toast
   const handleBulkDelete = () => {
-    if (selectedRows.length === 0) {
-      toast.error("Please select at least one row to delete");
-      return;
-    }
-    toast.custom(
-      (t) => (
-        <div className="bg-white p-4 rounded-lg shadow-lg border border-gray-200 flex flex-col gap-2">
-          <p className="text-gray-800 font-medium">
-            Are you sure you want to delete {selectedRows.length} placement(s)?
-          </p>
-          <div className="flex gap-2 justify-end">
-            <Button
-              onClick={() => {
-                toast.dismiss(t.id);
-                performBulkDelete();
-              }}
-              className="bg-red-500 hover:bg-red-600 text-white rounded-xl"
-            >
-              Confirm
-            </Button>
-            <Button
-              onClick={() => toast.dismiss(t.id)}
-              className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
-            >
-              Cancel
-            </Button>
+    try {
+      if (selectedRows.length === 0) {
+        toast.error("Please select at least one row to delete");
+        return;
+      }
+      toast.custom(
+        (t) => (
+          <div className="bg-white p-4 rounded-lg shadow-lg border border-gray-200 flex flex-col gap-2">
+            <p className="text-gray-800 font-medium">
+              Are you sure you want to delete {selectedRows.length} placement(s)?
+            </p>
+            <div className="flex gap-2 justify-end">
+              <Button
+                onClick={() => {
+                  console.log("Confirm bulk delete clicked");
+                  toast.dismiss(t.id);
+                  performBulkDelete();
+                }}
+                className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+              >
+                Confirm
+              </Button>
+              <Button
+                onClick={() => {
+                  console.log("Cancel bulk delete clicked");
+                  toast.dismiss(t.id);
+                }}
+                className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+              >
+                Cancel
+              </Button>
+            </div>
           </div>
-        </div>
-      ),
-      { duration: Infinity }
-    );
+        ),
+        { duration: Infinity }
+      );
+    } catch (err) {
+      console.error("Error in handleBulkDelete:", err);
+      toast.error("An error occurred while handling bulk delete");
+    }
   };
 
   // Perform single row deletion
@@ -180,69 +259,89 @@ const PlacementDetails = () => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Failed to delete placement");
       toast.success(data.message || "Placement deleted successfully");
+      setCurrentPage(1);
       fetchPlacements();
     } catch (err) {
-      toast.error(err.message);
       console.error("Delete Error:", err.message);
+      toast.error(err.message);
     }
   };
 
   // Handle single row deletion with confirmation toast
   const handleDelete = (placementId) => {
-    toast.custom(
-      (t) => (
-        <div className="bg-white p-4 rounded-lg shadow-lg border border-gray-200 flex flex-col gap-2">
-          <p className="text-gray-800 font-medium">
-            Are you sure you want to delete this placement?
-          </p>
-          <div className="flex gap-2 justify-end">
-            <Button
-              onClick={() => {
-                toast.dismiss(t.id);
-                performDelete(placementId);
-              }}
-              className="bg-red-500 hover:bg-red-600 text-white rounded-xl"
-            >
-              Confirm
-            </Button>
-            <Button
-              onClick={() => toast.dismiss(t.id)}
-              className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
-            >
-              Cancel
-            </Button>
+    try {
+      toast.custom(
+        (t) => (
+          <div className="bg-white p-4 rounded-lg shadow-lg border border-gray-200 flex flex-col gap-2">
+            <p className="text-gray-800 font-medium">
+              Are you sure you want to delete this placement?
+            </p>
+            <div className="flex gap-2 justify-end">
+              <Button
+                onClick={() => {
+                  console.log("Confirm single delete clicked");
+                  toast.dismiss(t.id);
+                  performDelete(placementId);
+                }}
+                className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+              >
+                Confirm
+              </Button>
+              <Button
+                onClick={() => {
+                  console.log("Cancel single delete clicked");
+                  toast.dismiss(t.id);
+                }}
+                className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+              >
+                Cancel
+              </Button>
+            </div>
           </div>
-        </div>
-      ),
-      { duration: Infinity }
-    );
+        ),
+        { duration: Infinity }
+      );
+    } catch (err) {
+      console.error("Error in handleDelete:", err);
+      toast.error("An error occurred while handling delete");
+    }
   };
 
   // Handle edit click
   const handleEdit = (placement) => {
-    setEditingPlacement(placement);
-    editForm.reset({
-      name: placement.name,
-      email: placement.email,
-      phoneNo: placement.phoneNo,
-      batch: placement.batch,
-      startYear: placement.startYear,
-      endYear: placement.endYear,
-      courseName: placement.courseName,
-      skills: placement.skills.join(", "),
-      resume: placement.resume,
-      hrRound: placement.hrRound,
-      techRound: placement.techRound,
-      alignedInternship: placement.alignedInternship,
-      companyName: placement.companyName,
-      domain: placement.domain,
-      hrContact: placement.hrContact || "",
-      internshipstartdate: placement.internshipstartdate,
-      internshipenddate: placement.internshipenddate,
-      internshipCompletionDate: placement.internshipCompletionDate,
-      performance: placement.performance,
-      projectsDone: placement.projectsDone,
-    });
+    try {
+      if (!placement) {
+        console.error("handleEdit: placement is undefined");
+        toast.error("Cannot edit: Placement data is missing");
+        return;
+      }
+      setEditingPlacement(placement);
+      editForm.reset({
+        name: placement.name || "",
+        email: placement.email || "",
+        phoneNo: placement.phoneNo || "",
+        batch: placement.batch || "",
+        startYear: placement.startYear || "",
+        endYear: placement.endYear || "",
+        courseName: placement.courseName || "",
+        skills: placement.skills?.join(", ") || "",
+        resume: placement.resume || "",
+        hrRound: placement.hrRound || "",
+        techRound: placement.techRound || "",
+        alignedInternship: placement.alignedInternship || "",
+        companyName: placement.companyName || "",
+        domain: placement.domain || "",
+        hrContact: placement.hrContact || "",
+        internshipstartdate: placement.internshipstartdate || "",
+        internshipenddate: placement.internshipenddate || "",
+        internshipCompletionDate: placement.internshipCompletionDate || "",
+        performance: placement.performance || "",
+        projectsDone: placement.projectsDone || "",
+      });
+    } catch (err) {
+      console.error("Error in handleEdit:", err);
+      toast.error("An error occurred while preparing to edit");
+    }
   };
 
   // Handle update placement
@@ -250,11 +349,11 @@ const PlacementDetails = () => {
     try {
       const updatedData = {
         ...data,
-        skills: data.skills.split(",").map((skill) => skill.trim()),
-        batch: parseInt(data.batch),
-        startYear: parseInt(data.startYear),
-        endYear: parseInt(data.endYear),
-        projectsDone: parseInt(data.projectsDone),
+        skills: data.skills ? data.skills.split(",").map((skill) => skill.trim()) : [],
+        batch: data.batch ? parseInt(data.batch) : undefined,
+        startYear: data.startYear ? parseInt(data.startYear) : undefined,
+        endYear: data.endYear ? parseInt(data.endYear) : undefined,
+        projectsDone: data.projectsDone ? parseInt(data.projectsDone) : undefined,
       };
       const response = await fetch(`${API_BASE_URL}/placements/${editingPlacement._id}`, {
         method: "PUT",
@@ -265,59 +364,75 @@ const PlacementDetails = () => {
       if (!response.ok) throw new Error(result.error || "Failed to update placement");
       toast.success(result.message || "Placement updated successfully");
       setEditingPlacement(null);
+      setCurrentPage(1);
       fetchPlacements();
     } catch (err) {
-      toast.error(err.message);
       console.error("Update Error:", err.message);
+      toast.error(err.message);
     }
   };
 
   // Handle column visibility toggle
   const handleColumnToggle = (column) => {
-    setVisibleColumns((prev) => ({
-      ...prev,
-      [column]: !prev[column],
-    }));
+    try {
+      setVisibleColumns((prev) => ({
+        ...prev,
+        [column]: !prev[column],
+      }));
+    } catch (err) {
+      console.error("Error in handleColumnToggle:", err);
+      toast.error("An error occurred while toggling column visibility");
+    }
   };
 
   // Handle select all columns
   const handleSelectAllColumns = () => {
-    setVisibleColumns({
-      phoneNo: true,
-      startYear: true,
-      endYear: true,
-      courseName: true,
-      resume: true,
-      hrRound: true,
-      techRound: true,
-      companyName: true,
-      domain: true,
-      hrContact: true,
-      internshipstartdate: true,
-      internshipenddate: true,
-      internshipCompletionDate: true,
-      projectsDone: true,
-    });
+    try {
+      setVisibleColumns({
+        phoneNo: true,
+        startYear: true,
+        endYear: true,
+        courseName: true,
+        resume: true,
+        hrRound: true,
+        techRound: true,
+        companyName: true,
+        domain: true,
+        hrContact: true,
+        internshipstartdate: true,
+        internshipenddate: true,
+        internshipCompletionDate: true,
+        projectsDone: true,
+      });
+    } catch (err) {
+      console.error("Error in handleSelectAllColumns:", err);
+      toast.error("An error occurred while selecting all columns");
+    }
   };
 
   // Handle deselect all columns
   const handleDeselectAllColumns = () => {
-    setVisibleColumns({
-      phoneNo: false,
-      startYear: false,
-      endYear: false,
-      courseName: false,
-      resume: false,
-      hrRound: false,
-      techRound: false,
-      companyName: false,
-      domain: false,
-      hrContact: false,
-      internshipstartdate: false,
-      internshipenddate: false,
-      internshipCompletionDate: false,
-      projectsDone: false,
-    });
+    try {
+      setVisibleColumns({
+        phoneNo: false,
+        startYear: false,
+        endYear: false,
+        courseName: false,
+        resume: false,
+        hrRound: false,
+        techRound: false,
+        companyName: false,
+        domain: false,
+        hrContact: false,
+        internshipstartdate: false,
+        internshipenddate: false,
+        internshipCompletionDate: false,
+        projectsDone: false,
+      });
+    } catch (err) {
+      console.error("Error in handleDeselectAllColumns:", err);
+      toast.error("An error occurred while deselecting all columns");
+    }
   };
 
   // Define all possible columns and mandatory columns
@@ -383,7 +498,7 @@ const PlacementDetails = () => {
                 <Input
                   id="name"
                   {...editForm.register("name")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -391,7 +506,7 @@ const PlacementDetails = () => {
                 <Input
                   id="email"
                   {...editForm.register("email")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -399,7 +514,7 @@ const PlacementDetails = () => {
                 <Input
                   id="phoneNo"
                   {...editForm.register("phoneNo")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -408,7 +523,7 @@ const PlacementDetails = () => {
                   id="batch"
                   type="number"
                   {...editForm.register("batch")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -417,7 +532,7 @@ const PlacementDetails = () => {
                   id="startYear"
                   type="number"
                   {...editForm.register("startYear")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -426,7 +541,7 @@ const PlacementDetails = () => {
                   id="endYear"
                   type="number"
                   {...editForm.register("endYear")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -434,7 +549,7 @@ const PlacementDetails = () => {
                 <Input
                   id="courseName"
                   {...editForm.register("courseName")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -442,7 +557,7 @@ const PlacementDetails = () => {
                 <Input
                   id="skills"
                   {...editForm.register("skills")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -450,7 +565,7 @@ const PlacementDetails = () => {
                 <Input
                   id="resume"
                   {...editForm.register("resume")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -458,7 +573,7 @@ const PlacementDetails = () => {
                 <Input
                   id="hrRound"
                   {...editForm.register("hrRound")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -466,7 +581,7 @@ const PlacementDetails = () => {
                 <Input
                   id="techRound"
                   {...editForm.register("techRound")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -474,7 +589,7 @@ const PlacementDetails = () => {
                 <Input
                   id="alignedInternship"
                   {...editForm.register("alignedInternship")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -482,7 +597,7 @@ const PlacementDetails = () => {
                 <Input
                   id="companyName"
                   {...editForm.register("companyName")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -490,7 +605,7 @@ const PlacementDetails = () => {
                 <Input
                   id="domain"
                   {...editForm.register("domain")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -498,7 +613,7 @@ const PlacementDetails = () => {
                 <Input
                   id="hrContact"
                   {...editForm.register("hrContact")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -506,7 +621,7 @@ const PlacementDetails = () => {
                 <Input
                   id="internshipstartdate"
                   {...editForm.register("internshipstartdate")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -514,7 +629,7 @@ const PlacementDetails = () => {
                 <Input
                   id="internshipenddate"
                   {...editForm.register("internshipenddate")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -522,7 +637,7 @@ const PlacementDetails = () => {
                 <Input
                   id="internshipCompletionDate"
                   {...editForm.register("internshipCompletionDate")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
@@ -530,7 +645,7 @@ const PlacementDetails = () => {
                 <select
                   id="performance"
                   {...editForm.register("performance")}
-                  className="mt-1 block w-full border border-gray-300 rounded-md p-2"
+                  className="mt-1 block w-full border border-primary-300 rounded-md p-2 focus:ring-primary-500 focus:border-primary-500"
                 >
                   <option value="Good">Good</option>
                   <option value="Excellent">Excellent</option>
@@ -542,20 +657,20 @@ const PlacementDetails = () => {
                   id="projectsDone"
                   type="number"
                   {...editForm.register("projectsDone")}
-                  className="mt-1"
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div className="col-span-2 flex justify-end gap-2 mt-4">
                 <Button
                   type="submit"
-                  className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+                  className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                 >
                   Save
                 </Button>
                 <Button
                   type="button"
                   onClick={() => setEditingPlacement(null)}
-                  className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
+                  className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                 >
                   Cancel
                 </Button>
@@ -599,7 +714,7 @@ const PlacementDetails = () => {
                               id={col.key}
                               checked={visibleColumns[col.key]}
                               onCheckedChange={() => handleColumnToggle(col.key)}
-                              className="border-gray-300"
+                              className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                             />
                             <Label htmlFor={col.key} className="text-sm text-gray-700">
                               {col.label}
@@ -611,10 +726,10 @@ const PlacementDetails = () => {
                 </Popover>
                 <Button
                   onClick={handleToggleDeleteMode}
-                  className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                  className={`flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
                     showDeleteMode
-                      ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground"
-                      : ""
+                      ? "bg-gray-300 hover:bg-gray-400 text-gray-800"
+                      : "bg-red-500 hover:bg-red-600 text-white"
                   }`}
                 >
                   {showDeleteMode ? "Cancel Delete" : "Delete"}
@@ -640,7 +755,9 @@ const PlacementDetails = () => {
                     {showDeleteMode && (
                       <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
                         <Checkbox
-                          checked={selectedRows.length === placements.length}
+                          checked={currentData.every((placement) =>
+                            selectedRows.includes(placement._id)
+                          )}
                           onCheckedChange={handleSelectAll}
                           className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                         />
@@ -678,7 +795,7 @@ const PlacementDetails = () => {
                         {error}
                         <Button
                           onClick={() => fetchPlacements()}
-                          className="ml-4 bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+                          className="ml-4 bg-blue-500 hover:bg-blue-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                         >
                           Retry
                         </Button>
@@ -694,8 +811,11 @@ const PlacementDetails = () => {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    placements.map((placement) => (
-                      <TableRow key={placement._id}>
+                    currentData.map((placement) => (
+                      <TableRow
+                        key={placement._id}
+                        className="border-b border-primary-200/50 hover:bg-primary-50/20 transition-colors duration-150"
+                      >
                         {showDeleteMode && (
                           <TableCell className="p-4">
                             <Checkbox
@@ -708,45 +828,69 @@ const PlacementDetails = () => {
                         {displayedColumns.map((col) => (
                           <TableCell key={col.key} className="p-4">
                             {col.key === "resume" ? (
-                              <a
-                                href={placement.resume}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                View Resume
-                              </a>
+                              placement.resume ? (
+                                <a
+                                  href={placement.resume}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  View Resume
+                                </a>
+                              ) : (
+                                "N/A"
+                              )
                             ) : col.key === "skills" ? (
-                              placement.skills.join(", ")
+                              placement.skills?.join(", ") || "N/A"
                             ) : col.key === "hrContact" ? (
                               placement.hrContact || "N/A"
                             ) : col.key === "projectsDone" ? (
                               placement.projectsDone || "N/A"
+                            ) : col.key === "performance" ? (
+                              <span
+                                className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                  placement.performance === "Excellent"
+                                    ? "bg-green-100 text-green-800"
+                                    : "bg-yellow-100 text-yellow-800"
+                                }`}
+                              >
+                                {placement.performance || "N/A"}
+                              </span>
                             ) : (
-                              placement[col.key]
+                              placement[col.key] || "N/A"
                             )}
                           </TableCell>
                         ))}
                         <TableCell className="p-4">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                className="hover:bg-primary-50/50 rounded-full p-2"
-                              >
-                                <MoreVertical className="h-4 w-4 text-primary-600" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent>
-                              <DropdownMenuItem onClick={() => handleEdit(placement)}>
-                                <Edit className="h-4 w-4 mr-2" />
-                                Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleDelete(placement._id)}>
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                          {placement ? (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  className="hover:bg-primary-50/50 rounded-full p-2 transition-all duration-150"
+                                >
+                                  <MoreVertical className="h-4 w-4 text-primary-600" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent className="bg-white border border-gray-200 rounded-xl shadow-lg">
+                                <DropdownMenuItem
+                                  onClick={() => handleEdit(placement)}
+                                  className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-md"
+                                >
+                                  <Edit className="h-4 w-4" />
+                                  Edit
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => handleDelete(placement._id)}
+                                  className="flex items-center gap-2 p-2 hover:bg-red-50 rounded-md"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                  Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          ) : (
+                            "N/A"
+                          )}
                         </TableCell>
                       </TableRow>
                     ))
@@ -754,6 +898,12 @@ const PlacementDetails = () => {
                 </TableBody>
               </Table>
             </div>
+            <Pagination
+              totalItems={totalItems}
+              onPageChange={handlePageChange}
+              onRowsPerPageChange={handleRowsPerPageChange}
+              className="mt-6"
+            />
           </CardContent>
         </Card>
       )}

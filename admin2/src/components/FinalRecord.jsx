@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -17,24 +18,53 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { MoreVertical, Trash2 } from "lucide-react";
-import { Toaster } from "react-hot-toast";
-import toast from "react-hot-toast";
+import { Toaster, toast } from "react-hot-toast";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+const API_BASE_URL = "http://localhost:5000/api";
 
 const FinalRecord = () => {
   const [records, setRecords] = useState([]);
   const [showDeleteMode, setShowDeleteMode] = useState(false);
   const [selectedRows, setSelectedRows] = useState([]);
   const [isAdding, setIsAdding] = useState(false);
+  const [isCreateFormOpen, setIsCreateFormOpen] = useState(false);
+  const [nameSuggestions, setNameSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [companyNameOptions, setCompanyNameOptions] = useState([
+    "ASD Academy",
+    "ASD Cyber Security",
+    "Add Company",
+  ]);
+  const [batchOptions, setBatchOptions] = useState(["1-Year Diploma", "Add Batch"]);
+
+  // React Hook Form for Create Form
+  const createForm = useForm({
+    defaultValues: {
+      name: "",
+      email: "",
+      phoneNo: "",
+      callResponse: "",
+      interviewCount: 0,
+      companyName: "",
+      customCompanyName: "",
+      batch: "",
+      customBatch: "",
+    },
+  });
 
   // Fetch records from backend
   useEffect(() => {
     const fetchRecords = async () => {
       try {
-        const response = await fetch("http://localhost:5000/api/finials");
+        const response = await fetch(`${API_BASE_URL}/finials`);
         const data = await response.json();
         if (data.success) {
           // Sort records by createdAt in descending order (last in, first out)
-          const sortedRecords = data.data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+          const sortedRecords = data.data.sort(
+            (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+          );
           setRecords(sortedRecords);
         } else {
           toast.error("Failed to fetch records");
@@ -75,7 +105,7 @@ const FinalRecord = () => {
   // Handle bulk deletion
   const handleBulkDelete = async () => {
     try {
-      const response = await fetch("http://localhost:5000/api/finials", {
+      const response = await fetch(`${API_BASE_URL}/finials`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
@@ -100,7 +130,7 @@ const FinalRecord = () => {
   // Handle delete
   const handleDelete = async (recordId) => {
     try {
-      const response = await fetch(`http://localhost:5000/api/finials/${recordId}`, {
+      const response = await fetch(`${API_BASE_URL}/finials/${recordId}`, {
         method: "DELETE",
       });
       const data = await response.json();
@@ -122,9 +152,376 @@ const FinalRecord = () => {
     alert("Create onboard functionality coming soon!");
   };
 
+  // Handle create status click
+  const handleCreateStatus = () => {
+    setIsCreateFormOpen(true);
+    setIsAdding(false);
+    createForm.reset();
+    setNameSuggestions([]);
+    setShowSuggestions(false);
+  };
+
+  // Handle name input change for autocomplete
+  const handleNameInputChange = async (e) => {
+    const value = e.target.value;
+    createForm.setValue("name", value);
+    createForm.setValue("email", "");
+    createForm.setValue("phoneNo", "");
+    if (value) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/placements`);
+        const data = await response.json();
+        if (data.success && Array.isArray(data.data)) {
+          const filteredSuggestions = data.data
+            .filter((placement) => placement.name.toLowerCase().includes(value.toLowerCase()))
+            .map((placement) => placement.name);
+          setNameSuggestions(filteredSuggestions);
+          setShowSuggestions(true);
+        } else {
+          setNameSuggestions([]);
+          setShowSuggestions(false);
+        }
+      } catch (error) {
+        console.error("Error fetching name suggestions:", error);
+        setNameSuggestions([]);
+        setShowSuggestions(false);
+      }
+    } else {
+      setNameSuggestions([]);
+      setShowSuggestions(false);
+    }
+  };
+
+  // Handle name selection from suggestions
+  const handleNameSelect = async (selectedName) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/placements`);
+      const data = await response.json();
+      if (data.success && Array.isArray(data.data)) {
+        const selectedPlacement = data.data.find(
+          (placement) => placement.name === selectedName
+        );
+        if (selectedPlacement) {
+          createForm.setValue("name", selectedName);
+          createForm.setValue("email", selectedPlacement.email);
+          createForm.setValue("phoneNo", selectedPlacement.phoneNo);
+        }
+      }
+      setShowSuggestions(false);
+    } catch (error) {
+      console.error("Error fetching placement details:", error);
+      toast.error("Error fetching placement details");
+    }
+  };
+
+  // Handle adding custom company name
+  const handleAddCompany = () => {
+    const customCompanyName = createForm.getValues("customCompanyName").trim();
+    if (!customCompanyName) {
+      toast.error("Company name cannot be empty!");
+      return;
+    }
+    setCompanyNameOptions((prev) => {
+      if (!prev.includes(customCompanyName)) {
+        return [...prev.filter((opt) => opt !== "Add Company"), customCompanyName, "Add Company"];
+      }
+      return prev;
+    });
+    createForm.setValue("companyName", customCompanyName);
+    createForm.setValue("customCompanyName", "");
+    toast.success("Company added!");
+  };
+
+  // Handle adding custom batch
+  const handleAddBatch = () => {
+    const customBatch = createForm.getValues("customBatch").trim();
+    if (!customBatch) {
+      toast.error("Batch name cannot be empty!");
+      return;
+    }
+    setBatchOptions((prev) => {
+      if (!prev.includes(customBatch)) {
+        return [...prev.filter((opt) => opt !== "Add Batch"), customBatch, "Add Batch"];
+      }
+      return prev;
+    });
+    createForm.setValue("batch", customBatch);
+    createForm.setValue("customBatch", "");
+    toast.success("Batch added!");
+  };
+
+  // Handle create form submission
+  const handleCreateSubmit = async (data) => {
+    if (!data.name) {
+      toast.error("Please select a name");
+      return;
+    }
+    if (!data.callResponse) {
+      toast.error("Please select a call response");
+      return;
+    }
+    if (!data.companyName) {
+      toast.error("Please select a company name");
+      return;
+    }
+    if (data.companyName === "Add Company") {
+      toast.error("Please add a company name before submitting");
+      return;
+    }
+    if (!data.batch) {
+      toast.error("Please select a batch");
+      return;
+    }
+    if (data.batch === "Add Batch") {
+      toast.error("Please add a batch before submitting");
+      return;
+    }
+    if (data.interviewCount < 0) {
+      toast.error("Interview count cannot be negative");
+      return;
+    }
+
+    const finalData = {
+      name: data.name,
+      email: data.email,
+      phoneNo: data.phoneNo,
+      callResponse: data.callResponse,
+      interviewCount: parseInt(data.interviewCount),
+      companyName: data.companyName,
+      batch: data.batch,
+    };
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/finials`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(finalData),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Failed to create finial record");
+      toast.success(result.message || "Finial record created successfully");
+      setIsCreateFormOpen(false);
+      createForm.reset();
+      // Refresh records
+      const fetchRecords = async () => {
+        try {
+          const response = await fetch(`${API_BASE_URL}/finials`);
+          const data = await response.json();
+          if (data.success) {
+            const sortedRecords = data.data.sort(
+              (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+            );
+            setRecords(sortedRecords);
+          }
+        } catch (error) {
+          console.error("Error fetching records:", error);
+        }
+      };
+      fetchRecords();
+    } catch (err) {
+      toast.error(err.message);
+      console.error("Create Finial Error:", err.message);
+    }
+  };
+
   return (
     <main className="flex-1 p-6 bg-transparent overflow-auto relative">
-      <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          duration: 3000,
+          style: {
+            background: "#fff",
+            color: "#333",
+            border: "1px solid #e5e7eb",
+            borderRadius: "8px",
+            padding: "12px",
+          },
+        }}
+      />
+      {isCreateFormOpen && (
+        <Card className="card-hover border-primary-100/50 backdrop-blur-md mb-6">
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+              Create Placement Status
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={createForm.handleSubmit(handleCreateSubmit)} className="grid gap-4">
+              <div className="grid gap-2 relative">
+                <Label htmlFor="name">Name</Label>
+                <Input
+                  id="name"
+                  {...createForm.register("name")}
+                  onChange={handleNameInputChange}
+                  className="border border-gray-300 rounded-md p-2 focus:ring-2 focus:ring-blue-500"
+                  placeholder="Type to search names..."
+                  autoComplete="off"
+                />
+                {showSuggestions && nameSuggestions.length > 0 && (
+                  <ul className="absolute z-10 bg-white border border-gray-300 rounded-md mt-1 w-full max-h-40 overflow-y-auto">
+                    {nameSuggestions.map((name) => (
+                      <li
+                        key={name}
+                        onClick={() => handleNameSelect(name)}
+                        className="p-2 hover:bg-gray-100 cursor-pointer"
+                      >
+                        {name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="email">Email (Auto-filled)</Label>
+                <Input
+                  id="email"
+                  {...createForm.register("email")}
+                  readOnly
+                  className="border border-gray-300 rounded-md p-2 bg-gray-100"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="phoneNo">Phone Number (Auto-filled)</Label>
+                <Input
+                  id="phoneNo"
+                  {...createForm.register("phoneNo")}
+                  readOnly
+                  className="border border-gray-300 rounded-md p-2 bg-gray-100"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="callResponse">Status 1: Call Response</Label>
+                <select
+                  id="callResponse"
+                  {...createForm.register("callResponse")}
+                  className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">Select Response</option>
+                  <option value="Positive">Positive</option>
+                  <option value="Negative">Negative</option>
+                  <option value="Not Picked">Not Picked</option>
+                  <option value="Not Interested">Not Interested</option>
+                </select>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="interviewCount">Status 2: Interview Count</Label>
+                <Input
+                  id="interviewCount"
+                  type="number"
+                  min="0"
+                  {...createForm.register("interviewCount")}
+                  className="border border-gray-300 rounded-md p-2 focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="companyName">Status 3: Company Name</Label>
+                <select
+                  id="companyName"
+                  {...createForm.register("companyName")}
+                  className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">Company select karo</option>
+                  {companyNameOptions.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+                {createForm.watch("companyName") === "Add Company" && (
+                  <div className="mt-2 flex items-end gap-2">
+                    <div className="flex-1">
+                      <Label htmlFor="customCompanyName">New Company Name</Label>
+                      <Input
+                        id="customCompanyName"
+                        {...createForm.register("customCompanyName")}
+                        className="border border-gray-300 rounded-md p-2 mt-1 focus:ring-2 focus:ring-blue-500"
+                        placeholder="New company name daalo"
+                        autoFocus
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleAddCompany();
+                          }
+                        }}
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      onClick={handleAddCompany}
+                      disabled={!createForm.watch("customCompanyName").trim()}
+                      className="bg-green-500 hover:bg-green-600 text-white rounded-xl h-10 disabled:opacity-50"
+                    >
+                      Add
+                    </Button>
+                  </div>
+                )}
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="batch">Batch</Label>
+                <select
+                  id="batch"
+                  {...createForm.register("batch")}
+                  className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">Batch select karo</option>
+                  {batchOptions.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+                {createForm.watch("batch") === "Add Batch" && (
+                  <div className="mt-2 flex items-end gap-2">
+                    <div className="flex-1">
+                      <Label htmlFor="customBatch">New Batch</Label>
+                      <Input
+                        id="customBatch"
+                        {...createForm.register("customBatch")}
+                        className="border border-gray-300 rounded-md p-2 mt-1 focus:ring-2 focus:ring-blue-500"
+                        placeholder="New batch name daalo"
+                        autoFocus
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleAddBatch();
+                          }
+                        }}
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      onClick={handleAddBatch}
+                      disabled={!createForm.watch("customBatch").trim()}
+                      className="bg-green-500 hover:bg-green-600 text-white rounded-xl h-10 disabled:opacity-50"
+                    >
+                      Add
+                    </Button>
+                  </div>
+                )}
+              </div>
+              <div className="flex justify-end gap-2 mt-4">
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setIsCreateFormOpen(false);
+                    createForm.reset();
+                  }}
+                  className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+                >
+                  Submit
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
       {isAdding ? (
         <Card className="card-hover border-primary-100/50 backdrop-blur-md">
           <CardHeader>
@@ -156,6 +553,12 @@ const FinalRecord = () => {
               </CardTitle>
               <div className="flex gap-2">
                 <Button
+                  onClick={handleCreateStatus}
+                  className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                >
+                  Create Status
+                </Button>
+                <Button
                   onClick={handleCreateOnboard}
                   className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                 >
@@ -163,7 +566,9 @@ const FinalRecord = () => {
                 </Button>
                 <Button
                   onClick={handleToggleDeleteMode}
-                  className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""}`}
+                  className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                    showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
+                  }`}
                 >
                   {showDeleteMode ? "Cancel Delete" : "Delete"}
                 </Button>

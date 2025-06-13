@@ -110,8 +110,8 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
       setErrors((prev) => ({ ...prev, customInternship: "Internship must be 3-64 characters long and contain only letters and spaces" }));
       return;
     }
-    if (initialInternshipOptions.includes(sanitizedCustomInternship)) {
-      setErrors((prev) => ({ ...prev, customInternship: "Internship already exists" }));
+    if (alignedInternship === sanitizedCustomInternship) {
+      setErrors((prev) => ({ ...prev, customInternship: "Internship already selected" }));
       return;
     }
     setAlignedInternship(sanitizedCustomInternship);
@@ -517,7 +517,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
             <div className="flex flex-col md:col-span-2">
               <label className="text-sm font-medium text-foreground mb-2">Technical Skills:</label>
               <div className="flex flex-wrap gap-3">
-                {initialSkillOptions.map((skill) => (
+                {[...initialSkillOptions, ...skills.filter(skill => !initialSkillOptions.includes(skill))].map((skill) => (
                   <button
                     type="button"
                     key={skill}
@@ -633,11 +633,13 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
                 className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
               >
                 <option value="">Select Internship</option>
-                {initialInternshipOptions.map((internship) => (
-                  <option key={internship} value={internship}>
-                    {sanitizeInput(internship)}
-                  </option>
-                ))}
+                {[...initialInternshipOptions, alignedInternship && !initialInternshipOptions.includes(alignedInternship) ? alignedInternship : null]
+                  .filter(Boolean)
+                  .map((internship) => (
+                    <option key={internship} value={internship}>
+                      {sanitizeInput(internship)}
+                    </option>
+                  ))}
                 <option value="add_new">+ Add Internship</option>
               </select>
               {showCustomInternshipInput && (

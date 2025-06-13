@@ -22,7 +22,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { MoreVertical, Trash2, Eye } from "lucide-react";
+import { MoreVertical, Trash2, Eye, Book } from "lucide-react";
 import { Toaster, toast } from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,6 +37,14 @@ import {
   PaginationRowsPerPage,
   PaginationPageLabel,
 } from "@/components/ui/pagination";
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 
 const API_BASE_URL = "http://localhost:5000/api";
 
@@ -111,6 +119,7 @@ const FinalRecord = () => {
       customBatch: "",
     },
   });
+  const { register, watch } = createForm;
 
   // Fetch records from backend
   useEffect(() => {
@@ -122,7 +131,6 @@ const FinalRecord = () => {
           const sortedRecords = data.data.sort(
             (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
           );
-          // Debug: Log the first record to inspect field names
           if (sortedRecords.length > 0) {
             console.log("Sample record:", sortedRecords[0]);
           }
@@ -240,7 +248,7 @@ const FinalRecord = () => {
     }
   };
 
-  // Handle create onboard click
+  // Handle create onboard
   const handleCreateOnboard = () => {
     setIsAdding(true);
     alert("Create onboard functionality coming soon!");
@@ -416,7 +424,7 @@ const FinalRecord = () => {
           console.error("Error fetching records:", error);
         }
       };
-      fetchRecords();
+      await fetchRecords();
     } catch (err) {
       toast.error(err.message);
       console.error("Create Finial Error:", err.message);
@@ -451,8 +459,8 @@ const FinalRecord = () => {
     { key: "batch", label: "Batch", mandatory: true },
     { key: "course", label: "Course", mandatory: false },
     { key: "internship", label: "Internship", mandatory: true },
-    { key: "internshipStartDate", label: "Internship Start Date", mandatory: true },
-    { key: "internshipCompletion", label: "Internship Completion", mandatory: true },
+    { key: "internshipStartDate", label: "Internship Start Date", mandatory: false },
+    { key: "internshipCompletion", label: "Internship Completion", mandatory: false },
     { key: "company", label: "Company", mandatory: false },
     { key: "skills", label: "Skills", mandatory: false },
     { key: "hrRound", label: "HR Round", mandatory: false },
@@ -466,7 +474,7 @@ const FinalRecord = () => {
     return allColumns.filter(
       (col) => col.mandatory || visibleColumns[col.key]
     );
-  }, [visibleColumns]);
+  }, [allColumns, visibleColumns]);
 
   // Check if all non-mandatory columns are selected
   const allColumnsSelected = Object.values(visibleColumns).every((value) => value);
@@ -481,214 +489,63 @@ const FinalRecord = () => {
             className: "bg-white text-gray-800 border border-gray-200 rounded-lg shadow-md",
           }}
         />
-        {isCreateFormOpen && (
-          <Card className="card-hover border-primary-100/50 backdrop-blur-md mb-6">
-            <CardHeader>
-              <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
-                Create Placement Status
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={createForm.handleSubmit(handleCreateSubmit)} className="grid gap-4">
-                <div className="grid gap-2 relative">
-                  <Label htmlFor="name">Name</Label>
-                  <Input
-                    id="name"
-                    {...createForm.register("name")}
-                    onChange={handleNameInputChange}
-                    className="border border-gray-300 rounded-md p-2 focus:ring-2 focus:ring-blue-500"
-                    placeholder="Type to search names..."
-                    autoComplete="off"
-                  />
-                  {showSuggestions && nameSuggestions.length > 0 && (
-                    <ul className="absolute z-10 bg-white border border-gray-300 rounded-md mt-1 w-full max-h-40 overflow-y-auto shadow-md">
-                      {nameSuggestions.map((name) => (
-                        <li
-                          key={name}
-                          onClick={() => handleNameSelect(name)}
-                          className="p-2 hover:bg-gray-100 cursor-pointer"
-                        >
-                          {name}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="email">Email (Auto-filled)</Label>
-                  <Input
-                    id="email"
-                    {...createForm.register("email")}
-                    readOnly
-                    className="border border-gray-300 rounded-md p-2 bg-gray-100"
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="phoneNo">Phone Number (Auto-filled)</Label>
-                  <Input
-                    id="phoneNo"
-                    {...createForm.register("phoneNo")}
-                    readOnly
-                    className="border border-gray-300 rounded-md p-2 bg-gray-100"
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="callResponse">Status 1: Call Response</Label>
-                  <select
-                    id="callResponse"
-                    {...createForm.register("callResponse")}
-                    className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">Select Response</option>
-                    <option value="Positive">Positive</option>
-                    <option value="Negative">Negative</option>
-                    <option value="Not Picked">Not Picked</option>
-                    <option value="Not Interested">Not Interested</option>
-                  </select>
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="interviewCount">Status 2: Interview Count</Label>
-                  <Input
-                    id="interviewCount"
-                    type="number"
-                    min="0"
-                    {...createForm.register("interviewCount")}
-                    className="border border-gray-300 rounded-md p-2 focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="companyName">Status 3: Company Name</Label>
-                  <select
-                    id="companyName"
-                    {...createForm.register("companyName")}
-                    className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">Select Company</option>
-                    {companyNameOptions.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
-                  {createForm.watch("companyName") === "Add Company" && (
-                    <div className="mt-2 flex items-end gap-2">
-                      <div className="flex-1">
-                        <Label htmlFor="customCompanyName">New Company Name</Label>
-                        <Input
-                          id="customCompanyName"
-                          {...createForm.register("customCompanyName")}
-                          className="border border-gray-300 rounded-md p-2 mt-1 focus:ring-2 focus:ring-blue-500"
-                          placeholder="Enter new company name"
-                          autoFocus
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              handleAddCompany();
-                            }
-                          }}
-                        />
-                      </div>
-                      <Button
-                        type="button"
-                        onClick={handleAddCompany}
-                        disabled={!createForm.watch("customCompanyName").trim()}
-                        className="bg-green-500 hover:bg-green-600 text-white rounded-xl h-10 disabled:opacity-50"
+        <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+          <CardHeader>
+            <div className="space-y-4">
+              <Breadcrumb>
+                <BreadcrumbList>
+                  <BreadcrumbItem>
+                    <BreadcrumbLink
+                      href="#"
+                      onClick={() => {}}
+                      className="flex items-center gap-2 cursor-pointer"
+                    >
+                      <Book className="h-4 w-4 text-primary-600" />
+                      Dashboard
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    <BreadcrumbLink
+                      href="#"
+                      onClick={() => {}}
+                      className="cursor-pointer"
+                    >
+                      Final Record
+                    </BreadcrumbLink>
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem>
+                    {isCreateFormOpen || isAdding ? (
+                      <BreadcrumbLink
+                        href="#"
+                        onClick={() => {
+                          setIsCreateFormOpen(false);
+                          setIsAdding(false);
+                          createForm.reset();
+                        }}
+                        className="cursor-pointer"
                       >
-                        Add
-                      </Button>
-                    </div>
+                        Final Record
+                      </BreadcrumbLink>
+                    ) : (
+                      <BreadcrumbPage>
+                        Final Record
+                      </BreadcrumbPage>
+                    )}
+                  </BreadcrumbItem>
+                  {(isCreateFormOpen || isAdding) && (
+                    <>
+                      <BreadcrumbSeparator />
+                      <BreadcrumbItem>
+                        <BreadcrumbPage>
+                          {isCreateFormOpen ? "Create Status" : "Create Onboard"}
+                        </BreadcrumbPage>
+                      </BreadcrumbItem>
+                    </>
                   )}
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="batch">Batch</Label>
-                  <select
-                    id="batch"
-                    {...createForm.register("batch")}
-                    className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">Select Batch</option>
-                    {batchOptions.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
-                  {createForm.watch("batch") === "Add Batch" && (
-                    <div className="mt-2 flex items-end gap-2">
-                      <div className="flex-1">
-                        <Label htmlFor="customBatch">New Batch</Label>
-                        <Input
-                          id="customBatch"
-                          {...createForm.register("customBatch")}
-                          className="border border-gray-300 rounded-md p-2 mt-1 focus:ring-2 focus:ring-blue-500"
-                          placeholder="Enter new batch name"
-                          autoFocus
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                              e.preventDefault();
-                              handleAddBatch();
-                            }
-                          }}
-                        />
-                      </div>
-                      <Button
-                        type="button"
-                        onClick={handleAddBatch}
-                        disabled={!createForm.watch("customBatch").trim()}
-                        className="bg-green-500 hover:bg-green-600 text-white rounded-xl h-10 disabled:opacity-50"
-                      >
-                        Add
-                      </Button>
-                    </div>
-                  )}
-                </div>
-                <div className="flex justify-end gap-2 mt-4">
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      setIsCreateFormOpen(false);
-                      createForm.reset();
-                    }}
-                    className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
-                  >
-                    Submit
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        )}
-        {isAdding ? (
-          <Card className="card-hover border-primary-100/50 backdrop-blur-md">
-            <CardHeader>
-              <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
-                Create Final Record
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
-                Final record creation form coming soon!
-              </p>
-              <div className="flex justify-end gap-2 mt-6">
-                <Button
-                  variant="outline"
-                  onClick={() => setIsAdding(false)}
-                  className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                >
-                  Cancel
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ) : (
-          <Card className="card-hover border-primary-100/50 backdrop-blur-md">
-            <CardHeader>
+                </BreadcrumbList>
+              </Breadcrumb>
               <div className="flex justify-between items-center">
                 <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
                   Final Record
@@ -768,8 +625,208 @@ const FinalRecord = () => {
                   )}
                 </div>
               </div>
-            </CardHeader>
-            <CardContent>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {isCreateFormOpen && (
+              <div className="grid gap-6 py-4 max-w-[1200px] mx-auto">
+                <h2 className="text-xl font-bold text-primary-900 mb-4">
+                  Create Placement Status
+                </h2>
+                <form onSubmit={createForm.handleSubmit(handleCreateSubmit)} className="grid gap-4">
+                  <div className="grid gap-2 relative">
+                    <Label htmlFor="name">Name</Label>
+                    <Input
+                      id="name"
+                      {...register("name")}
+                      onChange={handleNameInputChange}
+                      className="border border-gray-300 rounded-md p-2 focus:ring-2 focus:ring-blue-500"
+                      placeholder="Type to search names..."
+                      autoComplete="off"
+                    />
+                    {showSuggestions && nameSuggestions.length > 0 && (
+                      <ul className="absolute z-10 bg-white border border-gray-300 rounded-md mt-1 w-full max-h-40 overflow-y-auto shadow-md">
+                        {nameSuggestions.map((name) => (
+                          <li
+                            key={name}
+                            onClick={() => handleNameSelect(name)}
+                            className="p-2 hover:bg-gray-100 cursor-pointer"
+                          >
+                            {name}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="email">Email (Auto-filled)</Label>
+                    <Input
+                      id="email"
+                      {...register("email")}
+                      readOnly
+                      className="border border-gray-300 rounded-md p-2 bg-gray-100"
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="phoneNo">Phone Number (Auto-filled)</Label>
+                    <Input
+                      id="phoneNo"
+                      {...register("phoneNo")}
+                      readOnly
+                      className="border border-gray-300 rounded-md p-2 bg-gray-100"
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="callResponse">Status 1: Call Response</Label>
+                    <select
+                      id="callResponse"
+                      {...register("callResponse")}
+                      className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="">Select Response</option>
+                      <option value="Positive">Positive</option>
+                      <option value="Negative">Negative</option>
+                      <option value="Not Picked">Not Picked</option>
+                      <option value="Not Interested">Not Interested</option>
+                    </select>
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="interviewCount">Status 2: Interview Count</Label>
+                    <Input
+                      id="interviewCount"
+                      type="number"
+                      min="0"
+                      {...register("interviewCount")}
+                      className="border border-gray-300 rounded-md p-2 focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="companyName">Status 3: Company Name</Label>
+                    <select
+                      id="companyName"
+                      {...register("companyName")}
+                      className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="">Select Company</option>
+                      {companyNameOptions.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                    {watch("companyName") === "Add Company" && (
+                      <div className="mt-2 flex items-end gap-2">
+                        <div className="flex-1">
+                          <Label htmlFor="customCompanyName">New Company Name</Label>
+                          <Input
+                            id="customCompanyName"
+                            {...register("customCompanyName")}
+                            className="border border-gray-300 rounded-md p-2 mt-1 focus:ring-2 focus:ring-blue-500"
+                            placeholder="Enter new company name"
+                            autoFocus
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                handleAddCompany();
+                              }
+                            }}
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          onClick={handleAddCompany}
+                          disabled={!watch("customCompanyName").trim()}
+                          className="bg-green-500 hover:bg-green-600 text-white rounded-xl h-10 disabled:opacity-50"
+                        >
+                          Add
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="batch">Batch</Label>
+                    <select
+                      id="batch"
+                      {...register("batch")}
+                      className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="">Select Batch</option>
+                      {batchOptions.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                    {watch("batch") === "Add Batch" && (
+                      <div className="mt-2 flex items-end gap-2">
+                        <div className="flex-1">
+                          <Label htmlFor="customBatch">New Batch</Label>
+                          <Input
+                            id="customBatch"
+                            {...register("customBatch")}
+                            className="border border-gray-300 rounded-md p-2 mt-1 focus:ring-2 focus:ring-blue-500"
+                            placeholder="Enter new batch name"
+                            autoFocus
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                handleAddBatch();
+                              }
+                            }}
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          onClick={handleAddBatch}
+                          disabled={!watch("customBatch").trim()}
+                          className="bg-green-500 hover:bg-green-600 text-white rounded-xl h-10 disabled:opacity-50"
+                        >
+                          Add
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex justify-end gap-2 mt-4">
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        setIsCreateFormOpen(false);
+                        createForm.reset();
+                      }}
+                      className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+                    >
+                      Submit
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            )}
+            {isAdding && (
+              <div className="grid gap-6 py-4 max-w-[1200px] mx-auto">
+                <h2 className="text-xl font-bold text-primary-900 mb-4">
+                  Create Final Record
+                </h2>
+                <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
+                  Final record creation form coming soon!
+                </p>
+                <div className="flex justify-end gap-2 mt-6">
+                  <Button
+                    variant="outline"
+                    onClick={() => setIsAdding(false)}
+                    className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            )}
+            {!isCreateFormOpen && !isAdding && (
               <div className="overflow-x-auto">
                 <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md content-table-auto w-full">
                   <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
@@ -827,7 +884,7 @@ const FinalRecord = () => {
                                 : col.key === "internship"
                                 ? record.alignedInternship || ""
                                 : col.key === "internshipStartDate"
-                                ? record.internshipStartDate || record.internship_start_date || "" // Try both camelCase and snake_case
+                                ? record.internshipStartDate || record.internship_start_date || ""
                                 : col.key === "internshipCompletion"
                                 ? record.internshipCompletionDate || ""
                                 : record[col.key] || ""}
@@ -857,15 +914,17 @@ const FinalRecord = () => {
                   </TableBody>
                 </Table>
               </div>
+            )}
+            {!isCreateFormOpen && !isAdding && (
               <Pagination
                 totalItems={totalItems}
                 onPageChange={handlePageChange}
                 onRowsPerPageChange={handleRowsPerPageChange}
                 className="mt-6"
               />
-            </CardContent>
-          </Card>
-        )}
+            )}
+          </CardContent>
+        </Card>
       </main>
     </ErrorBoundary>
   );

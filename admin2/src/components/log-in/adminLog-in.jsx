@@ -187,17 +187,7 @@ export default function AdminLogin() {
             </form>
           </Form>
 
-          <div className="mt-6 text-center">
-            <p className="text-white/70 text-sm">
-              Don't have an account?{" "}
-              <Link
-                to="/admin/register"
-                className="text-indigo-300 hover:text-indigo-200"
-              >
-                Create Account
-              </Link>
-            </p>
-          </div>
+          
         </CardContent>
       </Card>
     </div>

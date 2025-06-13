@@ -1,9 +1,9 @@
 const Placement = require("../models/Placement");
 
 // Get all placements
-exports.getAllPlacements = async(req, res, next) => {
+exports.getAllPlacements = async (req, res, next) => {
     try {
-        const placements = await Placement.find();
+        const placements = await Placement.find().sort({ createdAt: -1 }); // Sort by createdAt in descending order for LIFO
         res.status(200).json({
             success: true,
             count: placements.length,
@@ -19,7 +19,7 @@ exports.getAllPlacements = async(req, res, next) => {
 };
 
 // Delete a single placement by ID
-exports.deletePlacement = async(req, res, next) => {
+exports.deletePlacement = async (req, res, next) => {
     try {
         const placementId = req.params.id;
         const placement = await Placement.findByIdAndDelete(placementId);
@@ -45,7 +45,7 @@ exports.deletePlacement = async(req, res, next) => {
 };
 
 // Bulk delete placements by IDs
-exports.bulkDeletePlacements = async(req, res, next) => {
+exports.bulkDeletePlacements = async (req, res, next) => {
     try {
         const { ids } = req.body;
 
@@ -79,7 +79,7 @@ exports.bulkDeletePlacements = async(req, res, next) => {
 };
 
 // Update a single placement by ID
-exports.updatePlacement = async(req, res, next) => {
+exports.updatePlacement = async (req, res, next) => {
     try {
         const placementId = req.params.id;
         const updateData = req.body;

@@ -46,7 +46,6 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
   const [hrContact, setHrContact] = useState("");
   const [errors, setErrors] = useState({});
 
-  // Populate form with initial data for editing
   useEffect(() => {
     if (initialData) {
       setName(initialData.name || "");
@@ -63,7 +62,6 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
       setCompanyName(initialData.companyName || "");
       setDomain(initialData.domain || "");
       setHrContact(initialData.hrContact || "");
-      // Resume is not reset to allow keeping the existing file
     }
   }, [initialData]);
 
@@ -86,8 +84,8 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
       setErrors((prev) => ({ ...prev, customSkill: "Please enter a skill" }));
       return;
     }
-    if (!/^[A-Za-z\s]{1,50}$/.test(sanitizedCustomSkill)) {
-      setErrors((prev) => ({ ...prev, customSkill: "Skill must be 1-50 characters long and contain only letters and spaces" }));
+    if (!/^[A-Za-z\s.]{1,50}$/.test(sanitizedCustomSkill)) {
+      setErrors((prev) => ({ ...prev, customSkill: "Skill must be 1-50 characters long and contain only letters, spaces, and dots" }));
       return;
     }
     if (skills.includes(sanitizedCustomSkill)) {
@@ -195,6 +193,8 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
 
       if (skills.length === 0) {
         stepErrors.skills = "At least one skill is required";
+      } else if (!skills.every(skill => /^[A-Za-z\s.]{1,50}$/.test(sanitizeInput(skill)))) {
+        stepErrors.skills = "Each skill must be 1-50 characters long and contain only letters, spaces, and dots";
       }
     } else if (currentStep === 2) {
       if (!resume && !initialData?.resume) {
@@ -298,8 +298,10 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
     formData.append("startYear", startYear ? startYear.getFullYear().toString() : "");
     formData.append("endYear", endYear ? endYear.getFullYear().toString() : "");
     formData.append("courseName", sanitizeInput(courseName.trim()));
-    formData.append("skills", JSON.stringify(skills.map((s) => sanitizeInput(s))));
-    if (resume) formData.append("resume", resume);
+    formData.append("skills", JSON.stringify(skills.map((s) => sanitizeInput(s.trim()))));
+    if (resume) {
+      formData.append("resume", resume);
+    }
     formData.append("hrRound", sanitizeInput(hrRound));
     formData.append("techRound", sanitizeInput(techRound));
     formData.append("alignedInternship", sanitizeInput(alignedInternship.trim()));
@@ -318,7 +320,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
         url,
         data: formData,
         headers: {
-          "Content-Type": editInternshipId ? "application/json" : "multipart/form-data",
+          "Content-Type": "multipart/form-data",
         },
       });
 
@@ -335,6 +337,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
           [err.param]: err.msg,
         }), {});
         setErrors(serverErrors);
+        errorMessage = serverErrors[Object.keys(serverErrors)[0]] || errorMessage;
       } else if (error.response?.data?.message) {
         errorMessage = error.response.data.message;
       }
@@ -419,7 +422,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
       </div>
 
       <div className="space-y-6 px-6">
-        <div className={`transition-all duration-500 ${currentStep === 1 ? "block" : "hidden"}`}>
+        <div className={currentStep === 1 ? "block" : "hidden"}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="flex flex-col">
               <label className="text-sm font-medium text-foreground mb-2">Full Name:</label>
@@ -546,7 +549,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
                     value={customSkill}
                     onChange={(e) => setCustomSkill(e.target.value)}
                     className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
-                    placeholder="Enter custom skill (letters and spaces only)"
+                    placeholder="Enter custom skill (letters, spaces, and dots only)"
                   />
                   <button
                     type="button"
@@ -563,7 +566,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
           </div>
         </div>
 
-        <div className={`transition-all duration-500 ${currentStep === 2 ? "block" : "hidden"}`}>
+        <div className={currentStep === 2 ? "block" : "hidden"}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="flex flex-col md:col-span-2">
               <label className="text-sm font-medium text-foreground mb-2">Upload Resume (PDF only, max 10MB):</label>
@@ -583,7 +586,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
           </div>
         </div>
 
-        <div className={`transition-all duration-500 ${currentStep === 3 ? "block" : "hidden"}`}>
+        <div className={currentStep === 3 ? "block" : "hidden"}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="flex flex-col">
               <label className="text-sm font-medium text-foreground mb-2">HR Round:</label>
@@ -615,7 +618,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
           </div>
         </div>
 
-        <div className={`transition-all duration-500 ${currentStep === 4 ? "block" : "hidden"}`}>
+        <div className={currentStep === 4 ? "block" : "hidden"}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="flex flex-col">
               <label className="text-sm font-medium text-foreground mb-2">Aligned Internship:</label>

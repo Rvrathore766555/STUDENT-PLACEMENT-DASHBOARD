@@ -3,6 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const { body, validationResult } = require('express-validator');
 const sanitizeHtml = require('sanitize-html');
+const pdfParse = require('pdf-parse');
 
 const sanitizeInput = (input) => {
   if (typeof input === 'string') {
@@ -38,7 +39,45 @@ const validateYear = (year) => {
 };
 
 const validateSkills = (skills) => {
-  return Array.isArray(skills) && skills.every(skill => /^[A-Za-z\s]{1,50}$/.test(skill));
+  return Array.isArray(skills) && skills.every(skill => /^[A-Za-z\s.]{1,50}$/.test(skill));
+};
+
+// Function to check for malicious content in PDFs
+const checkPDFForMaliciousContent = async (filePath) => {
+  try {
+    const dataBuffer = fs.readFileSync(filePath);
+    const pdfData = await pdfParse(dataBuffer);
+    const content = pdfData.text.toLowerCase();
+
+    // Enhanced malicious patterns to detect JavaScript and other threats
+    const maliciousPatterns = [
+      /javascript:/i,
+      /eval\(/i,
+      /exec\(/i,
+      /<script>/i,
+      /app\.alert\(/i, // Detects app.alert specifically
+      /on(click|load|submit|mouse|key)/i, // Event handlers
+      /data:/i, // Data URLs
+      /vbscript:/i, // VBScript
+      /expression\(/i, // CSS expressions
+    ];
+
+    for (const pattern of maliciousPatterns) {
+      if (pattern.test(content)) {
+        return { isMalicious: true, message: 'PDF contains potentially malicious content, including JavaScript or event handlers' };
+      }
+    }
+
+    // Additional check for embedded objects or streams
+    if (pdfData.info.JS || pdfData.info.JavaScript || content.includes('/js') || content.includes('/javascript')) {
+      return { isMalicious: true, message: 'PDF contains embedded JavaScript or suspicious streams' };
+    }
+
+    return { isMalicious: false };
+  } catch (error) {
+    console.error('Error parsing PDF:', error);
+    return { isMalicious: true, message: 'Error parsing PDF, rejected for safety' }; // Reject on error for safety
+  }
 };
 
 exports.createInternship = [
@@ -76,12 +115,18 @@ exports.createInternship = [
     .custom((value) => {
       let skills;
       try {
-        skills = JSON.parse(value);
+        if (typeof value === 'string') {
+          skills = JSON.parse(value);
+        } else if (Array.isArray(value)) {
+          skills = value;
+        } else {
+          throw new Error('Skills must be a JSON array or stringified JSON array');
+        }
       } catch (e) {
         throw new Error('Skills must be a valid JSON array');
       }
       return validateSkills(skills);
-    }).withMessage('Each skill must be 1-50 characters long and contain only letters and spaces'),
+    }).withMessage('Each skill must be 1-50 characters long and contain only letters, spaces, and dots'),
   body('hrRound')
     .notEmpty().withMessage('HR Round is required')
     .isIn(['Yes', 'No']).withMessage('HR Round must be Yes or No'),
@@ -111,6 +156,10 @@ exports.createInternship = [
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
+      console.log('Validation errors:', errors.array());
+      if (req.file) {
+        fs.unlinkSync(req.file.path);
+      }
       return res.status(400).json({ errors: errors.array() });
     }
 
@@ -129,6 +178,20 @@ exports.createInternship = [
         return res.status(400).json({ errors: [{ msg: 'File size should not exceed 10MB', param: 'resume' }] });
       }
 
+      // Check for malicious content in the PDF
+      const pdfCheck = await checkPDFForMaliciousContent(req.file.path);
+      if (pdfCheck.isMalicious) {
+        fs.unlinkSync(req.file.path);
+        return res.status(400).json({ errors: [{ msg: pdfCheck.message, param: 'resume' }] });
+      }
+
+      let skills;
+      if (typeof req.body.skills === 'string') {
+        skills = JSON.parse(req.body.skills);
+      } else if (Array.isArray(req.body.skills)) {
+        skills = req.body.skills;
+      }
+
       const sanitizedData = sanitizeObject({
         name: req.body.name,
         email: req.body.email,
@@ -137,7 +200,7 @@ exports.createInternship = [
         startYear: parseInt(req.body.startYear, 10),
         endYear: parseInt(req.body.endYear, 10),
         courseName: req.body.courseName,
-        skills: JSON.parse(req.body.skills),
+        skills: skills,
         hrRound: req.body.hrRound,
         techRound: req.body.techRound,
         alignedInternship: req.body.alignedInternship,
@@ -215,7 +278,21 @@ exports.updateInternship = [
     .matches(/^[A-Za-z\s]+$/).withMessage('Course name can only contain letters and spaces'),
   body('skills')
     .notEmpty().withMessage('At least one skill is required')
-    .custom(validateSkills).withMessage('Each skill must be 1-50 characters long and contain only letters and spaces'),
+    .custom((value) => {
+      let skills;
+      try {
+        if (typeof value === 'string') {
+          skills = JSON.parse(value);
+        } else if (Array.isArray(value)) {
+          skills = value;
+        } else {
+          throw new Error('Skills must be a JSON array or stringified JSON array');
+        }
+      } catch (e) {
+        throw new Error('Skills must be a valid JSON array');
+      }
+      return validateSkills(skills);
+    }).withMessage('Each skill must be 1-50 characters long and contain only letters, spaces, and dots'),
   body('hrRound')
     .notEmpty().withMessage('HR Round is required')
     .isIn(['Yes', 'No']).withMessage('HR Round must be Yes or No'),
@@ -245,13 +322,53 @@ exports.updateInternship = [
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
+      console.log('Validation errors:', errors.array());
+      if (req.file) {
+        fs.unlinkSync(req.file.path);
+      }
       return res.status(400).json({ errors: errors.array() });
     }
 
     try {
       const internship = await Internship.findById(req.params.id);
       if (!internship) {
+        if (req.file) {
+          fs.unlinkSync(req.file.path);
+        }
         return res.status(404).json({ message: 'Internship not found' });
+      }
+
+      let resumePath = internship.resume;
+      if (req.file) {
+        if (req.file.mimetype !== 'application/pdf') {
+          fs.unlinkSync(req.file.path);
+          return res.status(400).json({ errors: [{ msg: 'Only PDF files are allowed', param: 'resume' }] });
+        }
+
+        if (req.file.size > 10 * 1024 * 1024) {
+          fs.unlinkSync(req.file.path);
+          return res.status(400).json({ errors: [{ msg: 'File size should not exceed 10MB', param: 'resume' }] });
+        }
+
+        // Check for malicious content in the PDF
+        const pdfCheck = await checkPDFForMaliciousContent(req.file.path);
+        if (pdfCheck.isMalicious) {
+          fs.unlinkSync(req.file.path);
+          return res.status(400).json({ errors: [{ msg: pdfCheck.message, param: 'resume' }] });
+        }
+
+        // Delete the old resume if it exists
+        if (internship.resume && fs.existsSync(internship.resume)) {
+          fs.unlinkSync(internship.resume);
+        }
+        resumePath = req.file.path;
+      }
+
+      let skills;
+      if (typeof req.body.skills === 'string') {
+        skills = JSON.parse(req.body.skills);
+      } else if (Array.isArray(req.body.skills)) {
+        skills = req.body.skills;
       }
 
       const sanitizedData = sanitizeObject({
@@ -262,20 +379,23 @@ exports.updateInternship = [
         startYear: parseInt(req.body.startYear, 10),
         endYear: parseInt(req.body.endYear, 10),
         courseName: req.body.courseName,
-        skills: req.body.skills,
+        skills: skills,
         hrRound: req.body.hrRound,
         techRound: req.body.techRound,
         alignedInternship: req.body.alignedInternship,
         companyName: req.body.companyName,
         domain: req.body.domain,
         hrContact: req.body.hrContact || null,
-        resume: internship.resume,
+        resume: resumePath,
       });
 
       Object.assign(internship, sanitizedData);
       await internship.save();
       res.status(200).json({ message: 'Internship updated successfully', internship });
     } catch (error) {
+      if (req.file) {
+        fs.unlinkSync(req.file.path);
+      }
       console.error('Error updating internship:', error);
       res.status(500).json({ message: 'Server error', error: error.message });
     }

@@ -54,9 +54,13 @@ const internshipSchema = new mongoose.Schema({
     required: [true, 'At least one skill is required'],
     validate: {
       validator: function (skills) {
-        return skills.length > 0 && skills.every(skill => /^[A-Za-z\s]{1,50}$/.test(skill));
+        if (!Array.isArray(skills) || skills.length === 0) return false;
+        return skills.every(skill =>
+          typeof skill === 'string' &&
+          /^[A-Za-z][A-Za-z\s.]{0,49}$/.test(skill.trim())
+        );
       },
-      message: 'Each skill must be 1-50 characters long and contain only letters and spaces',
+      message: 'Each skill must be 1-50 characters long and contain only letters, spaces, and dots',
     },
   },
   resume: {

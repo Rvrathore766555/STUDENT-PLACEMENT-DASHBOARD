@@ -17,7 +17,7 @@ const upload = multer({ storage });
 
 router.get('/', getAllInternships);
 router.post('/', upload.single('resume'), createInternship);
-router.put('/:id', updateInternship);
+router.put('/:id', upload.single('resume'), updateInternship); // Added Multer middleware
 router.delete('/:id', deleteInternship);
 
 module.exports = router;

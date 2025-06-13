@@ -6,7 +6,7 @@ import ReCAPTCHA from "react-google-recaptcha";
 import xss from "xss";
 import bgImage from "@/assets/bgimage.jpg";
 import { Eye, EyeOff } from "lucide-react";
-import { useNavigate, Link, useLocation } from "react-router-dom"; // ✅ Added useNavigate
+import { useNavigate, Link, useLocation } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -20,7 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-// ✅ Secure Zod Schema
+// Secure Zod Schema
 const formSchema = z.object({
   email: z
     .string()
@@ -39,13 +39,13 @@ const formSchema = z.object({
     }),
 });
 
-export default function AdminLogin() {
+export default function AdminLogin({ setIsLoggedIn }) {
   const [captchaVerified, setCaptchaVerified] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate(); // ✅ Required to redirect after login
+  const navigate = useNavigate();
   const [successMessage, setSuccessMessage] = useState(
     location.state?.registered ? "Registration successful! Please login." : ""
   );
@@ -77,9 +77,10 @@ export default function AdminLogin() {
         throw new Error(result.message || "Login failed");
       }
 
-       localStorage.setItem("adminToken", result.token); // ✅ Save token
+      localStorage.setItem("adminToken", result.token);
+      setIsLoggedIn(true); // Update isLoggedIn state
       console.log("Login successful:", result);
-      navigate("/dashboard"); // ✅ Redirect to dashboard
+      navigate("/dashboard");
 
     } catch (err) {
       setError(err.message);
@@ -169,7 +170,6 @@ export default function AdminLogin() {
                 )}
               />
 
-
               <div className="flex justify-center">
                 <ReCAPTCHA
                   sitekey="6Ld-WVorAAAAAMPPPfhB3O8iOI9rFauReFkqdCAj"
@@ -186,8 +186,6 @@ export default function AdminLogin() {
               </Button>
             </form>
           </Form>
-
-          
         </CardContent>
       </Card>
     </div>

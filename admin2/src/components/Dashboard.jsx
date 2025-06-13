@@ -1,4 +1,3 @@
-// Dashboard.jsx
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -29,7 +28,7 @@ import FinalRecord from "./FinalRecord";
 import Role from "./Role.jsx";
 import axios from "axios";
 
-function Dashboard() {
+function Dashboard({ setIsLoggedIn }) {
   const [adminEmail, setAdminEmail] = useState("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [selectedView, setSelectedView] = useState(null);
@@ -55,7 +54,7 @@ function Dashboard() {
             response.data.message || "Failed to fetch internships"
           }`
         );
-      const data = response.data; // Updated to use response.data directly
+      const data = response.data;
       setInternships(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error(err.message);
@@ -114,6 +113,12 @@ function Dashboard() {
     setSelectedView("role");
   };
 
+  const handleLogout = () => {
+    localStorage.removeItem("adminToken");
+    setIsLoggedIn(false);
+    navigate("/login");
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-background to-secondary/50 font-sans">
       <header className="bg-primary text-primary-foreground p-4 flex justify-between items-center shadow-lg sticky top-0 z-50 backdrop-blur-md">
@@ -163,10 +168,7 @@ function Dashboard() {
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="flex items-center gap-2"
-                onClick={() => {
-                  localStorage.removeItem("adminToken");
-                  navigate("/login");
-                }}
+                onClick={handleLogout}
               >
                 <LogOut className="h-4 w-4 text-destructive" />
                 Logout

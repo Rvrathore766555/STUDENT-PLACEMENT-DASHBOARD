@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, Navigate } from "react-router-dom";
 import Dashboard from "./components/Dashboard";
 import FinalRecord from "./components/FinalRecord";
 import InternshipForm from "./components/InternshipForm";
@@ -9,19 +9,73 @@ import StudentDetails from "./components/studentdetails";
 import StudentOnboard from "./components/StudentOnboard";
 import AdminLogin from "./components/log-in/adminLog-in";
 
-export default function AppRoutes() {
+export default function AppRoutes({ isLoggedIn, setIsLoggedIn }) {
   return (
     <Routes>
-      <Route path="/login" element={<AdminLogin />} />
-      <Route path="/dashboard" element={<Dashboard />} />
-      <Route path="/final-record" element={<FinalRecord />} />
-      <Route path="/internship-form" element={<InternshipForm />} />
-      <Route path="/performance" element={<Performance />} />
-      <Route path="/placement-details" element={<PlacementDetails />} />
-      <Route path="/role" element={<Role />} />
-      <Route path="/student-details" element={<StudentDetails />} />
-      <Route path="/student-onboard" element={<StudentOnboard />} />
-      <Route path="/" element={<AdminLogin />} /> {/* Default route */}
+      {/* Public routes */}
+      <Route path="/login" element={<AdminLogin setIsLoggedIn={setIsLoggedIn} />} />
+      <Route path="/" element={<AdminLogin setIsLoggedIn={setIsLoggedIn} />} />
+
+      {/* Protected routes */}
+      <Route
+        path="/dashboard"
+        element={
+          isLoggedIn ? (
+            <Dashboard setIsLoggedIn={setIsLoggedIn} />
+          ) : (
+            <Navigate to="/login" replace />
+          )
+        }
+      />
+      <Route
+        path="/final-record"
+        element={
+          isLoggedIn ? <FinalRecord /> : <Navigate to="/login" replace />
+        }
+      />
+      <Route
+        path="/internship-form"
+        element={
+          isLoggedIn ? <InternshipForm /> : <Navigate to="/login" replace />
+        }
+      />
+      <Route
+        path="/performance"
+        element={
+          isLoggedIn ? <Performance /> : <Navigate to="/login" replace />
+        }
+      />
+      <Route
+        path="/placement-details"
+        element={
+          isLoggedIn ? (
+            <PlacementDetails />
+          ) : (
+            <Navigate to="/login" replace />
+          )
+        }
+      />
+      <Route
+        path="/role"
+        element={
+          isLoggedIn ? <Role /> : <Navigate to="/login" replace />
+        }
+      />
+      <Route
+        path="/student-details"
+        element={
+          isLoggedIn ? <StudentDetails /> : <Navigate to="/login" replace />
+        }
+      />
+      <Route
+        path="/student-onboard"
+        element={
+          isLoggedIn ? <StudentOnboard /> : <Navigate to="/login" replace />
+        }
+      />
+
+      {/* Redirect any unknown route to login */}
+      <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
 }

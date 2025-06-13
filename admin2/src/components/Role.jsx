@@ -50,6 +50,17 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationFirst,
+  PaginationPrevious,
+  PaginationNext,
+  PaginationLast,
+  PaginationRowsPerPage,
+  PaginationPageLabel,
+} from "@/components/ui/pagination";// Import pagination components
 
 function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const [visibleColumns, setVisibleColumns] = useState({
@@ -65,6 +76,11 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
     permissions: {},
   });
   const [openCategories, setOpenCategories] = useState({});
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  // Sample roles data (replace with actual data source)
+  const [roles, setRoles] = useState([]); // Empty array for now, as per "No data available"
 
   const alwaysVisibleColumns = ["role"];
   const optionalColumns = [
@@ -159,6 +175,22 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
       return { ...prev, permissions: updatedPermissions };
     });
   };
+
+  // Pagination handlers
+  const handlePageChange = (newPage) => {
+    setCurrentPage(newPage);
+  };
+
+  const handleRowsPerPageChange = (newRowsPerPage) => {
+    setRowsPerPage(newRowsPerPage);
+    setCurrentPage(1); // Reset to first page when rows per page changes
+  };
+
+  // Calculate paginated data
+  const totalItems = roles.length;
+  const startIndex = (currentPage - 1) * rowsPerPage;
+  const endIndex = startIndex + rowsPerPage;
+  const paginatedRoles = roles.slice(startIndex, endIndex);
 
   return (
     <Card className="card-hover border-primary-100/50 backdrop-blur-md">
@@ -449,47 +481,109 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md">
-              <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
-                <TableRow className="border-b border-primary-200/50">
-                  <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                    <Checkbox
-                      disabled
-                      className="border-primary-300"
-                    />
-                  </TableHead>
-                  {alwaysVisibleColumns.map((col) => (
-                    <TableHead
-                      key={col}
-                      className="p-4 text-base font-bold text-primary-900 text-center"
-                    >
-                      Role
+          <div className="space-y-4">
+            <div className="overflow-x-auto">
+              <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md">
+                <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
+                  <TableRow className="border-b border-primary-200/50">
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                      <Checkbox
+                        disabled
+                        className="border-primary-300"
+                      />
                     </TableHead>
-                  ))}
-                  {optionalColumns
-                    .filter((col) => visibleColumns[col.key])
-                    .map((col) => (
+                    {alwaysVisibleColumns.map((col) => (
                       <TableHead
-                        key={col.key}
+                        key={col}
                         className="p-4 text-base font-bold text-primary-900 text-center"
                       >
-                        {col.label}
+                        Role
                       </TableHead>
                     ))}
-                  <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
-                    Actions
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow>
-                  <TableCell colSpan={5 + optionalColumns.filter((col) => visibleColumns[col.key]).length} className="p-4 text-center text-primary-600 font-medium">
-                    No data available
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
+                    {optionalColumns
+                      .filter((col) => visibleColumns[col.key])
+                      .map((col) => (
+                        <TableHead
+                          key={col.key}
+                          className="p-4 text-base font-bold text-primary-900 text-center"
+                        >
+                          {col.label}
+                        </TableHead>
+                      ))}
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                      Actions
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedRoles.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={5 + optionalColumns.filter((col) => visibleColumns[col.key]).length}
+                        className="p-4 text-center text-primary-600 font-medium"
+                      >
+                        No data available
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    paginatedRoles.map((role, index) => (
+                      <TableRow key={index}>
+                        <TableCell className="p-4 text-center">
+                          <Checkbox
+                            disabled
+                            className="border-primary-300"
+                          />
+                        </TableCell>
+                        <TableCell className="p-4 text-center">
+                          {role.name || "N/A"}
+                        </TableCell>
+                        {visibleColumns.description && (
+                          <TableCell className="p-4 text-center">
+                            {role.description || "N/A"}
+                          </TableCell>
+                        )}
+                        {visibleColumns.permission && (
+                          <TableCell className="p-4 text-center">
+                            {role.permissions ? Object.keys(role.permissions).join(", ") : "N/A"}
+                          </TableCell>
+                        )}
+                        {visibleColumns.status && (
+                          <TableCell className="p-4 text-center">
+                            {role.status || "N/A"}
+                          </TableCell>
+                        )}
+                        <TableCell className="p-4 text-center">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                className="h-8 w-8 p-0"
+                              >
+                                <MoreVertical className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem>
+                                Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem>
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+            <Pagination
+              totalItems={totalItems}
+              onPageChange={handlePageChange}
+              onRowsPerPageChange={handleRowsPerPageChange}
+              className="mt-4"
+            />
           </div>
         )}
       </CardContent>

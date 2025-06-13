@@ -79,7 +79,7 @@ export default function AdminLogin() {
 
        localStorage.setItem("adminToken", result.token); // ✅ Save token
       console.log("Login successful:", result);
-      navigate("/"); // ✅ Redirect to dashboard
+      navigate("/dashboard"); // ✅ Redirect to dashboard
 
     } catch (err) {
       setError(err.message);

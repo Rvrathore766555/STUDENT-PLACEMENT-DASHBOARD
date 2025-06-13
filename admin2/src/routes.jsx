@@ -21,7 +21,7 @@ export default function AppRoutes() {
       <Route path="/role" element={<Role />} />
       <Route path="/student-details" element={<StudentDetails />} />
       <Route path="/student-onboard" element={<StudentOnboard />} />
-      <Route path="/" element={<Dashboard />} /> {/* Default route */}
+      <Route path="/" element={<AdminLogin />} /> {/* Default route */}
     </Routes>
   );
 }

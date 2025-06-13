@@ -9,19 +9,19 @@ import StudentDetails from "./components/studentdetails";
 import StudentOnboard from "./components/StudentOnboard";
 import AdminLogin from "./components/log-in/adminLog-in";
 
-export default function AppRoutes({ isLoggedIn, setIsLoggedIn, checkTokenExpiry, startSessionTimer, handleLogout }) {
+export default function AppRoutes({ isLoggedIn, setIsLoggedIn }) {
   return (
     <Routes>
       {/* Public routes */}
-      <Route path="/login" element={<AdminLogin setIsLoggedIn={setIsLoggedIn} startSessionTimer={startSessionTimer} />} />
-      <Route path="/" element={<AdminLogin setIsLoggedIn={setIsLoggedIn} startSessionTimer={startSessionTimer} />} />
+      <Route path="/login" element={<AdminLogin setIsLoggedIn={setIsLoggedIn} />} />
+      <Route path="/" element={<AdminLogin setIsLoggedIn={setIsLoggedIn} />} />
 
       {/* Protected routes */}
       <Route
         path="/dashboard"
         element={
-          isLoggedIn && !checkTokenExpiry() ? (
-            <Dashboard setIsLoggedIn={setIsLoggedIn} handleLogout={handleLogout} />
+          isLoggedIn ? (
+            <Dashboard setIsLoggedIn={setIsLoggedIn} />
           ) : (
             <Navigate to="/login" replace />
           )
@@ -30,43 +30,47 @@ export default function AppRoutes({ isLoggedIn, setIsLoggedIn, checkTokenExpiry,
       <Route
         path="/final-record"
         element={
-          isLoggedIn && !checkTokenExpiry() ? <FinalRecord /> : <Navigate to="/login" replace />
+          isLoggedIn ? <FinalRecord /> : <Navigate to="/login" replace />
         }
       />
       <Route
         path="/internship-form"
         element={
-          isLoggedIn && !checkTokenExpiry() ? <InternshipForm /> : <Navigate to="/login" replace />
+          isLoggedIn ? <InternshipForm /> : <Navigate to="/login" replace />
         }
       />
       <Route
         path="/performance"
         element={
-          isLoggedIn && !checkTokenExpiry() ? <Performance /> : <Navigate to="/login" replace />
+          isLoggedIn ? <Performance /> : <Navigate to="/login" replace />
         }
       />
       <Route
         path="/placement-details"
         element={
-          isLoggedIn && !checkTokenExpiry() ? <PlacementDetails /> : <Navigate to="/login" replace />
+          isLoggedIn ? (
+            <PlacementDetails />
+          ) : (
+            <Navigate to="/login" replace />
+          )
         }
       />
       <Route
         path="/role"
         element={
-          isLoggedIn && !checkTokenExpiry() ? <Role /> : <Navigate to="/login" replace />
+          isLoggedIn ? <Role /> : <Navigate to="/login" replace />
         }
       />
       <Route
         path="/student-details"
         element={
-          isLoggedIn && !checkTokenExpiry() ? <StudentDetails /> : <Navigate to="/login" replace />
+          isLoggedIn ? <StudentDetails /> : <Navigate to="/login" replace />
         }
       />
       <Route
         path="/student-onboard"
         element={
-          isLoggedIn && !checkTokenExpiry() ? <StudentOnboard /> : <Navigate to="/login" replace />
+          isLoggedIn ? <StudentOnboard /> : <Navigate to="/login" replace />
         }
       />
 

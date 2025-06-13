@@ -28,7 +28,7 @@ import FinalRecord from "./FinalRecord";
 import Role from "./Role.jsx";
 import axios from "axios";
 
-function Dashboard({ setIsLoggedIn, handleLogout }) {
+function Dashboard({ setIsLoggedIn }) {
   const [adminEmail, setAdminEmail] = useState("");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [selectedView, setSelectedView] = useState(null);
@@ -45,12 +45,8 @@ function Dashboard({ setIsLoggedIn, handleLogout }) {
     setIsLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem("adminToken");
       const response = await axios.get(API_BASE_URL, {
-        headers: { 
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
       });
       if (response.status !== 200)
         throw new Error(
@@ -115,6 +111,12 @@ function Dashboard({ setIsLoggedIn, handleLogout }) {
 
   const handleRoleClick = () => {
     setSelectedView("role");
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("adminToken");
+    setIsLoggedIn(false);
+    navigate("/login");
   };
 
   return (

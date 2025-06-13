@@ -39,7 +39,7 @@ const formSchema = z.object({
     }),
 });
 
-export default function AdminLogin({ setIsLoggedIn, startSessionTimer }) {
+export default function AdminLogin({ setIsLoggedIn }) {
   const [captchaVerified, setCaptchaVerified] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -79,7 +79,6 @@ export default function AdminLogin({ setIsLoggedIn, startSessionTimer }) {
 
       localStorage.setItem("adminToken", result.token);
       setIsLoggedIn(true); // Update isLoggedIn state
-      startSessionTimer(); // Start session timer after successful login
       console.log("Login successful:", result);
       navigate("/dashboard");
 

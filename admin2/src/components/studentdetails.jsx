@@ -65,6 +65,7 @@ import {
   PaginationPageLabel,
 } from "@/components/ui/pagination";
 import DOMPurify from "dompurify";
+import * as yup from "yup";
 
 function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen, isLoading, error }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -89,15 +90,14 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     hrRound: true,
     techRound: true,
     resume: true,
-    hrContact: true,
     startYear: true,
     endYear: true,
     domain: true,
-    remark: true,
   });
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [editFormData, setEditFormData] = useState({});
+  const [formErrors, setFormErrors] = useState({});
 
   const API_BASE_URL = "http://localhost:5000/api/internships";
 
@@ -110,12 +110,90 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     { key: "hrRound", label: "HR Round" },
     { key: "techRound", label: "Tech Round" },
     { key: "resume", label: "Resume" },
-    { key: "hrContact", label: "HR Contact" },
     { key: "startYear", label: "Start Year" },
     { key: "endYear", label: "End Year" },
     { key: "domain", label: "Domain" },
-    { key: "remark", label: "Remark" },
   ];
+
+  const schema = yup.object().shape({
+    name: yup
+      .string()
+      .matches(/^[A-Za-z\s]+$/, "Name can only contain letters and spaces")
+      .min(3, "Name must be 3-30 characters long")
+      .max(30, "Name must be 3-30 characters long")
+      .required("Name is required"),
+    email: yup
+      .string()
+      .email("Invalid email format")
+      .required("Email is required"),
+    phoneNo: yup
+      .string()
+      .matches(/^[6-9]\d{9}$/, "Phone number must be a valid 10-digit Indian number starting with 6-9")
+      .required("Phone number is required"),
+    batch: yup
+      .number()
+      .typeError("Batch year is required")
+      .min(2000, "Batch year must be between 2000 and 2030")
+      .max(2030, "Batch year must be between 2000 and 2030")
+      .required("Batch year is required"),
+    startYear: yup
+      .number()
+      .typeError("Start year is required")
+      .min(2000, "Start year must be between 2000 and 2030")
+      .max(2030, "Start year must be between 2000 and 2030")
+      .required("Start year is required"),
+    endYear: yup
+      .number()
+      .typeError("End year is required")
+      .min(2000, "End year must be between 2000 and 2030")
+      .max(2030, "End year must be between 2000 and 2030")
+      .moreThan(yup.ref("startYear"), "End year must be after start year")
+      .required("End year is required"),
+    courseName: yup
+      .string()
+      .matches(/^[A-Za-z\s]+$/, "Course name can only contain letters and spaces")
+      .min(3, "Course name must be 3-64 characters long")
+      .max(64, "Course name must be 3-64 characters long")
+      .required("Course name is required"),
+    skills: yup
+      .string()
+      .required("At least one skill is required")
+      .test("skills-format", "Each skill must be 1-50 characters long and contain only letters and spaces", (value) => {
+        if (!value) return false;
+        const skills = value.split(",").map(skill => skill.trim()).filter(skill => skill.length > 0);
+        if (skills.length === 0) return false;
+        return skills.every(skill => /^[A-Za-z\s]{1,50}$/.test(skill));
+      }),
+    hrRound: yup
+      .string()
+      .oneOf(["Yes", "No"], "HR Round must be Yes or No")
+      .required("HR Round must be Yes or No"),
+    techRound: yup
+      .string()
+      .oneOf(["Yes", "No"], "Technical Round must be Yes or No")
+      .required("Technical Round must be Yes or No"),
+    alignedInternship: yup
+      .string()
+      .matches(/^[A-Za-z\s]+$/, "Internship can only contain letters and spaces")
+      .min(3, "Internship must be 3-64 characters long")
+      .max(64, "Internship must be 3-64 characters long")
+      .required("Internship is required"),
+    companyName: yup
+      .string()
+      .matches(/^[A-Za-z\s]+$/, "Company name can only contain letters and spaces")
+      .min(3, "Company name must be 3-30 characters long")
+      .max(30, "Company name must be 3-30 characters long")
+      .required("Company name is required"),
+    domain: yup
+      .string()
+      .matches(/^[A-Za-z\s]+$/, "Domain can only contain letters and spaces")
+      .min(3, "Domain must be 3-64 characters long")
+      .max(64, "Domain must be 3-64 characters long")
+      .required("Domain is required"),
+    resume: yup
+      .string()
+      .required("Resume URL is required"),
+  });
 
   useEffect(() => {
     console.log("Internships received in StudentDetails:", internships);
@@ -202,13 +280,13 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
       hrRound: internship.hrRound || "",
       techRound: internship.techRound || "",
       resume: internship.resume || "",
-      hrContact: internship.hrContact || "",
       email: internship.email || "",
       phoneNo: internship.phoneNo || "",
       startYear: internship.startYear || "",
       endYear: internship.endYear || "",
       domain: internship.domain || "",
     });
+    setFormErrors({});
     setIsEditing(true);
     setIsAddingDetails(false);
   };
@@ -284,12 +362,33 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     }
   };
 
+  const validateForm = async () => {
+    try {
+      await schema.validate(editFormData, { abortEarly: false });
+      setFormErrors({});
+      return true;
+    } catch (err) {
+      const errors = {};
+      err.inner.forEach((error) => {
+        errors[error.path] = error.message;
+      });
+      setFormErrors(errors);
+      return false;
+    }
+  };
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setEditFormData((prev) => ({ ...prev, [name]: value }));
+    setFormErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
   const handleEditSubmit = async () => {
+    if (!(await validateForm())) {
+      showToast("Please fix the form errors", "error");
+      return;
+    }
+
     try {
       const updatedData = {
         name: editFormData.name || selectedInternship.name,
@@ -314,7 +413,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
           editFormData.alignedInternship || selectedInternship.alignedInternship,
         companyName: editFormData.companyName || selectedInternship.companyName,
         domain: editFormData.domain || selectedInternship.domain,
-        hrContact: editFormData.hrContact || selectedInternship.hrContact,
       };
 
       const internshipId = selectedInternship?._id?.trim();
@@ -342,6 +440,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
       setIsEditing(false);
       setSelectedInternship(null);
       setEditFormData({});
+      setFormErrors({});
       showToast("Internship updated successfully", "success");
     } catch (err) {
       const errorMessage =
@@ -356,6 +455,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     setIsEditing(false);
     setSelectedInternship(null);
     setEditFormData({});
+    setFormErrors({});
   };
 
   const handleAddCancel = () => {
@@ -538,13 +638,18 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 >
                   Name
                 </Label>
-                <Input
-                  id="name"
-                  name="name"
-                  value={editFormData.name}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                />
+                <div className="col-span-3">
+                  <Input
+                    id="name"
+                    name="name"
+                    value={editFormData.name}
+                    onChange={handleInputChange}
+                    className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.name ? 'border-red-500' : ''}`}
+                  />
+                  {formErrors.name && (
+                    <p className="text-red-500 text-sm mt-1">{formErrors.name}</p>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label
@@ -553,13 +658,18 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 >
                   Batch
                 </Label>
-                <Input
-                  id="batch"
-                  name="batch"
-                  value={editFormData.batch}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                />
+                <div className="col-span-3">
+                  <Input
+                    id="batch"
+                    name="batch"
+                    value={editFormData.batch}
+                    onChange={handleInputChange}
+                    className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.batch ? 'border-red-500' : ''}`}
+                  />
+                  {formErrors.batch && (
+                    <p className="text-red-500 text-sm mt-1">{formErrors.batch}</p>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label
@@ -568,13 +678,18 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 >
                   Course
                 </Label>
-                <Input
-                  id="courseName"
-                  name="courseName"
-                  value={editFormData.courseName}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                />
+                <div className="col-span-3">
+                  <Input
+                    id="courseName"
+                    name="courseName"
+                    value={editFormData.courseName}
+                    onChange={handleInputChange}
+                    className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.courseName ? 'border-red-500' : ''}`}
+                  />
+                  {formErrors.courseName && (
+                    <p className="text-red-500 text-sm mt-1">{formErrors.courseName}</p>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label
@@ -583,13 +698,18 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 >
                   Internship
                 </Label>
-                <Input
-                  id="alignedInternship"
-                  name="alignedInternship"
-                  value={editFormData.alignedInternship}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                />
+                <div className="col-span-3">
+                  <Input
+                    id="alignedInternship"
+                    name="alignedInternship"
+                    value={editFormData.alignedInternship}
+                    onChange={handleInputChange}
+                    className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.alignedInternship ? 'border-red-500' : ''}`}
+                  />
+                  {formErrors.alignedInternship && (
+                    <p className="text-red-500 text-sm mt-1">{formErrors.alignedInternship}</p>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label
@@ -598,13 +718,18 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 >
                   Company
                 </Label>
-                <Input
-                  id="companyName"
-                  name="companyName"
-                  value={editFormData.companyName}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                />
+                <div className="col-span-3">
+                  <Input
+                    id="companyName"
+                    name="companyName"
+                    value={editFormData.companyName}
+                    onChange={handleInputChange}
+                    className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.companyName ? 'border-red-500' : ''}`}
+                  />
+                  {formErrors.companyName && (
+                    <p className="text-red-500 text-sm mt-1">{formErrors.companyName}</p>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label
@@ -613,14 +738,19 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 >
                   Skills
                 </Label>
-                <Input
-                  id="skills"
-                  name="skills"
-                  value={editFormData.skills}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                  placeholder="Enter skills separated by commas"
-                />
+                <div className="col-span-3">
+                  <Input
+                    id="skills"
+                    name="skills"
+                    value={editFormData.skills}
+                    onChange={handleInputChange}
+                    className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.skills ? 'border-red-500' : ''}`}
+                    placeholder="Enter skills separated by commas"
+                  />
+                  {formErrors.skills && (
+                    <p className="text-red-500 text-sm mt-1">{formErrors.skills}</p>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label
@@ -629,13 +759,18 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 >
                   HR Round
                 </Label>
-                <Input
-                  id="hrRound"
-                  name="hrRound"
-                  value={editFormData.hrRound}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                />
+                <div className="col-span-3">
+                  <Input
+                    id="hrRound"
+                    name="hrRound"
+                    value={editFormData.hrRound}
+                    onChange={handleInputChange}
+                    className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.hrRound ? 'border-red-500' : ''}`}
+                  />
+                  {formErrors.hrRound && (
+                    <p className="text-red-500 text-sm mt-1">{formErrors.hrRound}</p>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label
@@ -644,13 +779,18 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 >
                   Tech Round
                 </Label>
-                <Input
-                  id="techRound"
-                  name="techRound"
-                  value={editFormData.techRound}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                />
+                <div className="col-span-3">
+                  <Input
+                    id="techRound"
+                    name="techRound"
+                    value={editFormData.techRound}
+                    onChange={handleInputChange}
+                    className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.techRound ? 'border-red-500' : ''}`}
+                  />
+                  {formErrors.techRound && (
+                    <p className="text-red-500 text-sm mt-1">{formErrors.techRound}</p>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label
@@ -659,28 +799,18 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 >
                   Resume URL
                 </Label>
-                <Input
-                  id="resume"
-                  name="resume"
-                  value={editFormData.resume}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label
-                  htmlFor="hrContact"
-                  className="text-right font-medium text-primary-700"
-                >
-                  HR Contact
-                </Label>
-                <Input
-                  id="hrContact"
-                  name="hrContact"
-                  value={editFormData.hrContact}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                />
+                <div className="col-span-3">
+                  <Input
+                    id="resume"
+                    name="resume"
+                    value={editFormData.resume}
+                    onChange={handleInputChange}
+                    className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.resume ? 'border-red-500' : ''}`}
+                  />
+                  {formErrors.resume && (
+                    <p className="text-red-500 text-sm mt-1">{formErrors.resume}</p>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label
@@ -689,13 +819,18 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 >
                   Email ID
                 </Label>
-                <Input
-                  id="email"
-                  name="email"
-                  value={editFormData.email}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                />
+                <div className="col-span-3">
+                  <Input
+                    id="email"
+                    name="email"
+                    value={editFormData.email}
+                    onChange={handleInputChange}
+                    className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.email ? 'border-red-500' : ''}`}
+                  />
+                  {formErrors.email && (
+                    <p className="text-red-500 text-sm mt-1">{formErrors.email}</p>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label
@@ -704,13 +839,18 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 >
                   Phone Number
                 </Label>
-                <Input
-                  id="phoneNo"
-                  name="phoneNo"
-                  value={editFormData.phoneNo}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                />
+                <div className="col-span-3">
+                  <Input
+                    id="phoneNo"
+                    name="phoneNo"
+                    value={editFormData.phoneNo}
+                    onChange={handleInputChange}
+                    className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.phoneNo ? 'border-red-500' : ''}`}
+                  />
+                  {formErrors.phoneNo && (
+                    <p className="text-red-500 text-sm mt-1">{formErrors.phoneNo}</p>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label
@@ -719,13 +859,18 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 >
                   Start Year
                 </Label>
-                <Input
-                  id="startYear"
-                  name="startYear"
-                  value={editFormData.startYear}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                />
+                <div className="col-span-3">
+                  <Input
+                    id="startYear"
+                    name="startYear"
+                    value={editFormData.startYear}
+                    onChange={handleInputChange}
+                    className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.startYear ? 'border-red-500' : ''}`}
+                  />
+                  {formErrors.startYear && (
+                    <p className="text-red-500 text-sm mt-1">{formErrors.startYear}</p>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label
@@ -734,13 +879,18 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 >
                   End Year
                 </Label>
-                <Input
-                  id="endYear"
-                  name="endYear"
-                  value={editFormData.endYear}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                />
+                <div className="col-span-3">
+                  <Input
+                    id="endYear"
+                    name="endYear"
+                    value={editFormData.endYear}
+                    onChange={handleInputChange}
+                    className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.endYear ? 'border-red-500' : ''}`}
+                  />
+                  {formErrors.endYear && (
+                    <p className="text-red-500 text-sm mt-1">{formErrors.endYear}</p>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label
@@ -749,13 +899,18 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 >
                   Domain
                 </Label>
-                <Input
-                  id="domain"
-                  name="domain"
-                  value={editFormData.domain}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                />
+                <div className="col-span-3">
+                  <Input
+                    id="domain"
+                    name="domain"
+                    value={editFormData.domain}
+                    onChange={handleInputChange}
+                    className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.domain ? 'border-red-500' : ''}`}
+                  />
+                  {formErrors.domain && (
+                    <p className="text-red-500 text-sm mt-1">{formErrors.domain}</p>
+                  )}
+                </div>
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-6">

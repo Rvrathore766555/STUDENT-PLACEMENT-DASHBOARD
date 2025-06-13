@@ -161,10 +161,17 @@ function Dashboard({ setIsLoggedIn }) {
               </div>
               <DropdownMenuItem
                 className="flex items-center gap-2"
-                onClick={() => navigate("/login")}
+                onClick={() => navigate("/profile")}
               >
                 <User className="h-4 w-4" />
                 Profile
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="flex items-center gap-2"
+                onClick={() => navigate("/login")}
+              >
+                <User className="h-4 w-4" />
+                Log-In
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="flex items-center gap-2"

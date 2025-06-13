@@ -8,6 +8,7 @@ import Role from "./components/Role";
 import StudentDetails from "./components/studentdetails";
 import StudentOnboard from "./components/StudentOnboard";
 import AdminLogin from "./components/log-in/adminLog-in";
+import AdminProfile from "./components/log-in/admin-profile";
 
 export default function AppRoutes({ isLoggedIn, setIsLoggedIn }) {
   return (
@@ -21,19 +22,19 @@ export default function AppRoutes({ isLoggedIn, setIsLoggedIn }) {
         path="/dashboard"
         element={
           isLoggedIn ? (
-            <Dashboard setIsLoggedIn={setIsLoggedIn} />
+            <Dashboard setIsLoggedInId={setIsLoggedIn} />
           ) : (
             <Navigate to="/login" replace />
-          )
-        }
+          )}
       />
       <Route
         path="/final-record"
         element={
-          isLoggedIn ? <FinalRecord /> : <Navigate to="/login" replace />
-        }
-      />
-      <Route
+            isLoggedIn ? <FinalRecord /> : <Navigate to="/login" replace />
+          }
+        />
+      
+    <Route
         path="/internship-form"
         element={
           isLoggedIn ? <InternshipForm /> : <Navigate to="/login" replace />
@@ -52,8 +53,7 @@ export default function AppRoutes({ isLoggedIn, setIsLoggedIn }) {
             <PlacementDetails />
           ) : (
             <Navigate to="/login" replace />
-          )
-        }
+          )}
       />
       <Route
         path="/role"
@@ -71,6 +71,12 @@ export default function AppRoutes({ isLoggedIn, setIsLoggedIn }) {
         path="/student-onboard"
         element={
           isLoggedIn ? <StudentOnboard /> : <Navigate to="/login" replace />
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          isLoggedIn ? <AdminProfile /> : <Navigate to="/login" replace />
         }
       />
 

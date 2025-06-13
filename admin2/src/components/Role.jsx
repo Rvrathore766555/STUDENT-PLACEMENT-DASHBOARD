@@ -20,6 +20,8 @@ import {
   Book,
   Eye,
   Trash2,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import {
   Breadcrumb,
@@ -42,6 +44,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 
 function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const [visibleColumns, setVisibleColumns] = useState({
@@ -53,7 +61,10 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const [addFormData, setAddFormData] = useState({
     email: "",
     password: "",
+    status: "active",
+    permissions: {},
   });
+  const [openCategories, setOpenCategories] = useState({});
 
   const alwaysVisibleColumns = ["role"];
   const optionalColumns = [
@@ -61,6 +72,20 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
     { key: "permission", label: "Permission" },
     { key: "status", label: "Status" },
   ];
+
+  const permissionCategories = {
+    User: ["Create", "Delete", "Update", "View"],
+    Vendor: ["Create", "Delete", "Update", "View"],
+    Visitor: ["Create", "Delete", "Update", "View"],
+    Attendance: ["Create", "Delete", "Update", "View"],
+    Inward: ["Create", "Delete", "Update", "View"],
+    Outward: ["Create", "Delete", "Update", "View"],
+    "Advance Visitor": ["Create", "Delete", "Update", "View"],
+    Leave: ["Create", "Delete", "Update", "View"],
+    Overview: ["Create", "Delete", "Update", "View"],
+    Holiday: ["Create", "Delete", "Update", "View"],
+    "Vendor CheckIn/Checkout": ["Create", "Delete", "Update", "View"],
+  };
 
   const handleColumnToggle = (columnKey) => {
     setVisibleColumns((prev) => ({
@@ -84,12 +109,55 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
 
   const handleAddCancel = () => {
     setIsAddingRole(false);
-    setAddFormData({ email: "", password: "" });
+    setAddFormData({ email: "", password: "", status: "active", permissions: {} });
+    setOpenCategories({});
   };
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setAddFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const toggleCategory = (category) => {
+    setOpenCategories((prev) => ({
+      ...prev,
+      [category]: !prev[category],
+    }));
+  };
+
+  const handleCategorySelectAll = (category) => {
+    setAddFormData((prev) => {
+      const currentCategoryPermissions = prev.permissions[category] || [];
+      const allSubPermissions = permissionCategories[category];
+      const areAllSelected = allSubPermissions.every((subPerm) =>
+        currentCategoryPermissions.includes(subPerm)
+      );
+
+      const updatedPermissions = { ...prev.permissions };
+      if (areAllSelected) {
+        updatedPermissions[category] = [];
+      } else {
+        updatedPermissions[category] = [...allSubPermissions];
+      }
+
+      return { ...prev, permissions: updatedPermissions };
+    });
+  };
+
+  const handleSubPermissionChange = (category, subPermission) => {
+    setAddFormData((prev) => {
+      const currentCategoryPermissions = prev.permissions[category] || [];
+      const updatedCategoryPermissions = currentCategoryPermissions.includes(subPermission)
+        ? currentCategoryPermissions.filter((perm) => perm !== subPermission)
+        : [...currentCategoryPermissions, subPermission];
+
+      const updatedPermissions = {
+        ...prev.permissions,
+        [category]: updatedCategoryPermissions,
+      };
+
+      return { ...prev, permissions: updatedPermissions };
+    });
   };
 
   return (
@@ -214,41 +282,154 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
       </CardHeader>
       <CardContent>
         {isAddingRole ? (
-          <div className="grid gap-6 py-4 max-w-[1200px] mx-auto">
-            <h2 className="text-xl font-bold text-primary-900 mb-4">
-              Add Role Details
+          <div className="space-y-6 py-4 max-w-[1200px] mx-auto">
+            <h2 className="text-xl font-bold text-primary-900">
+              Create Role
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label
-                  htmlFor="email"
-                  className="text-right font-medium text-primary-700"
-                >
-                  Email
-                </Label>
-                <Input
-                  id="email"
-                  name="email"
-                  value={addFormData.email}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                />
+            <div className="space-y-6">
+              <div className="flex flex-col gap-4 md:flex-row md:gap-6">
+                <div className="flex-1 space-y-2">
+                  <Label
+                    htmlFor="email"
+                    className="font-bold text-primary-700"
+                  >
+                    Email
+                  </Label>
+                  <Input
+                    id="email"
+                    name="email"
+                    value={addFormData.email}
+                    onChange={handleInputChange}
+                    className="rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                  />
+                </div>
+                <div className="flex-1 space-y-2">
+                  <Label
+                    htmlFor="password"
+                    className="font-bold text-primary-700"
+                  >
+                    Password
+                  </Label>
+                  <Input
+                    id="password"
+                    name="password"
+                    type="password"
+                    value={addFormData.password}
+                    onChange={handleInputChange}
+                    className="rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                  />
+                </div>
               </div>
-              <div className="grid grid-cols-4 items-center gap-4">
+              <div className="space-y-2">
                 <Label
-                  htmlFor="password"
-                  className="text-right font-medium text-primary-700"
+                  htmlFor="status"
+                  className="font-bold text-primary-700"
                 >
-                  Password
+                  Status
                 </Label>
-                <Input
-                  id="password"
-                  name="password"
-                  type="password"
-                  value={addFormData.password}
-                  onChange={handleInputChange}
-                  className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                />
+                <RadioGroup
+                  name="status"
+                  value={addFormData.status}
+                  onValueChange={(value) =>
+                    setAddFormData((prev) => ({ ...prev, status: value }))
+                  }
+                  className="flex gap-4"
+                >
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem
+                      value="active"
+                      id="status-active"
+                      className="border-primary-300 data-[state=checked]:border-primary-500"
+                    />
+                    <Label
+                      htmlFor="status-active"
+                      className="text-primary-800"
+                    >
+                      Active
+                    </Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem
+                      value="inactive"
+                      id="status-inactive"
+                      className="border-primary-300 data-[state=checked]:border-primary-500"
+                    />
+                    <Label
+                      htmlFor="status-inactive"
+                      className="text-primary-800"
+                    >
+                      Inactive
+                    </Label>
+                  </div>
+                </RadioGroup>
+              </div>
+              <div className="space-y-2">
+                <Label className="font-bold text-primary-700">
+                  Permissions
+                </Label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {Object.keys(permissionCategories).map((category) => (
+                    <Collapsible
+                      key={category}
+                      open={openCategories[category]}
+                      onOpenChange={() => toggleCategory(category)}
+                      className="border border-primary-200/50 rounded-lg p-2"
+                    >
+                      <CollapsibleTrigger className="flex items-center justify-between w-full p-2 bg-primary-50/80 rounded-lg">
+                        <div className="flex items-center gap-2">
+                          <Checkbox
+                            id={`select-all-${category}`}
+                            checked={
+                              permissionCategories[category].every((subPerm) =>
+                                addFormData.permissions[category]?.includes(subPerm)
+                              )
+                            }
+                            onCheckedChange={() => handleCategorySelectAll(category)}
+                            className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                          />
+                          <Label
+                            htmlFor={`select-all-${category}`}
+                            className="text-primary-800 font-medium"
+                          >
+                            {category}
+                          </Label>
+                        </div>
+                        {openCategories[category] ? (
+                          <ChevronDown className="h-4 w-4 text-primary-600" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4 text-primary-600" />
+                        )}
+                      </CollapsibleTrigger>
+                      <CollapsibleContent className="p-2">
+                        <div className="grid grid-cols-2 gap-2 mt-2">
+                          {permissionCategories[category].map((subPermission) => (
+                            <div
+                              key={subPermission}
+                              className="flex items-center gap-2"
+                            >
+                              <Checkbox
+                                id={`${category}-${subPermission}`}
+                                checked={
+                                  addFormData.permissions[category]?.includes(subPermission) || false
+                                }
+                                onCheckedChange={() =>
+                                  handleSubPermissionChange(category, subPermission)
+                                }
+                                className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                              />
+                              <Label
+                                htmlFor={`${category}-${subPermission}`}
+                                className="text-primary-800"
+                              >
+                                {subPermission}
+                              </Label>
+                            </div>
+                          ))}
+                        </div>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  ))}
+                </div>
               </div>
             </div>
             <div className="flex justify-end gap-2 mt-6">

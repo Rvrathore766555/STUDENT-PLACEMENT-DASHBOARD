@@ -190,9 +190,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
       .min(3, "Domain must be 3-64 characters long")
       .max(64, "Domain must be 3-64 characters long")
       .required("Domain is required"),
-    resume: yup
-      .string()
-      .required("Resume URL is required"),
   });
 
   useEffect(() => {
@@ -279,7 +276,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
         : "",
       hrRound: internship.hrRound || "",
       techRound: internship.techRound || "",
-      resume: internship.resume || "",
       email: internship.email || "",
       phoneNo: internship.phoneNo || "",
       startYear: internship.startYear || "",
@@ -406,7 +402,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
               .map((skill) => skill.trim())
               .filter((skill) => skill.length > 0)
           : selectedInternship.skills,
-        resume: editFormData.resume || selectedInternship.resume,
         hrRound: editFormData.hrRound || selectedInternship.hrRound,
         techRound: editFormData.techRound || selectedInternship.techRound,
         alignedInternship:
@@ -789,26 +784,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                   />
                   {formErrors.techRound && (
                     <p className="text-red-500 text-sm mt-1">{formErrors.techRound}</p>
-                  )}
-                </div>
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label
-                  htmlFor="resume"
-                  className="text-right font-medium text-primary-700"
-                >
-                  Resume URL
-                </Label>
-                <div className="col-span-3">
-                  <Input
-                    id="resume"
-                    name="resume"
-                    value={editFormData.resume}
-                    onChange={handleInputChange}
-                    className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.resume ? 'border-red-500' : ''}`}
-                  />
-                  {formErrors.resume && (
-                    <p className="text-red-500 text-sm mt-1">{formErrors.resume}</p>
                   )}
                 </div>
               </div>

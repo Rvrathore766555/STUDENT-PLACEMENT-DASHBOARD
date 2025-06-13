@@ -1,99 +1,108 @@
-const mongoose = require("mongoose");
+const mongoose = require('mongoose');
 
 const internshipSchema = new mongoose.Schema({
   name: {
     type: String,
-    required: true,
-    minlength: 3,
-    maxlength: 50,
-    trim: true,
+    required: [true, 'Name is required'],
+    minlength: [3, 'Name must be at least 3 characters long'],
+    maxlength: [30, 'Name cannot exceed 30 characters'],
+    match: [/^[A-Za-z\s]+$/, 'Name can only contain letters and spaces'],
   },
   email: {
     type: String,
-    required: true,
-    trim: true,
-    match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Invalid email format"],
+    required: [true, 'Email is required'],
+    match: [/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, 'Invalid email format'],
   },
   phoneNo: {
     type: String,
-    required: true,
-    trim: true,
-    match: [/^\d{10}$/, "Phone number must be exactly 10 digits"],
+    required: [true, 'Phone number is required'],
+    match: [/^[6-9]\d{9}$/, 'Phone number must be a valid 10-digit Indian number starting with 6-9'],
   },
   batch: {
     type: Number,
-    required: true,
+    required: [true, 'Batch year is required'],
+    min: [2000, 'Batch year must be 2000 or later'],
+    max: [2030, 'Batch year cannot be later than 2030'],
   },
   startYear: {
     type: Number,
-    required: true,
-    min: 2000,
-    max: 2030,
+    required: [true, 'Start year is required'],
+    min: [2000, 'Start year must be 2000 or later'],
+    max: [2030, 'Start year cannot be later than 2030'],
   },
   endYear: {
     type: Number,
-    required: true,
-    min: 2000,
-    max: 2030,
+    required: [true, 'End year is required'],
+    min: [2000, 'End year must be 2000 or later'],
+    max: [2030, 'End year cannot be later than 2030'],
+    validate: {
+      validator: function (value) {
+        return value > this.startYear;
+      },
+      message: 'End year must be after start year',
+    },
   },
   courseName: {
     type: String,
-    required: true,
-    trim: true,
+    required: [true, 'Course name is required'],
+    minlength: [3, 'Course name must be at least 3 characters long'],
+    maxlength: [64, 'Course name cannot exceed 64 characters'],
+    match: [/^[A-Za-z\s]+$/, 'Course name can only contain letters and spaces'],
   },
   skills: {
     type: [String],
-    required: true,
+    required: [true, 'At least one skill is required'],
     validate: {
-      validator: (skills) => skills.length > 0,
-      message: "At least one skill is required",
+      validator: function (skills) {
+        return skills.length > 0 && skills.every(skill => /^[A-Za-z\s]{1,50}$/.test(skill));
+      },
+      message: 'Each skill must be 1-50 characters long and contain only letters and spaces',
     },
   },
   resume: {
     type: String,
-    required: true,
+    required: [true, 'Resume is required'],
   },
   hrRound: {
     type: String,
-    enum: ["Yes", "No"],
-    required: true,
+    required: [true, 'HR Round is required'],
+    enum: ['Yes', 'No'],
   },
   techRound: {
     type: String,
-    enum: ["Yes", "No"],
-    required: true,
+    required: [true, 'Technical Round is required'],
+    enum: ['Yes', 'No'],
   },
   alignedInternship: {
     type: String,
-    required: true,
-    trim: true,
+    required: [true, 'Internship is required'],
+    minlength: [3, 'Internship must be at least 3 characters long'],
+    maxlength: [64, 'Internship cannot exceed 64 characters'],
+    match: [/^[A-Za-z\s]+$/, 'Internship can only contain letters and spaces'],
   },
   companyName: {
     type: String,
-    required: true,
-    trim: true,
+    required: [true, 'Company name is required'],
+    minlength: [3, 'Company name must be at least 3 characters long'],
+    maxlength: [30, 'Company name cannot exceed 30 characters'],
+    match: [/^[A-Za-z\s]+$/, 'Company name can only contain letters and spaces'],
   },
   domain: {
     type: String,
-    required: true,
-    trim: true,
+    required: [true, 'Domain is required'],
+    minlength: [3, 'Domain must be at least 3 characters long'],
+    maxlength: [64, 'Domain cannot exceed 64 characters'],
+    match: [/^[A-Za-z\s]+$/, 'Domain can only contain letters and spaces'],
   },
   hrContact: {
     type: String,
-    trim: true,
-    validate: {
-      validator: (value) => !value || /^\d{10}$/.test(value),
-      message: "HR contact must be a 10-digit number if provided",
-    },
+    match: [/^[6-9]\d{9}$/, 'HR contact must be a valid 10-digit Indian number starting with 6-9'],
+    default: null,
   },
-}, { timestamps: true });
-
-// Validate endYear is greater than startYear
-internshipSchema.pre("save", function (next) {
-  if (this.endYear <= this.startYear) {
-    return next(new Error("End year must be greater than start year"));
-  }
-  next();
+  createdAt: {
+    type: Date,
+    default: Date.now,
+  },
 });
 
-module.exports = mongoose.model("Internship", internshipSchema);
+module.exports = mongoose.model('Internship', internshipSchema);

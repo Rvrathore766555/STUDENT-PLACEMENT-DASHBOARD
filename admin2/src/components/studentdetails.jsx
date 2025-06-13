@@ -20,7 +20,6 @@ import {
   Trash2,
   MoreVertical,
   Book,
-  ArrowUpDown,
   Eye,
 } from "lucide-react";
 import {
@@ -65,6 +64,7 @@ import {
   PaginationRowsPerPage,
   PaginationPageLabel,
 } from "@/components/ui/pagination";
+import DOMPurify from "dompurify";
 
 function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen, isLoading, error }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -72,7 +72,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   const [internshipToDelete, setInternshipToDelete] = useState(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
-  const [editFormData, setEditFormData] = useState({});
   const [selectedRows, setSelectedRows] = useState([]);
   const [toastState, setToastState] = useState({
     show: false,
@@ -80,8 +79,8 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     type: "success",
   });
   const [isAddingDetails, setIsAddingDetails] = useState(false);
-  const [sortField, setSortField] = useState("createdAt"); // Sort by createdAt by default
-  const [sortDirection, setSortDirection] = useState("desc"); // Default to descending for LIFO
+  const [sortField, setSortField] = useState("createdAt");
+  const [sortDirection, setSortDirection] = useState("desc");
   const [visibleColumns, setVisibleColumns] = useState({
     batch: true,
     courseName: true,
@@ -98,6 +97,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   });
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [editFormData, setEditFormData] = useState({});
 
   const API_BASE_URL = "http://localhost:5000/api/internships";
 
@@ -117,7 +117,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     { key: "remark", label: "Remark" },
   ];
 
-  // Log internships for debugging
   useEffect(() => {
     console.log("Internships received in StudentDetails:", internships);
   }, [internships]);
@@ -139,7 +138,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     const startIndex = (currentPage - 1) * rowsPerPage;
     const endIndex = startIndex + rowsPerPage;
     const currentPageItems = sortedInternships.slice(startIndex, endIndex);
-    
+
     const allSelectedOnPage = currentPageItems.every((item) =>
       selectedRows.includes(item._id)
     );
@@ -176,12 +175,16 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
 
   const handleAddDetails = () => {
     setIsAddingDetails(true);
+    setIsEditing(false);
+    setSelectedInternship(null);
   };
 
   const handleFormSubmitSuccess = () => {
     setIsAddingDetails(false);
+    setIsEditing(false);
+    setSelectedInternship(null);
     fetchInternships();
-    showToast("Internship added successfully", "success");
+    showToast(`Internship ${isEditing ? "updated" : "added"} successfully`, "success");
     setCurrentPage(1);
   };
 
@@ -197,7 +200,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
         ? internship.skills.join(", ")
         : "",
       hrRound: internship.hrRound || "",
-      techRound: internship.tcpRound || "",
+      techRound: internship.techRound || "",
       resume: internship.resume || "",
       hrContact: internship.hrContact || "",
       email: internship.email || "",
@@ -308,8 +311,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
         hrRound: editFormData.hrRound || selectedInternship.hrRound,
         techRound: editFormData.techRound || selectedInternship.techRound,
         alignedInternship:
-          editFormData.alignedInternship ||
-          selectedInternship.alignedInternship,
+          editFormData.alignedInternship || selectedInternship.alignedInternship,
         companyName: editFormData.companyName || selectedInternship.companyName,
         domain: editFormData.domain || selectedInternship.domain,
         hrContact: editFormData.hrContact || selectedInternship.hrContact,
@@ -777,16 +779,10 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
             <h2 className="text-xl font-bold text-primary-900 mb-4">
               Add Internship Details
             </h2>
-            <InternshipForm onSubmitSuccess={handleFormSubmitSuccess} />
-            <div className="flex justify-end gap-2 mt-6">
-              <Button
-                variant="outline"
-                onClick={handleAddCancel}
-                className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-              >
-                Cancel
-              </Button>
-            </div>
+            <InternshipForm
+              onSubmitSuccess={handleFormSubmitSuccess}
+              onCancel={handleAddCancel}
+            />
           </div>
         ) : (
           <>

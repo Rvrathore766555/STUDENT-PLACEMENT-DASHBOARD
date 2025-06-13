@@ -1,3 +1,4 @@
+// Dashboard.jsx
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -19,13 +20,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import StudentDetails from "./studentdetails"; // Same folder se import
-import StudentOnboard from "./StudentOnboard"; // Same folder se import
-import InternshipForm from "./InternshipForm"; // Same folder se import
-import Performance from "./Performance"; // Same folder se import
-import PlacementDetails from "./PlacementDetails"; // Same folder se import
-import FinalRecord from "./FinalRecord"; // Same folder se import
-import Role from "./Role.jsx"; // Same folder se import
+import StudentDetails from "./studentdetails";
+import StudentOnboard from "./StudentOnboard";
+import InternshipForm from "./InternshipForm";
+import Performance from "./Performance";
+import PlacementDetails from "./PlacementDetails";
+import FinalRecord from "./FinalRecord";
+import Role from "./Role.jsx";
 import axios from "axios";
 
 function Dashboard() {
@@ -54,8 +55,8 @@ function Dashboard() {
             response.data.message || "Failed to fetch internships"
           }`
         );
-      const data = response.data.data;
-      setInternships(data);
+      const data = response.data; // Updated to use response.data directly
+      setInternships(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error(err.message);
       setError(err.message);
@@ -364,7 +365,7 @@ function Dashboard() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-3xl font-bold text-primary-600 animate-pulse">
-                    {internships.length}
+                    {internships ? internships.length : 0}
                   </p>
                 </CardContent>
               </Card>
@@ -377,7 +378,7 @@ function Dashboard() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-3xl font-bold text-primary-600 animate-pulse">
-                    {internships.filter((i) => i.alignedInternship).length}
+                    {internships ? internships.filter((i) => i.alignedInternship).length : 0}
                   </p>
                 </CardContent>
               </Card>
@@ -391,9 +392,9 @@ function Dashboard() {
                 <CardContent>
                   <p className="text-3xl font-bold text-primary-600 animate-pulse">
                     {
-                      internships.filter(
+                      internships ? internships.filter(
                         (i) => i.hrRound === "Yes" && i.techRound === "Yes"
-                      ).length
+                      ).length : 0
                     }
                   </p>
                 </CardContent>

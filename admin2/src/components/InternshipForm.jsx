@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
@@ -22,7 +22,7 @@ const initialInternshipOptions = [
   "Marketing Internship",
 ];
 
-const InternshipForm = ({ onSubmitSuccess }) => {
+const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCancel }) => {
   const [currentStep, setCurrentStep] = useState(1);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -45,8 +45,27 @@ const InternshipForm = ({ onSubmitSuccess }) => {
   const [domain, setDomain] = useState("");
   const [hrContact, setHrContact] = useState("");
   const [errors, setErrors] = useState({});
-  const [skillOptions, setSkillOptions] = useState(initialSkillOptions);
-  const [internshipOptions, setInternshipOptions] = useState(initialInternshipOptions);
+
+  // Populate form with initial data for editing
+  useEffect(() => {
+    if (initialData) {
+      setName(initialData.name || "");
+      setEmail(initialData.email || "");
+      setPhoneNo(initialData.phoneNo || "");
+      setBatch(initialData.batch ? new Date(initialData.batch, 0, 1) : null);
+      setStartYear(initialData.startYear ? new Date(initialData.startYear, 0, 1) : null);
+      setEndYear(initialData.endYear ? new Date(initialData.endYear, 0, 1) : null);
+      setCourseName(initialData.courseName || "");
+      setSkills(initialData.skills || []);
+      setHrRound(initialData.hrRound || "");
+      setTechRound(initialData.techRound || "");
+      setAlignedInternship(initialData.alignedInternship || "");
+      setCompanyName(initialData.companyName || "");
+      setDomain(initialData.domain || "");
+      setHrContact(initialData.hrContact || "");
+      // Resume is not reset to allow keeping the existing file
+    }
+  }, [initialData]);
 
   const sanitizeInput = (input) => {
     return DOMPurify.sanitize(input, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
@@ -64,61 +83,62 @@ const InternshipForm = ({ onSubmitSuccess }) => {
   const handleAddCustomSkill = () => {
     const sanitizedCustomSkill = sanitizeInput(customSkill.trim());
     if (!sanitizedCustomSkill) {
-      toast.error("Please enter a skill");
+      setErrors((prev) => ({ ...prev, customSkill: "Please enter a skill" }));
       return;
     }
     if (!/^[A-Za-z\s]{1,50}$/.test(sanitizedCustomSkill)) {
-      toast.error("Skill must be 1-50 characters long and contain only letters and spaces");
+      setErrors((prev) => ({ ...prev, customSkill: "Skill must be 1-50 characters long and contain only letters and spaces" }));
       return;
     }
-    if (skillOptions.includes(sanitizedCustomSkill)) {
-      toast.error("Skill already exists");
+    if (skills.includes(sanitizedCustomSkill)) {
+      setErrors((prev) => ({ ...prev, customSkill: "Skill already selected" }));
       return;
     }
-    setSkillOptions([...skillOptions, sanitizedCustomSkill]);
     setSkills([...skills, sanitizedCustomSkill]);
     setCustomSkill("");
     setShowCustomSkillInput(false);
+    setErrors((prev) => ({ ...prev, customSkill: "" }));
   };
 
   const handleAddCustomInternship = () => {
     const sanitizedCustomInternship = sanitizeInput(customInternship.trim());
     if (!sanitizedCustomInternship) {
-      toast.error("Please enter an internship");
+      setErrors((prev) => ({ ...prev, customInternship: "Please enter an internship" }));
       return;
     }
     if (!/^[A-Za-z\s]{3,64}$/.test(sanitizedCustomInternship)) {
-      toast.error("Internship must be 3-64 characters long and contain only letters and spaces");
+      setErrors((prev) => ({ ...prev, customInternship: "Internship must be 3-64 characters long and contain only letters and spaces" }));
       return;
     }
-    if (internshipOptions.includes(sanitizedCustomInternship)) {
-      toast.error("Internship already exists");
+    if (initialInternshipOptions.includes(sanitizedCustomInternship)) {
+      setErrors((prev) => ({ ...prev, customInternship: "Internship already exists" }));
       return;
     }
-    setInternshipOptions([...internshipOptions, sanitizedCustomInternship]);
     setAlignedInternship(sanitizedCustomInternship);
     setCustomInternship("");
     setShowCustomInternshipInput(false);
+    setErrors((prev) => ({ ...prev, customInternship: "" }));
   };
 
   const handleResumeUpload = (e) => {
     const file = e.target.files[0];
     if (file) {
       if (file.type !== "application/pdf") {
-        toast.error("Only PDF files are allowed.");
+        setErrors((prev) => ({ ...prev, resume: "Only PDF files are allowed" }));
         e.target.value = null;
         return;
       }
       if (file.size > 10 * 1024 * 1024) {
-        toast.error("File size should not exceed 10MB.");
+        setErrors((prev) => ({ ...prev, resume: "File size should not exceed 10MB" }));
         e.target.value = null;
         return;
       }
       setResume(file);
+      setErrors((prev) => ({ ...prev, resume: "" }));
     }
   };
 
-  const handleNext = () => {
+  const validateStep = () => {
     let stepErrors = {};
 
     if (currentStep === 1) {
@@ -131,8 +151,8 @@ const InternshipForm = ({ onSubmitSuccess }) => {
         stepErrors.name = "Name is required";
       } else if (!/^[A-Za-z\s]+$/.test(sanitizedName)) {
         stepErrors.name = "Name can only contain letters and spaces";
-      } else if (sanitizedName.length < 3 || sanitizedName.length > 50) {
-        stepErrors.name = "Name must be 3-50 characters long";
+      } else if (sanitizedName.length < 3 || sanitizedName.length > 30) {
+        stepErrors.name = "Name must be 3-30 characters long";
       }
 
       if (!sanitizedEmail) {
@@ -143,8 +163,8 @@ const InternshipForm = ({ onSubmitSuccess }) => {
 
       if (!sanitizedPhoneNo) {
         stepErrors.phoneNo = "Phone number is required";
-      } else if (!/^\d{10}$/.test(sanitizedPhoneNo)) {
-        stepErrors.phoneNo = "Phone number must be exactly 10 digits";
+      } else if (!/^[6-9]\d{9}$/.test(sanitizedPhoneNo)) {
+        stepErrors.phoneNo = "Phone number must be a valid 10-digit Indian number starting with 6-9";
       }
 
       if (!batch) {
@@ -173,40 +193,61 @@ const InternshipForm = ({ onSubmitSuccess }) => {
         stepErrors.courseName = "Course name must be 3-64 characters long and contain only letters and spaces";
       }
 
-      if (skills.length === 0) stepErrors.skills = "Select at least one skill";
+      if (skills.length === 0) {
+        stepErrors.skills = "At least one skill is required";
+      }
     } else if (currentStep === 2) {
-      if (!resume) stepErrors.resume = "Please upload resume";
+      if (!resume && !initialData?.resume) {
+        stepErrors.resume = "Resume is required";
+      }
     } else if (currentStep === 3) {
-      if (!hrRound) stepErrors.hrRound = "Select HR Round option";
-      if (!techRound) stepErrors.techRound = "Select Technical Round option";
+      if (!hrRound) {
+        stepErrors.hrRound = "HR Round is required";
+      } else if (!['Yes', 'No'].includes(hrRound)) {
+        stepErrors.hrRound = "HR Round must be 'Yes' or 'No'";
+      }
+      if (!techRound) {
+        stepErrors.techRound = "Technical Round is required";
+      } else if (!['Yes', 'No'].includes(techRound)) {
+        stepErrors.techRound = "Technical Round must be 'Yes' or 'No'";
+      }
     } else if (currentStep === 4) {
-      if (!alignedInternship) stepErrors.alignedInternship = "Select an internship";
+      const sanitizedAlignedInternship = sanitizeInput(alignedInternship.trim());
       const sanitizedCompanyName = sanitizeInput(companyName.trim());
       const sanitizedDomain = sanitizeInput(domain.trim());
       const sanitizedHrContact = sanitizeInput(hrContact.trim());
 
+      if (!sanitizedAlignedInternship) {
+        stepErrors.alignedInternship = "Internship is required";
+      } else if (!/^[A-Za-z\s]{3,64}$/.test(sanitizedAlignedInternship)) {
+        stepErrors.alignedInternship = "Internship must be 3-64 characters long and contain only letters and spaces";
+      }
+
       if (!sanitizedCompanyName) {
         stepErrors.companyName = "Company name is required";
-      } else if (!/^[A-Za-z\s]{3,64}$/.test(sanitizedCompanyName)) {
-        stepErrors.companyName = "Company name must be 3-64 characters long and contain only letters and spaces";
+      } else if (!/^[A-Za-z\s]{3,30}$/.test(sanitizedCompanyName)) {
+        stepErrors.companyName = "Company name must be 3-30 characters long and contain only letters and spaces";
       }
+
       if (!sanitizedDomain) {
         stepErrors.domain = "Domain is required";
       } else if (!/^[A-Za-z\s]{3,64}$/.test(sanitizedDomain)) {
         stepErrors.domain = "Domain must be 3-64 characters long and contain only letters and spaces";
       }
-      if (sanitizedHrContact && !/^\d{10}$/.test(sanitizedHrContact)) {
-        stepErrors.hrContact = "HR contact must be exactly 10 digits";
+
+      if (sanitizedHrContact && !/^[6-9]\d{9}$/.test(sanitizedHrContact)) {
+        stepErrors.hrContact = "HR contact must be a valid 10-digit Indian number starting with 6-9";
       }
     }
 
-    if (Object.keys(stepErrors).length > 0) {
-      setErrors(stepErrors);
-      return;
-    }
+    setErrors(stepErrors);
+    return Object.keys(stepErrors).length === 0;
+  };
 
-    setErrors({});
-    setCurrentStep(currentStep + 1);
+  const handleNext = () => {
+    if (validateStep()) {
+      setCurrentStep(currentStep + 1);
+    }
   };
 
   const handleBack = () => {
@@ -238,8 +279,6 @@ const InternshipForm = ({ onSubmitSuccess }) => {
     setHrContact("");
     setErrors({});
     setCurrentStep(1);
-    setSkillOptions(initialSkillOptions);
-    setInternshipOptions(initialInternshipOptions);
     if (fileInputRef.current) {
       fileInputRef.current.value = null;
     }
@@ -247,21 +286,7 @@ const InternshipForm = ({ onSubmitSuccess }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    let stepErrors = {};
-    const sanitizedAlignedInternship = sanitizeInput(alignedInternship.trim());
-    const sanitizedCompanyName = sanitizeInput(companyName.trim());
-    const sanitizedDomain = sanitizeInput(domain.trim());
-    const sanitizedHrContact = sanitizeInput(hrContact.trim());
-
-    if (!sanitizedAlignedInternship) stepErrors.alignedInternship = "Select an internship";
-    if (!sanitizedCompanyName) stepErrors.companyName = "Company name is required";
-    if (!sanitizedDomain) stepErrors.domain = "Domain is required";
-    if (sanitizedHrContact && !/^\d{10}$/.test(sanitizedHrContact)) stepErrors.hrContact = "HR contact must be exactly 10 digits";
-    if (!resume) stepErrors.resume = "Resume is required";
-
-    if (Object.keys(stepErrors).length > 0) {
-      setErrors(stepErrors);
+    if (!validateStep()) {
       return;
     }
 
@@ -274,28 +299,46 @@ const InternshipForm = ({ onSubmitSuccess }) => {
     formData.append("endYear", endYear ? endYear.getFullYear().toString() : "");
     formData.append("courseName", sanitizeInput(courseName.trim()));
     formData.append("skills", JSON.stringify(skills.map((s) => sanitizeInput(s))));
-    formData.append("resume", resume);
+    if (resume) formData.append("resume", resume);
     formData.append("hrRound", sanitizeInput(hrRound));
     formData.append("techRound", sanitizeInput(techRound));
-    formData.append("alignedInternship", sanitizedAlignedInternship);
-    formData.append("companyName", sanitizedCompanyName);
-    formData.append("domain", sanitizedDomain);
-    if (sanitizedHrContact) formData.append("hrContact", sanitizedHrContact);
+    formData.append("alignedInternship", sanitizeInput(alignedInternship.trim()));
+    formData.append("companyName", sanitizeInput(companyName.trim()));
+    formData.append("domain", sanitizeInput(domain.trim()));
+    if (hrContact) formData.append("hrContact", sanitizeInput(hrContact.trim()));
 
     try {
-      const response = await axios.post("http://localhost:5000/api/internships", formData, {
+      const url = editInternshipId
+        ? `http://localhost:5000/api/internships/${editInternshipId}`
+        : "http://localhost:5000/api/internships";
+      const method = editInternshipId ? "put" : "post";
+
+      const response = await axios({
+        method,
+        url,
+        data: formData,
         headers: {
-          "Content-Type": "multipart/form-data",
+          "Content-Type": editInternshipId ? "application/json" : "multipart/form-data",
         },
       });
-      toast.success(response.data.message || "Form submitted successfully!");
+
+      toast.success(response.data.message || `Form ${editInternshipId ? "updated" : "submitted"} successfully!`);
       resetForm();
       if (onSubmitSuccess) {
         onSubmitSuccess();
       }
     } catch (error) {
-      console.error("Submission error:", error.message);
-      toast.error("Failed to submit form. Please try again.");
+      let errorMessage = "Failed to submit form. Please try again.";
+      if (error.response?.data?.errors) {
+        const serverErrors = error.response.data.errors.reduce((acc, err) => ({
+          ...acc,
+          [err.param]: err.msg,
+        }), {});
+        setErrors(serverErrors);
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      }
+      toast.error(errorMessage);
     }
   };
 
@@ -348,7 +391,7 @@ const InternshipForm = ({ onSubmitSuccess }) => {
       />
 
       <h2 className="text-2xl font-bold text-foreground mb-6 text-center">
-        Internship Application Form
+        {editInternshipId ? "Edit Internship Application" : "Internship Application Form"}
       </h2>
 
       <div className="flex items-center justify-center mb-8 space-x-6">
@@ -474,7 +517,7 @@ const InternshipForm = ({ onSubmitSuccess }) => {
             <div className="flex flex-col md:col-span-2">
               <label className="text-sm font-medium text-foreground mb-2">Technical Skills:</label>
               <div className="flex flex-wrap gap-3">
-                {skillOptions.map((skill) => (
+                {initialSkillOptions.map((skill) => (
                   <button
                     type="button"
                     key={skill}
@@ -514,6 +557,7 @@ const InternshipForm = ({ onSubmitSuccess }) => {
                   </button>
                 </div>
               )}
+              {errors.customSkill && <p className="text-destructive text-sm mt-1">{errors.customSkill}</p>}
               {errors.skills && <p className="text-destructive text-sm mt-1">{errors.skills}</p>}
             </div>
           </div>
@@ -532,6 +576,9 @@ const InternshipForm = ({ onSubmitSuccess }) => {
               />
               {errors.resume && <p className="text-destructive text-sm mt-1">{errors.resume}</p>}
               {resume && <p className="mt-2 text-primary font-medium">{`Uploaded: ${sanitizeInput(resume.name)}`}</p>}
+              {initialData?.resume && !resume && (
+                <p className="mt-2 text-primary font-medium">{`Existing: ${sanitizeInput(initialData.resume.split('/').pop())}`}</p>
+              )}
             </div>
           </div>
         </div>
@@ -586,7 +633,7 @@ const InternshipForm = ({ onSubmitSuccess }) => {
                 className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
               >
                 <option value="">Select Internship</option>
-                {internshipOptions.map((internship) => (
+                {initialInternshipOptions.map((internship) => (
                   <option key={internship} value={internship}>
                     {sanitizeInput(internship)}
                   </option>
@@ -611,6 +658,7 @@ const InternshipForm = ({ onSubmitSuccess }) => {
                   </button>
                 </div>
               )}
+              {errors.customInternship && <p className="text-destructive text-sm mt-1">{errors.customInternship}</p>}
               {errors.alignedInternship && <p className="text-destructive text-sm mt-1">{errors.alignedInternship}</p>}
             </div>
 
@@ -663,6 +711,15 @@ const InternshipForm = ({ onSubmitSuccess }) => {
             </button>
           )}
           <div className="ml-auto flex gap-3">
+            {onCancel && (
+              <button
+                type="button"
+                onClick={onCancel}
+                className="px-4 py-2 bg-secondary text-secondary-foreground rounded-lg font-medium transition-all duration-300 hover:bg-secondary/80"
+              >
+                Cancel
+              </button>
+            )}
             {currentStep < 4 && (
               <button
                 type="button"
@@ -678,7 +735,7 @@ const InternshipForm = ({ onSubmitSuccess }) => {
                 onClick={handleSubmit}
                 className="px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium transition-all duration-300 hover:bg-primary/90"
               >
-                Submit
+                {editInternshipId ? "Update" : "Submit"}
               </button>
             )}
           </div>

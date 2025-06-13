@@ -22,7 +22,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { MoreVertical, Trash2, Edit, Eye, Award } from "lucide-react"; // Added Award import
+import { MoreVertical, Trash2, Edit, Eye, Book } from "lucide-react";
 import { Toaster, toast } from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,7 +38,14 @@ import {
   PaginationRowsPerPage,
   PaginationPageLabel,
 } from "@/components/ui/pagination";
-import { BreadcrumbNavigation } from "@/components/ui/breadcrump-navigation";
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 
 // Backend API base URL
 const API_BASE_URL = "http://localhost:5000/api";
@@ -134,7 +141,7 @@ const PlacementDetails = () => {
   const handleRowsPerPageChange = (newRowsPerPage) => {
     try {
       if (newRowsPerPage !== rowsPerPage) {
-        setRowsPerPageChange(newRowsPerPage);
+        setRowsPerPage(newRowsPerPage);
         setCurrentPage(1);
         setSelectedRows([]);
       }
@@ -473,33 +480,6 @@ const PlacementDetails = () => {
     .filter((col) => !col.mandatory)
     .every((col) => visibleColumns[col.key]);
 
-  // Breadcrumb items based on state
-  const breadcrumbItems = [
-    {
-      href: "/",
-      label: "Dashboard",
-      icon: <Award className="h-4 w-4 text-primary-600" />,
-    },
-    {
-      label: "Placement",
-    },
-    editingPlacement
-      ? {
-          href: "/dashboard/placement-details",
-          label: "Placement Details",
-        }
-      : {
-          label: "Placement Details",
-        },
-    ...(editingPlacement
-      ? [
-          {
-            label: "Edit Placement",
-          },
-        ]
-      : []),
-  ];
-
   return (
     <main className="flex-1 p-6 bg-transparent overflow-auto relative">
       <Toaster
@@ -518,7 +498,46 @@ const PlacementDetails = () => {
       {editingPlacement && (
         <Card className="card-hover border-primary-100/50 backdrop-blur-md mb-6">
           <CardHeader>
-            <BreadcrumbNavigation customItems={breadcrumbItems} />
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink
+                    href="#"
+                    onClick={() => navigate("/")}
+                    className="flex items-center gap-2 cursor-pointer"
+                  >
+                    <Book className="h-4 w-4 text-primary-600" />
+                    Dashboard
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbLink
+                    href="#"
+                    onClick={() => navigate("/dashboard/placement-details")}
+                    className="cursor-pointer"
+                  >
+                    Placement
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbLink
+                    href="#"
+                    onClick={() => setEditingPlacement(null)}
+                    className="cursor-pointer"
+                  >
+                    Placement Details
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbPage>
+                    Edit Placement
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
             <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in mt-4">
               Edit Placement
             </CardTitle>
@@ -714,7 +733,36 @@ const PlacementDetails = () => {
       {!editingPlacement && (
         <Card className="card-hover border-primary-100/50 backdrop-blur-md">
           <CardHeader>
-            <BreadcrumbNavigation customItems={breadcrumbItems} />
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem>
+                  <BreadcrumbLink
+                    href="#"
+                    onClick={() => navigate("/")}
+                    className="flex items-center gap-2 cursor-pointer"
+                  >
+                    <Book className="h-4 w-4 text-primary-600" />
+                    Dashboard
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbLink
+                    href="#"
+                    onClick={() => navigate("/dashboard/placement-details")}
+                    className="cursor-pointer"
+                  >
+                    Placement
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbPage>
+                    Placement Details
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
             <div className="flex justify-between items-center mt-4">
               <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
                 Placement Details

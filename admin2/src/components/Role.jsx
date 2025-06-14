@@ -60,7 +60,7 @@ import {
   PaginationLast,
   PaginationRowsPerPage,
   PaginationPageLabel,
-} from "@/components/ui/pagination";// Import pagination components
+} from "@/components/ui/pagination";
 
 function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const [visibleColumns, setVisibleColumns] = useState({
@@ -70,17 +70,16 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   });
   const [isAddingRole, setIsAddingRole] = useState(false);
   const [addFormData, setAddFormData] = useState({
+    name: "",
     email: "",
     password: "",
     status: "active",
     permissions: {},
   });
   const [openCategories, setOpenCategories] = useState({});
-  // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-  // Sample roles data (replace with actual data source)
-  const [roles, setRoles] = useState([]); // Empty array for now, as per "No data available"
+  const [roles, setRoles] = useState([]);
 
   const alwaysVisibleColumns = ["role"];
   const optionalColumns = [
@@ -125,7 +124,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
 
   const handleAddCancel = () => {
     setIsAddingRole(false);
-    setAddFormData({ email: "", password: "", status: "active", permissions: {} });
+    setAddFormData({ name: "", email: "", password: "", status: "active", permissions: {} });
     setOpenCategories({});
   };
 
@@ -176,17 +175,44 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
     });
   };
 
-  // Pagination handlers
   const handlePageChange = (newPage) => {
     setCurrentPage(newPage);
   };
 
   const handleRowsPerPageChange = (newRowsPerPage) => {
     setRowsPerPage(newRowsPerPage);
-    setCurrentPage(1); // Reset to first page when rows per page changes
+    setCurrentPage(1);
   };
 
-  // Calculate paginated data
+  const handleAddRole = async () => {
+    try {
+      const response = await fetch("http://localhost:5000/api/roles", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(addFormData),
+      });
+
+      const result = await response.json();
+
+      if (!result.success) {
+        throw new Error(result.error || "Failed to create role");
+      }
+
+      // Add the new role to the table
+      setRoles((prev) => [...prev, result.data]);
+      
+      // Reset form and close it
+      setAddFormData({ name: "", email: "", password: "", status: "active", permissions: {} });
+      setIsAddingRole(false);
+      setOpenCategories({});
+    } catch (error) {
+      console.error("Error creating role:", error.message);
+      alert(error.message);
+    }
+  };
+
   const totalItems = roles.length;
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = startIndex + rowsPerPage;
@@ -320,6 +346,21 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
             </h2>
             <div className="space-y-6">
               <div className="flex flex-col gap-4 md:flex-row md:gap-6">
+                <div className="flex-1 space-y-2">
+                  <Label
+                    htmlFor="name"
+                    className="font-bold text-primary-700"
+                  >
+                    Name
+                  </Label>
+                  <Input
+                    id="name"
+                    name="name"
+                    value={addFormData.name}
+                    onChange={handleInputChange}
+                    className="rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                  />
+                </div>
                 <div className="flex-1 space-y-2">
                   <Label
                     htmlFor="email"
@@ -473,7 +514,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                 Cancel
               </Button>
               <Button
-                onClick={() => {}}
+                onClick={handleAddRole}
                 className="btn-primary"
               >
                 Add Role

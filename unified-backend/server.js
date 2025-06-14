@@ -9,17 +9,18 @@ const internshipRoutes = require("./routes/internshipRoutes");
 const placementRoutes = require("./routes/placementRoutes");
 const finialRoutes = require("./routes/finialRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const roleRoutes = require("./routes/roleRoutes"); // Added roleRoutes
 const errorHandler = require("./middleware/errorHandler");
 const helmet = require("helmet");
 const path = require("path");
-const tokenManager = require("./utils/tokenManager"); // Corrected name to tokenManager
+const tokenManager = require("./utils/tokenManager");
 
 dotenv.config();
 
 const app = express();
 
 // Clear all tokens on server startup
-tokenManager.clearTokens(); // Add this line to clear tokens on startup
+tokenManager.clearTokens();
 
 if (!process.env.MONGO_URI) {
     console.error("❌ MONGO_URI is not defined in .env file");
@@ -51,7 +52,7 @@ app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // Attach token list to request (optional if needed globally)
 app.use((req, res, next) => {
-    req.activeTokens = tokenManager; // Updated to use tokenManager
+    req.activeTokens = tokenManager;
     next();
 });
 
@@ -62,6 +63,7 @@ app.use("/api/internships", internshipRoutes);
 app.use("/api/placements", placementRoutes);
 app.use("/api/finials", finialRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/roles", roleRoutes); // Added roleRoutes
 
 // 404 Handler
 app.use((req, res, next) => {

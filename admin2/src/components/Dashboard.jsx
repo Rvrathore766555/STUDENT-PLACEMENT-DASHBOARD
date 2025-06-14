@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { jwtDecode } from "jwt-decode";
 import {
@@ -19,13 +19,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import StudentDetails from "./studentdetails";
+import StudentDetails from "./studentdetails"; // Verify this file exists
 import StudentOnboard from "./StudentOnboard";
 import InternshipForm from "./InternshipForm";
 import Performance from "./Performance";
 import PlacementDetails from "./PlacementDetails";
 import FinalRecord from "./FinalRecord";
-import Role from "./Role.jsx";
+import Role from "./Role";
 import axios from "axios";
 
 function Dashboard({ setIsLoggedIn }) {
@@ -39,6 +39,7 @@ function Dashboard({ setIsLoggedIn }) {
   const [error, setError] = useState(null);
 
   const navigate = useNavigate();
+  const location = useLocation();
   const API_BASE_URL = "http://localhost:5000/api/internships";
 
   const fetchInternships = async () => {
@@ -48,16 +49,12 @@ function Dashboard({ setIsLoggedIn }) {
       const response = await axios.get(API_BASE_URL, {
         headers: { "Content-Type": "application/json" },
       });
-      if (response.status !== 200)
-        throw new Error(
-          `Error: ${response.status} - ${
-            response.data.message || "Failed to fetch internships"
-          }`
-        );
-      const data = response.data;
-      setInternships(Array.isArray(data) ? data : []);
+      if (response.status !== 200) {
+        throw new Error(`Error: ${response.status} - ${response.data.message || "Failed to fetch internships"}`);
+      }
+      setInternships(Array.isArray(response.data) ? response.data : []);
     } catch (err) {
-      console.error(err.message);
+      console.error("Fetch error:", err.message);
       setError(err.message);
       setInternships([]);
     } finally {
@@ -70,14 +67,18 @@ function Dashboard({ setIsLoggedIn }) {
     if (token) {
       try {
         const decoded = jwtDecode(token);
-        if (decoded.email) {
-          setAdminEmail(decoded.email);
-        }
+        setAdminEmail(decoded.email || "");
       } catch (err) {
-        console.error("Error decoding token:", err);
+        console.error("Token decode error:", err);
       }
     }
   }, []);
+
+  useEffect(() => {
+    if (location.pathname === "/dashboard") {
+      setSelectedView(null);
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     fetchInternships();
@@ -135,7 +136,6 @@ function Dashboard({ setIsLoggedIn }) {
             Admin Dashboard
           </h1>
         </div>
-        
         <div className="flex items-center gap-4">
           <Button
             variant="ghost"
@@ -170,16 +170,16 @@ function Dashboard({ setIsLoggedIn }) {
                 className="flex items-center gap-2"
                 onClick={() => navigate("/login")}
               >
-                <User className="h-4 w-4" />
-                Log-In
+                <LogOut className="h-4 w-4" />
+                Log-Out
               </DropdownMenuItem>
-              <DropdownMenuItem
+              {/* <DropdownMenuItem
                 className="flex items-center gap-2"
                 onClick={handleLogout}
               >
                 <LogOut className="h-4 w-4 text-destructive" />
                 Logout
-              </DropdownMenuItem>
+              </DropdownMenuItem> */}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -199,7 +199,10 @@ function Dashboard({ setIsLoggedIn }) {
                     <Button
                       variant="ghost"
                       className="w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
-                      onClick={() => setSelectedView(null)}
+                      onClick={() => {
+                        setSelectedView(null);
+                        navigate("/dashboard");
+                      }}
                     >
                       <Award className="h-5 w-5 text-accent-400" />
                       Dashboard
@@ -210,9 +213,7 @@ function Dashboard({ setIsLoggedIn }) {
                       <Button
                         variant="ghost"
                         className="w-full justify-between items-center rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
-                        onClick={() =>
-                          setIsInternshipMenuOpen(!isInternshipMenuOpen)
-                        }
+                        onClick={() => setIsInternshipMenuOpen(!isInternshipMenuOpen)}
                       >
                         <div className="flex items-center gap-3">
                           <Users className="h-5 w-5 text-accent-400" />
@@ -265,9 +266,7 @@ function Dashboard({ setIsLoggedIn }) {
                       <Button
                         variant="ghost"
                         className="w-full justify-between rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
-                        onClick={() =>
-                          setIsPlacementMenuOpen(!isPlacementMenuOpen)
-                        }
+                        onClick={() => setIsPlacementMenuOpen(!isPlacementMenuOpen)}
                       >
                         <div className="flex items-center gap-3">
                           <Briefcase className="h-5 w-5 text-accent-400" />
@@ -293,7 +292,7 @@ function Dashboard({ setIsLoggedIn }) {
                           <li>
                             <Button
                               variant="ghost"
-                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform-back hover:shadow-md text-sm py-1.5"
+                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handleFinalRecordClick}
                             >
                               <span className="ml-3">Final Record</span>
@@ -321,7 +320,10 @@ function Dashboard({ setIsLoggedIn }) {
                       variant="ghost"
                       size="icon"
                       className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
-                      onClick={() => setSelectedView(null)}
+                      onClick={() => {
+                        setSelectedView(null);
+                        navigate("/dashboard");
+                      }}
                     >
                       <Award className="h-5 w-5 text-accent-400" />
                     </Button>
@@ -374,7 +376,7 @@ function Dashboard({ setIsLoggedIn }) {
                 </CardHeader>
                 <CardContent>
                   <p className="text-3xl font-bold text-primary-600 animate-pulse">
-                    {internships ? internships.length : 0}
+                    {internships.length}
                   </p>
                 </CardContent>
               </Card>
@@ -387,7 +389,7 @@ function Dashboard({ setIsLoggedIn }) {
                 </CardHeader>
                 <CardContent>
                   <p className="text-3xl font-bold text-primary-600 animate-pulse">
-                    {internships ? internships.filter((i) => i.alignedInternship).length : 0}
+                    {internships.filter((i) => i.alignedInternship).length}
                   </p>
                 </CardContent>
               </Card>
@@ -400,11 +402,7 @@ function Dashboard({ setIsLoggedIn }) {
                 </CardHeader>
                 <CardContent>
                   <p className="text-3xl font-bold text-primary-600 animate-pulse">
-                    {
-                      internships ? internships.filter(
-                        (i) => i.hrRound === "Yes" && i.techRound === "Yes"
-                      ).length : 0
-                    }
+                    {internships.filter((i) => i.hrRound === "Yes" && i.techRound === "Yes").length}
                   </p>
                 </CardContent>
               </Card>

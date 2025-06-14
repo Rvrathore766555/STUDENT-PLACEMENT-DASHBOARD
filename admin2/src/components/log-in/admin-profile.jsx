@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { User } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { User, Upload, LogOut } from "lucide-react";
 
 function AdminProfile() {
   const [adminEmail, setAdminEmail] = useState("");
@@ -35,21 +33,18 @@ function AdminProfile() {
     const file = e.target.files[0];
     if (!file) return;
 
-    // Validate file type
     const validTypes = ["image/png", "image/jpeg", "image/jpg"];
     if (!validTypes.includes(file.type)) {
       setError("Please select a valid image file (PNG, JPG, or JPEG)");
       return;
     }
 
-    // Validate file size (5MB limit)
-    const maxSize = 5 * 1024 * 1024; // 5MB in bytes
+    const maxSize = 5 * 1024 * 1024; // 5MB
     if (file.size > maxSize) {
       setError("File size exceeds 5MB limit");
       return;
     }
 
-    // Read file as base64
     const reader = new FileReader();
     reader.onload = () => {
       const base64String = reader.result;
@@ -63,70 +58,134 @@ function AdminProfile() {
     reader.readAsDataURL(file);
   };
 
-  // Get the first letter of the admin name for the fallback avatar
   const getInitial = () => {
     return adminName ? adminName.charAt(0).toUpperCase() : "A";
   };
 
+  const handleLogout = () => {
+    localStorage.removeItem("adminToken");
+    localStorage.removeItem("adminProfilePhoto");
+    navigate("/login");
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-100 to-gray-200 p-4 sm:p-6">
-      <Card className="w-full max-w-lg border border-gray-200 rounded-2xl shadow-lg backdrop-blur-sm bg-white/80 transition-all duration-300 hover:shadow-xl">
-        <CardHeader className="text-center pt-8">
-          <CardTitle className="text-3xl font-bold text-gray-800 flex items-center justify-center gap-3">
-            <User className="h-6 w-6 text-indigo-500 animate-pulse" />
-            Admin Profile
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col items-center gap-8 px-6 pb-8">
-          <div className="relative">
-            {profilePhoto ? (
-              <img
-                src={profilePhoto}
-                alt="Profile Photo"
-                className="w-28 h-28 rounded-full object-cover border-4 border-indigo-100 shadow-md"
-                onError={(e) => {
-                  e.target.src = "https://via.placeholder.com/112?text=User";
-                }}
-              />
-            ) : (
-              <div className="w-28 h-28 rounded-full bg-indigo-500 flex items-center justify-center text-white text-4xl font-bold border-4 border-indigo-100 shadow-md">
-                {getInitial()}
+    <div className="min-h-screen bg-gray-100 flex flex-col font-sans">
+      {/* Header */}
+      <header className="bg-white shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+          <div className="flex items-center gap-3">
+            <User className="h-7 w-7 text-blue-600" />
+            <h1 className="text-xl font-semibold text-gray-900">Admin Profile</h1>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 rounded-md hover:bg-red-100 transition-colors duration-200 text-sm font-medium"
+          >
+            <LogOut className="h-4 w-4" />
+            Logout
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Profile Card */}
+          <div className="lg:col-span-1">
+            <div className="bg-white rounded-lg shadow-sm p-6 sticky top-8">
+              <div className="flex flex-col items-center text-center">
+                <div className="relative mb-4">
+                  {profilePhoto ? (
+                    <img
+                      src={profilePhoto}
+                      alt="Profile"
+                      className="w-24 h-24 rounded-full object-cover border-2 border-blue-100"
+                      onError={(e) => {
+                        e.target.src = "https://via.placeholder.com/96?text=User";
+                      }}
+                    />
+                  ) : (
+                    <div className="w-24 h-24 rounded-full bg-blue-200 flex items-center justify-center text-blue-700 text-3xl font-semibold border-2 border-blue-100">
+                      {getInitial()}
+                    </div>
+                  )}
+                  <label
+                    htmlFor="profile-photo-upload"
+                    className="absolute bottom-0 right-0 w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white cursor-pointer hover:bg-blue-700 transition-colors duration-200"
+                  >
+                    <Upload className="h-4 w-4" />
+                    <input
+                      id="profile-photo-upload"
+                      type="file"
+                      accept="image/png,image/jpeg,image/jpg"
+                      className="hidden"
+                      onChange={handleFileChange}
+                    />
+                  </label>
+                </div>
+                <h2 className="text-lg font-semibold text-gray-900">{adminName}</h2>
+                <p className="text-gray-500 text-sm mt-1">{adminEmail}</p>
+                {error && (
+                  <p className="text-red-500 text-sm mt-2 font-medium">{error}</p>
+                )}
+                <div className="mt-6 w-full flex justify-center">
+                  <button
+                    onClick={() => navigate("/dashboard")}
+                    className="w-full max-w-xs bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors duration-200"
+                  >
+                    Back to Dashboard
+                  </button>
+                </div>
               </div>
-            )}
-            <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-indigo-500 rounded-full flex items-center justify-center shadow-sm">
-              <User className="h-5 w-5 text-white" />
             </div>
           </div>
-          <div className="text-center space-y-1">
-            <h3 className="text-2xl font-semibold text-gray-900">{adminName}</h3>
-            <p className="text-gray-500 text-base">{adminEmail}</p>
+
+          {/* Additional Details */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Account Info Card */}
+            <div className="bg-white rounded-lg shadow-sm p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Account Information</h3>
+              <div className="grid grid-cols-1 gap-4">
+                <div>
+                  <label className="text-sm font-medium text-gray-600">Full Name</label>
+                  <p className="mt-1 text-gray-900 text-sm">{adminName}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-600">Email Address</label>
+                  <p className="mt-1 text-gray-900 text-sm">{adminEmail}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-600">Role</label>
+                  <p className="mt-1 text-gray-900 text-sm">Administrator</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Settings Card */}
+            <div className="bg-white rounded-lg shadow-sm p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Settings</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button className="w-full text-center bg-blue-50 text-blue-600 px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-100 transition-colors duration-200">
+                  Change Password
+                </button>
+                <button className="w-full text-center bg-blue-50 text-blue-600 px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-100 transition-colors duration-200">
+                  Update Notification Preferences
+                </button>
+                <button className="w-full text-center bg-blue-50 text-blue-600 px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-100 transition-colors duration-200">
+                  Manage Two-Factor Authentication
+                </button>
+              </div>
+            </div>
           </div>
-          <div className="flex flex-col items-center gap-6 w-full">
-            <label
-              htmlFor="profile-photo-upload"
-              className="inline-block bg-indigo-600 text-white px-6 py-3 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-transform duration-300 ease-in-out cursor-pointer hover:scale-105"
-            >
-              Choose Profile Photo
-              <input
-                id="profile-photo-upload"
-                type="file"
-                accept="image/png,image/jpeg,image/jpg"
-                className="hidden"
-                onChange={handleFileChange}
-              />
-            </label>
-            {error && (
-              <p className="text-red-500 text-sm font-medium">{error}</p>
-            )}
-            <Button
-              className="bg-indigo-600 text-white px-6 py-3 rounded-lg text-sm font-medium hover:bg-indigo-700 transition-transform duration-300 ease-in-out hover:scale-105"
-              onClick={() => navigate("/dashboard")}
-            >
-              Back to Dashboard
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        </div>
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-white shadow-sm py-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-gray-500 text-sm">
+          © {new Date().getFullYear()} Admin Dashboard. All rights reserved.
+        </div>
+      </footer>
     </div>
   );
 }

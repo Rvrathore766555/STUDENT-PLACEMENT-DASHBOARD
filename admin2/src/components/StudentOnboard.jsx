@@ -187,20 +187,26 @@ const StudentOnboard = () => {
   const fetchNameSuggestions = async (query) => {
     try {
       const response = await axios.get(
-        `http://localhost:5000/api/internships?name=${encodeURIComponent(query)}`
+        `http://localhost:5000/api/internships?name=${encodeURIComponent(query)}`,
+        { timeout: 10000 }
       );
-      if (!Array.isArray(response.data.data)) {
+      // Since internshipController.js returns an array directly
+      if (!Array.isArray(response.data)) {
         console.error("Unexpected response format:", response.data);
         toast.error("Invalid data format from internship API.");
         setNameOptions([]);
         return;
       }
       const names = [
-        ...new Set(response.data.data.map((item) => item.name)),
+        ...new Set(response.data.map((item) => item.name)),
       ].filter((name) => name.toLowerCase().includes(query.toLowerCase()));
       setNameOptions(names);
     } catch (error) {
-      console.error("Error fetching name suggestions:", error.message);
+      console.error("Error fetching name suggestions:", {
+        message: error.message,
+        status: error.response?.status,
+        data: error.response?.data,
+      });
       toast.error("Failed to fetch name suggestions.");
       setNameOptions([]);
     }
@@ -210,14 +216,15 @@ const StudentOnboard = () => {
   const fetchStudentDetails = async (selectedName) => {
     try {
       const response = await axios.get(
-        `http://localhost:5000/api/internships?name=${encodeURIComponent(selectedName)}`
+        `http://localhost:5000/api/internships?name=${encodeURIComponent(selectedName)}`,
+        { timeout: 10000 }
       );
-      if (!Array.isArray(response.data.data)) {
+      if (!Array.isArray(response.data)) {
         console.error("Unexpected response format:", response.data);
         toast.error("Invalid data format from internship API.");
         return;
       }
-      const student = response.data.data.find(
+      const student = response.data.find(
         (item) => item.name === selectedName
       );
       if (student) {
@@ -231,7 +238,11 @@ const StudentOnboard = () => {
         toast.error("No matching student found.");
       }
     } catch (error) {
-      console.error("Error fetching student details:", error.message);
+      console.error("Error fetching student details:", {
+        message: error.message,
+        status: error.response?.status,
+        data: error.response?.data,
+      });
       toast.error("Failed to fetch student details.");
     }
   };
@@ -240,13 +251,14 @@ const StudentOnboard = () => {
   const fetchFullStudentData = async (selectedName) => {
     try {
       const response = await axios.get(
-        `http://localhost:5000/api/internships?name=${encodeURIComponent(selectedName)}`
+        `http://localhost:5000/api/internships?name=${encodeURIComponent(selectedName)}`,
+        { timeout: 10000 }
       );
-      if (!Array.isArray(response.data.data)) {
+      if (!Array.isArray(response.data)) {
         console.error("Unexpected response format:", response.data);
         throw new Error("Invalid data format from internship API.");
       }
-      const student = response.data.data.find(
+      const student = response.data.find(
         (item) => item.name === selectedName
       );
       if (student) {
@@ -271,7 +283,11 @@ const StudentOnboard = () => {
         throw new Error("No matching student found.");
       }
     } catch (error) {
-      console.error("Error fetching full student data:", error.message);
+      console.error("Error fetching full student data:", {
+        message: error.message,
+        status: error.response?.status,
+        data: error.response?.data,
+      });
       throw error;
     }
   };
@@ -348,7 +364,11 @@ const StudentOnboard = () => {
         new Set(sortedStudents.filter((s) => s.isCompleted).map((s) => s._id))
       );
     } catch (error) {
-      console.error("Error fetching students:", error.message);
+      console.error("Error fetching students:", {
+        message: error.message,
+        status: error.response?.status,
+        data: error.response?.data,
+      });
       toast.error("Failed to fetch students.");
     }
   };
@@ -1455,7 +1475,8 @@ const StudentOnboard = () => {
             <Button
               variant="outline"
               onClick={cancelBulkDelete}
-              className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform">
+              className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform"
+            >
               Cancel
             </Button>
             <Button

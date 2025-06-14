@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -499,16 +500,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 >
                   <Book className="h-4 w-4 text-primary-600" />
                   Dashboard
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink
-                  href="#"
-                  onClick={() => setIsInternshipMenuOpen(true)}
-                  className="cursor-pointer"
-                >
-                  Internship
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />

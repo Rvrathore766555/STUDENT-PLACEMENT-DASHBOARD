@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -64,7 +64,6 @@ import {
 
 function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const [visibleColumns, setVisibleColumns] = useState({
-    description: true,
     permission: true,
     status: true,
   });
@@ -81,9 +80,35 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [roles, setRoles] = useState([]);
 
+  // Fetch roles on component mount
+  useEffect(() => {
+    const fetchRoles = async () => {
+      try {
+        const response = await fetch("http://localhost:5000/api/roles", {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+
+        const result = await response.json();
+
+        if (!result.success) {
+          throw new Error(result.error || "Failed to fetch roles");
+        }
+
+        setRoles(result.data);
+      } catch (error) {
+        console.error("Error fetching roles:", error.message);
+        alert(error.message);
+      }
+    };
+
+    fetchRoles();
+  }, []); // Empty dependency array to run only on mount
+
   const alwaysVisibleColumns = ["role"];
   const optionalColumns = [
-    { key: "description", label: "Description" },
     { key: "permission", label: "Permission" },
     { key: "status", label: "Status" },
   ];
@@ -186,6 +211,9 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
 
   const handleAddRole = async () => {
     try {
+      // Log the form data to check permissions
+      console.log("Form data being sent:", addFormData);
+
       const response = await fetch("http://localhost:5000/api/roles", {
         method: "POST",
         headers: {
@@ -195,6 +223,9 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
       });
 
       const result = await response.json();
+
+      // Log the response to debug
+      console.log("Response from backend:", result);
 
       if (!result.success) {
         throw new Error(result.error || "Failed to create role");
@@ -211,6 +242,18 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
       console.error("Error creating role:", error.message);
       alert(error.message);
     }
+  };
+
+  // Helper function to format permissions for display
+  const formatPermissions = (permissions) => {
+    if (!permissions || Object.keys(permissions).length === 0) return "N/A";
+    return Object.entries(permissions)
+      .map(([category, perms]) => {
+        if (!perms || perms.length === 0) return null;
+        return `${category}: ${perms.join(", ")}`;
+      })
+      .filter(Boolean)
+      .join("; ") || "N/A";
   };
 
   const totalItems = roles.length;
@@ -560,7 +603,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                   {paginatedRoles.length === 0 ? (
                     <TableRow>
                       <TableCell
-                        colSpan={5 + optionalColumns.filter((col) => visibleColumns[col.key]).length}
+                        colSpan={4 + optionalColumns.filter((col) => visibleColumns[col.key]).length}
                         className="p-4 text-center text-primary-600 font-medium"
                       >
                         No data available
@@ -578,14 +621,9 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                         <TableCell className="p-4 text-center">
                           {role.name || "N/A"}
                         </TableCell>
-                        {visibleColumns.description && (
-                          <TableCell className="p-4 text-center">
-                            {role.description || "N/A"}
-                          </TableCell>
-                        )}
                         {visibleColumns.permission && (
                           <TableCell className="p-4 text-center">
-                            {role.permissions ? Object.keys(role.permissions).join(", ") : "N/A"}
+                            {formatPermissions(role.permissions)}
                           </TableCell>
                         )}
                         {visibleColumns.status && (

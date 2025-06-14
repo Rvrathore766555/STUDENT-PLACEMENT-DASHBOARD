@@ -22,7 +22,7 @@ const sanitizeObject = (obj) => {
       if (Array.isArray(obj[key])) {
         sanitized[key] = obj[key].map(item => sanitizeInput(item));
       } else {
-        sanitized[key] = sanitizeInput(obj[key]);
+        sanitized[key] = key === 'startYear' || key === 'endYear' || key === 'batch' ? Number(obj[key]) : sanitizeInput(obj[key]);
       }
     }
   }
@@ -35,7 +35,7 @@ const validatePhoneNumber = (phoneNo) => {
 };
 
 const validateYear = (year) => {
-  const numYear = parseInt(year, 10);
+  const numYear = Number(year);
   return numYear >= 2000 && numYear <= 2030;
 };
 
@@ -64,6 +64,28 @@ exports.getAllStudents = async(req, res, next) => {
     }
 };
 
+exports.getStudentById = async (req, res, next) => {
+    try {
+        const student = await Student.findById(req.params.id);
+        if (!student) {
+            return res.status(404).json({
+                success: false,
+                error: "Student not found",
+            });
+        }
+        res.status(200).json({
+            success: true,
+            data: student,
+        });
+    } catch (error) {
+        console.error("Error in getStudentById:", error.message, error.stack);
+        res.status(500).json({
+            success: false,
+            error: "Server error",
+        });
+    }
+};
+
 exports.createStudent = [
   body('name')
     .trim()
@@ -87,7 +109,7 @@ exports.createStudent = [
   body('endYear')
     .notEmpty().withMessage('End year is required')
     .custom(validateYear).withMessage('End year must be between 2000 and 2030')
-    .custom((endYear, { req }) => parseInt(endYear, 10) > parseInt(req.body.startYear, 10))
+    .custom((endYear, { req }) => Number(endYear) > Number(req.body.startYear))
     .withMessage('End year must be after start year'),
   body('courseName')
     .trim()
@@ -163,26 +185,7 @@ exports.createStudent = [
     }
 
     try {
-      const sanitizedData = sanitizeObject({
-        name: req.body.name,
-        email: req.body.email,
-        phoneNo: req.body.phoneNo,
-        batch: parseInt(req.body.batch, 10),
-        startYear: parseInt(req.body.startYear, 10),
-        endYear: parseInt(req.body.endYear, 10),
-        courseName: req.body.courseName,
-        skills: req.body.skills,
-        resume: req.body.resume,
-        hrRound: req.body.hrRound,
-        techRound: req.body.techRound,
-        alignedInternship: req.body.alignedInternship,
-        companyName: req.body.companyName,
-        domain: req.body.domain,
-        hrContact: req.body.hrContact || null,
-        internshipstartdate: req.body.internshipstartdate,
-        internshipenddate: req.body.internshipenddate,
-      });
-
+      const sanitizedData = sanitizeObject(req.body);
       const student = await Student.create(sanitizedData);
       res.status(201).json({
         success: true,
@@ -221,7 +224,7 @@ exports.updateStudent = [
   body('endYear')
     .notEmpty().withMessage('End year is required')
     .custom(validateYear).withMessage('End year must be between 2000 and 2030')
-    .custom((endYear, { req }) => parseInt(endYear, 10) > parseInt(req.body.startYear, 10))
+    .custom((endYear, { req }) => Number(endYear) > Number(req.body.startYear))
     .withMessage('End year must be after start year'),
   body('courseName')
     .optional()
@@ -300,16 +303,18 @@ exports.updateStudent = [
 
     try {
       const sanitizedData = sanitizeObject(req.body);
-      const student = await Student.findByIdAndUpdate(req.params.id, sanitizedData, {
-        new: true,
-        runValidators: true,
-      });
+      // Fetch the existing student document
+      const student = await Student.findById(req.params.id);
       if (!student) {
         return res.status(404).json({
           success: false,
           error: "Student not found",
         });
       }
+      // Update fields with sanitized data
+      Object.assign(student, sanitizedData);
+      // Save the updated document to trigger Mongoose validators
+      await student.save();
       res.status(200).json({
         success: true,
         data: student,

@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { getAllInternships, createInternship, updateInternship, deleteInternship } = require('../controllers/internshipController');
+const { getAllInternships, getInternshipById, createInternship, updateInternship, deleteInternship } = require('../controllers/internshipController');
 const multer = require('multer');
 const path = require('path');
 
@@ -16,8 +16,10 @@ const storage = multer.diskStorage({
 const upload = multer({ storage });
 
 router.get('/', getAllInternships);
+router.get('/:id', getInternshipById);
 router.post('/', upload.single('resume'), createInternship);
-router.put('/:id', upload.single('resume'), updateInternship); // Added Multer middleware
+router.put('/:id', upload.single('resume'), updateInternship);
+router.patch('/:id', upload.single('resume'), updateInternship);
 router.delete('/:id', deleteInternship);
 
 module.exports = router;

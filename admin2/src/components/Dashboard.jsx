@@ -170,7 +170,7 @@ function Dashboard({ setIsLoggedIn }) {
                 className="flex items-center gap-2"
                 onClick={() => navigate("/login")}
               >
-                <LogOut className="h-4 w-4" />
+                <LogOut className="h-4 w-4 red" />
                 Log-Out
               </DropdownMenuItem>
               {/* <DropdownMenuItem

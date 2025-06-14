@@ -506,16 +506,6 @@ const FinalRecord = () => {
                   </BreadcrumbItem>
                   <BreadcrumbSeparator />
                   <BreadcrumbItem>
-                    <BreadcrumbLink
-                      href="#"
-                      onClick={() => {}}
-                      className="cursor-pointer"
-                    >
-                      Final Record
-                    </BreadcrumbLink>
-                  </BreadcrumbItem>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem>
                     {isCreateFormOpen || isAdding ? (
                       <BreadcrumbLink
                         href="#"

@@ -811,12 +811,6 @@ const StudentOnboard = () => {
                   </BreadcrumbItem>
                   <BreadcrumbSeparator />
                   <BreadcrumbItem>
-                    <BreadcrumbLink className="cursor-pointer">
-                      Internship
-                    </BreadcrumbLink>
-                  </BreadcrumbItem>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem>
                     <BreadcrumbLink
                       onClick={() => {
                         setIsAdding(false);
@@ -1065,12 +1059,6 @@ const StudentOnboard = () => {
                     >
                       <Award className="h-4 w-4 text-primary-600" />
                       Dashboard
-                    </BreadcrumbLink>
-                  </BreadcrumbItem>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem>
-                    <BreadcrumbLink className="cursor-pointer">
-                      Internship
                     </BreadcrumbLink>
                   </BreadcrumbItem>
                   <BreadcrumbSeparator />

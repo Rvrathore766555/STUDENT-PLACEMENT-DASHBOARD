@@ -514,16 +514,6 @@ const PlacementDetails = () => {
                 <BreadcrumbItem>
                   <BreadcrumbLink
                     href="#"
-                    onClick={() => navigate("/dashboard/placement-details")}
-                    className="cursor-pointer"
-                  >
-                    Placement
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem>
-                  <BreadcrumbLink
-                    href="#"
                     onClick={() => setEditingPlacement(null)}
                     className="cursor-pointer"
                   >
@@ -743,16 +733,6 @@ const PlacementDetails = () => {
                   >
                     <Book className="h-4 w-4 text-primary-600" />
                     Dashboard
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem>
-                  <BreadcrumbLink
-                    href="#"
-                    onClick={() => navigate("/dashboard/placement-details")}
-                    className="cursor-pointer"
-                  >
-                    Placement
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />

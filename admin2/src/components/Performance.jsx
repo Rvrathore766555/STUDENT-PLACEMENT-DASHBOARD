@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -533,14 +532,8 @@ function Performance() {
                       }}
                       className="flex items-center gap-2 cursor-pointer"
                     >
-                      <Award className="h-4 w-4 text-primary-600" />
+                      <Award className="h-4 w-4 text-primary" />
                       Dashboard
-                    </BreadcrumbLink>
-                  </BreadcrumbItem>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem>
-                    <BreadcrumbLink className="cursor-pointer">
-                      Internship
                     </BreadcrumbLink>
                   </BreadcrumbItem>
                   <BreadcrumbSeparator />
@@ -564,7 +557,7 @@ function Performance() {
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
-                        className="bg-primary text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                        className="bg-primary text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform cursor-pointer"
                       >
                         <Eye className="h-4 w-4" />
                         View
@@ -615,7 +608,7 @@ function Performance() {
                   </Popover>
                   <Button
                     onClick={handleToggleDeleteMode}
-                    className={`bg-destructive hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                    className={`bg-destructive hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-bl ${
                       showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
                     }`}
                   >
@@ -821,12 +814,6 @@ function Performance() {
                     >
                       <Award className="h-4 w-4 text-primary-600" />
                       Dashboard
-                    </BreadcrumbLink>
-                  </BreadcrumbItem>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem>
-                    <BreadcrumbLink className="cursor-pointer">
-                      Internship
                     </BreadcrumbLink>
                   </BreadcrumbItem>
                   <BreadcrumbSeparator />
@@ -1041,15 +1028,15 @@ const formSchema = z.object({
   performance: z.enum(["Average", "Good", "Excellent"], { message: "Performance rating is required" }).optional(),
   projectsDone: z.number().min(0).max(50, { message: "Projects done must be between 0 and 50" }).optional(),
   internshipstartdate: z.string().regex(
-    /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
+    /^(0[1-9]|[12][0-9]|3[0-1])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
     { message: "Start date must be in DD/MM/YYYY format" }
   ).optional(),
   internshipenddate: z.string().regex(
-    /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
+    /^(0[1-9]|[12][0-9]|3[0-1])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
     { message: "End date must be in DD/MM/YYYY format" }
   ).optional(),
   internshipCompletionDate: z.string().regex(
-    /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
+    /^(0[1-9]|[12][0-9]|3[0-1])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
     { message: "Completion date must be in DD/MM/YYYY format" }
   ).optional(),
   batch: z.number().optional(),

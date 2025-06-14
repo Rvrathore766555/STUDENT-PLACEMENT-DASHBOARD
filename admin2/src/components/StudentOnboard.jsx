@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast, Toaster } from "react-hot-toast";
+import DOMPurify from "dompurify";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -72,6 +73,17 @@ import {
   PaginationRowsPerPage,
   PaginationPageLabel,
 } from "@/components/ui/pagination";
+
+// Sanitize input to prevent XSS
+const sanitizeInput = (input) => {
+  if (typeof input === 'string') {
+    return DOMPurify.sanitize(input.trim(), {
+      ALLOWED_TAGS: [],
+      ALLOWED_ATTR: {},
+    });
+  }
+  return input;
+};
 
 const StudentOnboard = () => {
   const [students, setStudents] = useState([]);
@@ -186,11 +198,15 @@ const StudentOnboard = () => {
   // Function to fetch name suggestions for autocomplete
   const fetchNameSuggestions = async (query) => {
     try {
+      const sanitizedQuery = sanitizeInput(query);
+      if (!sanitizedQuery) {
+        setNameOptions([]);
+        return;
+      }
       const response = await axios.get(
-        `http://localhost:5000/api/internships?name=${encodeURIComponent(query)}`,
+        `http://localhost:5000/api/internships?name=${encodeURIComponent(sanitizedQuery)}`,
         { timeout: 10000 }
       );
-      // Since internshipController.js returns an array directly
       if (!Array.isArray(response.data)) {
         console.error("Unexpected response format:", response.data);
         toast.error("Invalid data format from internship API.");
@@ -198,8 +214,8 @@ const StudentOnboard = () => {
         return;
       }
       const names = [
-        ...new Set(response.data.map((item) => item.name)),
-      ].filter((name) => name.toLowerCase().includes(query.toLowerCase()));
+        ...new Set(response.data.map((item) => sanitizeInput(item.name))),
+      ].filter((name) => name.toLowerCase().includes(sanitizedQuery.toLowerCase()));
       setNameOptions(names);
     } catch (error) {
       console.error("Error fetching name suggestions:", {
@@ -215,8 +231,13 @@ const StudentOnboard = () => {
   // Function to fetch student details based on selected name
   const fetchStudentDetails = async (selectedName) => {
     try {
+      const sanitizedName = sanitizeInput(selectedName);
+      if (!sanitizedName) {
+        toast.error("Invalid name selected.");
+        return;
+      }
       const response = await axios.get(
-        `http://localhost:5000/api/internships?name=${encodeURIComponent(selectedName)}`,
+        `http://localhost:5000/api/internships?name=${encodeURIComponent(sanitizedName)}`,
         { timeout: 10000 }
       );
       if (!Array.isArray(response.data)) {
@@ -225,14 +246,14 @@ const StudentOnboard = () => {
         return;
       }
       const student = response.data.find(
-        (item) => item.name === selectedName
+        (item) => item.name === sanitizedName
       );
       if (student) {
         setFormData((prevFormData) => ({
           ...prevFormData,
-          name: student.name || "",
-          email: student.email || "",
-          phoneNo: student.phoneNo || "",
+          name: sanitizeInput(student.name) || "",
+          email: sanitizeInput(student.email) || "",
+          phoneNo: sanitizeInput(student.phoneNo) || "",
         }));
       } else {
         toast.error("No matching student found.");
@@ -250,8 +271,12 @@ const StudentOnboard = () => {
   // Function to fetch full student data
   const fetchFullStudentData = async (selectedName) => {
     try {
+      const sanitizedName = sanitizeInput(selectedName);
+      if (!sanitizedName) {
+        throw new Error("Invalid name selected.");
+      }
       const response = await axios.get(
-        `http://localhost:5000/api/internships?name=${encodeURIComponent(selectedName)}`,
+        `http://localhost:5000/api/internships?name=${encodeURIComponent(sanitizedName)}`,
         { timeout: 10000 }
       );
       if (!Array.isArray(response.data)) {
@@ -259,25 +284,25 @@ const StudentOnboard = () => {
         throw new Error("Invalid data format from internship API.");
       }
       const student = response.data.find(
-        (item) => item.name === selectedName
+        (item) => item.name === sanitizedName
       );
       if (student) {
         return {
-          name: student.name || "",
-          email: student.email || "",
-          phoneNo: student.phoneNo || "",
-          batch: student.batch ? student.batch.toString() : "",
-          startYear: student.startYear ? student.startYear.toString() : "",
-          endYear: student.endYear ? student.endYear.toString() : "",
-          courseName: student.courseName || "",
-          skills: Array.isArray(student.skills) ? student.skills : [],
-          resume: student.resume || "",
-          hrRound: student.hrRound || "",
-          techRound: student.techRound || "",
-          alignedInternship: student.alignedInternship || "",
-          companyName: student.companyName || "",
-          domain: student.domain || "",
-          hrContact: student.hrContact ? student.hrContact.toString() : "",
+          name: sanitizeInput(student.name) || "",
+          email: sanitizeInput(student.email) || "",
+          phoneNo: sanitizeInput(student.phoneNo) || "",
+          batch: student.batch ? sanitizeInput(student.batch.toString()) : "",
+          startYear: student.startYear ? sanitizeInput(student.startYear.toString()) : "",
+          endYear: student.endYear ? sanitizeInput(student.endYear.toString()) : "",
+          courseName: sanitizeInput(student.courseName) || "",
+          skills: Array.isArray(student.skills) ? student.skills.map(sanitizeInput) : [],
+          resume: sanitizeInput(student.resume) || "",
+          hrRound: sanitizeInput(student.hrRound) || "",
+          techRound: sanitizeInput(student.techRound) || "",
+          alignedInternship: sanitizeInput(student.alignedInternship) || "",
+          companyName: sanitizeInput(student.companyName) || "",
+          domain: sanitizeInput(student.domain) || "",
+          hrContact: student.hrContact ? sanitizeInput(student.hrContact.toString()) : "",
         };
       } else {
         throw new Error("No matching student found.");
@@ -295,15 +320,16 @@ const StudentOnboard = () => {
   // Handle input changes
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData({ ...formData, [name]: value });
+    setFormData({ ...formData, [name]: sanitizeInput(value) });
   };
 
   // Handle name input change for autocomplete
   const handleNameChange = (e) => {
     const value = e.target.value;
-    setFormData({ ...formData, name: value || "" });
-    if (value && value.length > 0) {
-      fetchNameSuggestions(value);
+    const sanitizedValue = sanitizeInput(value);
+    setFormData({ ...formData, name: sanitizedValue || "" });
+    if (sanitizedValue && sanitizedValue.length > 0) {
+      fetchNameSuggestions(sanitizedValue);
     } else {
       setNameOptions([]);
     }
@@ -311,15 +337,16 @@ const StudentOnboard = () => {
 
   // Handle name selection from autocomplete
   const handleNameSelect = (value) => {
+    const sanitizedValue = sanitizeInput(value);
     setNameOptions([]);
     setFormData((prevFormData) => ({
       ...prevFormData,
-      name: value || "",
+      name: sanitizedValue || "",
       email: "",
       phoneNo: "",
     }));
-    if (value) {
-      fetchStudentDetails(value);
+    if (sanitizedValue) {
+      fetchStudentDetails(sanitizedValue);
     }
   };
 
@@ -334,12 +361,13 @@ const StudentOnboard = () => {
 
   // Parse date string from DD/MM/YYYY
   const parseDateString = (dateString) => {
+    const sanitizedDate = sanitizeInput(dateString);
     if (
-      !dateString ||
-      !/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/.test(dateString)
+      !sanitizedDate ||
+      !/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/.test(sanitizedDate)
     )
       return null;
-    const [day, month, year] = dateString.split("/").map(Number);
+    const [day, month, year] = sanitizedDate.split("/").map(Number);
     return new Date(year, month - 1, day);
   };
 
@@ -351,9 +379,21 @@ const StudentOnboard = () => {
       });
       const parsedStudents = response.data.data.map((student) => ({
         ...student,
-        internshipstartdate: student.internshipstartdate,
-        internshipenddate: student.internshipenddate,
-        internshipCompletionDate: student.internshipCompletionDate || null,
+        name: sanitizeInput(student.name),
+        email: sanitizeInput(student.email),
+        phoneNo: sanitizeInput(student.phoneNo),
+        courseName: sanitizeInput(student.courseName),
+        alignedInternship: sanitizeInput(student.alignedInternship),
+        companyName: sanitizeInput(student.companyName),
+        domain: sanitizeInput(student.domain),
+        hrContact: sanitizeInput(student.hrContact),
+        resume: sanitizeInput(student.resume),
+        hrRound: sanitizeInput(student.hrRound),
+        techRound: sanitizeInput(student.techRound),
+        skills: Array.isArray(student.skills) ? student.skills.map(sanitizeInput) : [],
+        internshipstartdate: sanitizeInput(student.internshipstartdate),
+        internshipenddate: sanitizeInput(student.internshipenddate),
+        internshipCompletionDate: sanitizeInput(student.internshipCompletionDate) || null,
         isCompleted: student.isCompleted || false,
       }));
       const sortedStudents = [...parsedStudents].sort((a, b) =>
@@ -402,18 +442,18 @@ const StudentOnboard = () => {
       }
 
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(formData.email.trim())) {
+      if (!emailRegex.test(formData.email)) {
         return toast.error("Invalid email format.");
       }
 
-      const phoneRegex = /^\d{10}$/;
-      if (!phoneRegex.test(formData.phoneNo.trim())) {
-        return toast.error("Phone number must be exactly 10 digits.");
+      const phoneRegex = /^[6-9]\d{9}$/;
+      if (!phoneRegex.test(formData.phoneNo)) {
+        return toast.error("Phone number must be a valid 10-digit Indian number starting with 6-9.");
       }
 
-      if (!/^[A-Za-z\s]{3,50}$/.test(formData.name.trim())) {
+      if (!/^[A-Za-z\s]{3,30}$/.test(formData.name)) {
         return toast.error(
-          "Name must be 3-50 characters, letters and spaces only."
+          "Name must be 3-30 characters, letters and spaces only."
         );
       }
 
@@ -446,7 +486,7 @@ const StudentOnboard = () => {
 
       let fullStudentData;
       try {
-        fullStudentData = await fetchFullStudentData(formData.name.trim());
+        fullStudentData = await fetchFullStudentData(formData.name);
       } catch (error) {
         return toast.error(
           "Failed to fetch complete student data: " + error.message
@@ -454,9 +494,9 @@ const StudentOnboard = () => {
       }
 
       const submissionData = {
-        name: formData.name.trim(),
-        email: formData.email.trim(),
-        phoneNo: formData.phoneNo.trim(),
+        name: formData.name,
+        email: formData.email,
+        phoneNo: formData.phoneNo,
         internshipstartdate: internshipstartdateFormatted,
         internshipenddate: internshipenddateFormatted,
         batch: parseInt(fullStudentData.batch, 10) || 0,
@@ -536,18 +576,18 @@ const StudentOnboard = () => {
       }
 
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(formData.email.trim())) {
+      if (!emailRegex.test(formData.email)) {
         return toast.error("Invalid email format.");
       }
 
-      const phoneRegex = /^\d{10}$/;
-      if (!phoneRegex.test(formData.phoneNo.trim())) {
-        return toast.error("Phone number must be exactly 10 digits.");
+      const phoneRegex = /^[6-9]\d{9}$/;
+      if (!phoneRegex.test(formData.phoneNo)) {
+        return toast.error("Phone number must be a valid 10-digit Indian number starting with 6-9.");
       }
 
-      if (!/^[A-Za-z\s]{3,50}$/.test(formData.name.trim())) {
+      if (!/^[A-Za-z\s]{3,30}$/.test(formData.name)) {
         return toast.error(
-          "Name must be 3-50 characters, letters and spaces only."
+          "Name must be 3-30 characters, letters and spaces only."
         );
       }
 
@@ -591,9 +631,9 @@ const StudentOnboard = () => {
       }
 
       const updateData = {
-        name: formData.name.trim(),
-        email: formData.email.trim(),
-        phoneNo: formData.phoneNo.trim(),
+        name: formData.name,
+        email: formData.email,
+        phoneNo: formData.phoneNo,
         internshipstartdate: internshipstartdateFormatted,
         internshipenddate: internshipenddateFormatted,
         startYear,
@@ -629,6 +669,10 @@ const StudentOnboard = () => {
 
   // Handle single student deletion
   const handleDelete = (studentId) => {
+    if (!/^[0-9a-fA-F]{24}$/.test(studentId)) {
+      toast.error("Invalid student ID format.");
+      return;
+    }
     setDeleteStudentId(studentId);
     setShowDeleteDialog(true);
   };
@@ -674,11 +718,14 @@ const StudentOnboard = () => {
   // Confirm bulk deletion
   const confirmBulkDelete = async () => {
     try {
-      const deletePromises = selectedRows.map((studentId) =>
-        axios.delete(`http://localhost:5000/api/students/${studentId}`, {
+      const deletePromises = selectedRows.map((studentId) => {
+        if (!/^[0-9a-fA-F]{24}$/.test(studentId)) {
+          throw new Error(`Invalid student ID format: ${studentId}`);
+        }
+        return axios.delete(`http://localhost:5000/api/students/${studentId}`, {
           timeout: 10000,
-        })
-      );
+        });
+      });
       await Promise.all(deletePromises);
       toast.success(`Successfully deleted ${selectedRows.length} student(s)!`);
       setSelectedRows([]);
@@ -707,6 +754,10 @@ const StudentOnboard = () => {
 
   // Handle checkbox selection for bulk delete
   const handleRowSelect = (studentId) => {
+    if (!/^[0-9a-fA-F]{24}$/.test(studentId)) {
+      toast.error("Invalid student ID format.");
+      return;
+    }
     setSelectedRows((prev) =>
       prev.includes(studentId)
         ? prev.filter((id) => id !== studentId)
@@ -727,9 +778,8 @@ const StudentOnboard = () => {
   // Handle marking internship as complete
   const handleCompleteClick = async (studentId, index, student) => {
     try {
-      console.log("Student ID:", studentId);
-      if (!studentId) {
-        throw new Error("Invalid student ID.");
+      if (!/^[0-9a-fA-F]{24}$/.test(studentId)) {
+        throw new Error("Invalid student ID format.");
       }
       if (student.isCompleted) {
         toast.warn("Student already marked as complete.");
@@ -1348,7 +1398,7 @@ const StudentOnboard = () => {
                             <TableCell className="p-4 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
                               {student.resume ? (
                                 <a
-                                  href={`http://localhost:5000/${student.resume}`}
+                                  href={sanitizeInput(`http://localhost:5000/${student.resume}`)}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="text-primary-600 hover:text-primary-800 hover:underline transition-all duration-300 ease-in-out-quart"

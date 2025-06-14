@@ -1,3 +1,4 @@
+// Performance.jsx
 import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,11 +36,19 @@ import {
   PaginationPageLabel,
 } from "@/components/ui/pagination";
 
-// Form validation schema for edit form
-const editFormSchema = z.object({
-  name: z.string().min(1, { message: "Name is required" }),
-  performance: z.enum(["Average", "Good", "Excellent"], { message: "Performance rating is required" }).optional(),
-  projectsDone: z.number().min(0).max(50, { message: "Projects done must be between 0 and 50" }).optional(),
+// Form validation schema for both create and edit forms
+const formSchema = z.object({
+  name: z
+    .string()
+    .min(3, { message: "Name must be at least 3 characters long" })
+    .max(30, { message: "Name cannot exceed 30 characters" })
+    .regex(/^[A-Za-z\s]+$/, { message: "Name can only contain letters and spaces" })
+    .trim(),
+  performance: z.enum(["Average", "Good", "Excellent"], { message: "Performance rating is required" }),
+  projectsDone: z
+    .number()
+    .min(0, { message: "Projects done must be at least 0" })
+    .max(50, { message: "Projects done cannot exceed 50" }),
 });
 
 function Performance() {
@@ -69,13 +78,13 @@ function Performance() {
   });
   const tableRef = useRef(null);
 
-  // Initialize form for editing students
-  const editForm = useForm({
-    resolver: zodResolver(editFormSchema),
+  // Initialize form for both creating and editing students
+  const performanceForm = useForm({
+    resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
       performance: "",
-      projectsDone: "",
+      projectsDone: 0,
     },
   });
 
@@ -134,9 +143,9 @@ function Performance() {
       const student = response.data.data.find((item) => item.name === selectedName);
       if (student) {
         setSelectedStudentId(student._id);
-        editForm.setValue("name", student.name || "");
-        editForm.setValue("performance", student.performance || "");
-        editForm.setValue("projectsDone", student.projectsDone !== undefined ? student.projectsDone : "");
+        performanceForm.setValue("name", student.name || "");
+        performanceForm.setValue("performance", student.performance || "");
+        performanceForm.setValue("projectsDone", student.projectsDone !== undefined ? student.projectsDone : 0);
       } else {
         toast.error("No matching student found.");
         setSelectedStudentId(null);
@@ -245,10 +254,10 @@ function Performance() {
   // Handle edit button click (from table)
   const handleEdit = (student) => {
     setSelectedStudentId(student._id);
-    editForm.reset({
+    performanceForm.reset({
       name: student.name || "",
       performance: student.performance || "",
-      projectsDone: student.projectsDone !== undefined ? student.projectsDone : "",
+      projectsDone: student.projectsDone !== undefined ? student.projectsDone : 0,
     });
     setNameSuggestions([]);
     setFormMode("edit");
@@ -257,10 +266,10 @@ function Performance() {
 
   // Handle create performance button click
   const handleCreatePerformance = () => {
-    editForm.reset({
+    performanceForm.reset({
       name: "",
       performance: "",
-      projectsDone: "",
+      projectsDone: 0,
     });
     setSelectedStudentId(null);
     setNameSuggestions([]);
@@ -268,15 +277,15 @@ function Performance() {
     setView("form");
   };
 
-  // Handle edit form submission
-  const handleEditSubmit = async (values) => {
+  // Handle form submission
+  const handleFormSubmit = async (values) => {
     try {
       let response;
       if (selectedStudentId) {
         // Update existing performance
         response = await axios.put(`http://localhost:5000/api/performance/${selectedStudentId}`, {
-          performance: values.performance || undefined,
-          projectsDone: values.projectsDone !== undefined ? values.projectsDone : undefined,
+          performance: values.performance,
+          projectsDone: values.projectsDone,
         });
       } else {
         // Create new performance
@@ -286,7 +295,7 @@ function Performance() {
           return;
         }
         response = await axios.post(`http://localhost:5000/api/performance`, {
-          name: student.name,
+          name: values.name,
           email: student.email,
           phoneNo: student.phoneNo,
           batch: student.batch,
@@ -304,8 +313,8 @@ function Performance() {
           internshipstartdate: student.internshipstartdate,
           internshipenddate: student.internshipenddate,
           internshipCompletionDate: student.internshipCompletionDate,
-          performance: values.performance || undefined,
-          projectsDone: values.projectsDone !== undefined ? values.projectsDone : undefined,
+          performance: values.performance,
+          projectsDone: values.projectsDone,
         });
       }
       if (response.data.success) {
@@ -330,13 +339,13 @@ function Performance() {
 
   // Handle name input change
   const handleNameChange = (value) => {
-    editForm.setValue("name", value);
+    performanceForm.setValue("name", value);
     fetchNameSuggestions(value);
   };
 
   // Handle name selection
   const handleNameSelect = (name) => {
-    editForm.setValue("name", name);
+    performanceForm.setValue("name", name);
     setNameSuggestions([]);
     fetchStudentDetails(name);
   };
@@ -404,13 +413,13 @@ function Performance() {
   };
 
   // Check if other fields should be enabled
-  const isEditFieldsEnabled = !!editForm.watch("name");
+  const isEditFieldsEnabled = !!performanceForm.watch("name");
 
   // Handle form cancel
   const handleCancel = () => {
     setView("table");
     setNameSuggestions([]);
-    editForm.reset();
+    performanceForm.reset();
     setSelectedStudentId(null);
   };
 
@@ -855,10 +864,10 @@ function Performance() {
               <p className="text-primary-700 mb-6">
                 {formMode === "edit" ? "Select a student and update their performance details." : "Select a student to create a new performance record."}
               </p>
-              <Form {...editForm}>
-                <form onSubmit={editForm.handleSubmit(handleEditSubmit)} className="space-y-6">
+              <Form {...performanceForm}>
+                <form onSubmit={performanceForm.handleSubmit(handleFormSubmit)} className="space-y-6">
                   <FormField
-                    control={editForm.control}
+                    control={performanceForm.control}
                     name="name"
                     render={({ field }) => (
                       <FormItem className="flex flex-col relative">
@@ -889,7 +898,7 @@ function Performance() {
                     )}
                   />
                   <FormField
-                    control={editForm.control}
+                    control={performanceForm.control}
                     name="performance"
                     render={({ field }) => (
                       <FormItem>
@@ -915,7 +924,7 @@ function Performance() {
                     )}
                   />
                   <FormField
-                    control={editForm.control}
+                    control={performanceForm.control}
                     name="projectsDone"
                     render={({ field }) => (
                       <FormItem>
@@ -1019,38 +1028,5 @@ function Performance() {
     </main>
   );
 }
-
-// Original form validation schema (unchanged)
-const formSchema = z.object({
-  name: z.string().min(1, { message: "Name is required" }),
-  email: z.string().email({ message: "Invalid email address" }).optional(),
-  phoneNo: z.string().length(10, { message: "Phone number must be 10 digits" }).regex(/^[0-9]+$/, { message: "Phone number must contain only digits" }).optional(),
-  performance: z.enum(["Average", "Good", "Excellent"], { message: "Performance rating is required" }).optional(),
-  projectsDone: z.number().min(0).max(50, { message: "Projects done must be between 0 and 50" }).optional(),
-  internshipstartdate: z.string().regex(
-    /^(0[1-9]|[12][0-9]|3[0-1])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
-    { message: "Start date must be in DD/MM/YYYY format" }
-  ).optional(),
-  internshipenddate: z.string().regex(
-    /^(0[1-9]|[12][0-9]|3[0-1])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
-    { message: "End date must be in DD/MM/YYYY format" }
-  ).optional(),
-  internshipCompletionDate: z.string().regex(
-    /^(0[1-9]|[12][0-9]|3[0-1])\/(0[1-9]|1[0-2])\/[0-9]{4}$/,
-    { message: "Completion date must be in DD/MM/YYYY format" }
-  ).optional(),
-  batch: z.number().optional(),
-  courseName: z.string().optional(),
-  alignedInternship: z.string().optional(),
-  companyName: z.string().optional(),
-  skills: z.array(z.string()).optional(),
-  hrRound: z.enum(["Yes", "No"]).optional(),
-  techRound: z.enum(["Yes", "No"]).optional(),
-  resume: z.string().optional(),
-  domain: z.string().optional(),
-  hrContact: z.string().length(10, { message: "HR contact must be 10 digits" }).regex(/^[0-9]+$/, { message: "HR contact must contain only digits" }).optional(),
-  startYear: z.number().min(2000).max(2030).optional(),
-  endYear: z.number().min(2000).max(2030).optional(),
-});
 
 export default Performance;

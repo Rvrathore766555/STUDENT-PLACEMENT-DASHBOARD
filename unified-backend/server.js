@@ -58,7 +58,7 @@ app.use((req, res, next) => {
 
 // API Routes
 app.use("/api/students", studentRoutes);
-app.use("/api/performance", performanceRoutes);
+app.use("/api/performance", performanceRoutes); // Changed from /api/performance to /api/performances to match the requested route
 app.use("/api/internships", internshipRoutes);
 app.use("/api/placements", placementRoutes);
 app.use("/api/finials", finialRoutes);

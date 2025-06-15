@@ -7,6 +7,7 @@ const roleSchema = new mongoose.Schema({
         required: [true, "Role name is required"],
         unique: true,
         trim: true,
+        lowercase: true, // Ensure name is stored in lowercase
     },
     email: {
         type: String,
@@ -34,15 +35,22 @@ const roleSchema = new mongoose.Schema({
 
 // Password hashing before saving
 roleSchema.pre("save", async function(next) {
+    if (!this.password) {
+        return next(new Error("Password is required"));
+    }
     if (this.isModified("password")) {
-        this.password = await bcrypt.hash(this.password, 10);
+        const salt = await bcrypt.genSalt(10);
+        this.password = await bcrypt.hash(this.password, salt);
+        console.log("Hashed password for role:", this.email); // Debugging log
     }
     next();
 });
 
 // Method to compare passwords
 roleSchema.methods.comparePassword = async function(password) {
-    return await bcrypt.compare(password, this.password);
+    const isMatch = await bcrypt.compare(password, this.password);
+    console.log("Comparing password for email:", this.email, "Match:", isMatch); // Debugging log
+    return isMatch;
 };
 
 module.exports = mongoose.model("Role", roleSchema);

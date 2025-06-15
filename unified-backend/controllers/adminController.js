@@ -7,15 +7,18 @@ const adminLogin = async(req, res) => {
     const { email, password } = req.body;
 
     try {
-        const role = await Role.findOne({ email });
+        console.log("Login attempt with email:", email); // Debugging log
+        const role = await Role.findOne({ email: email.toLowerCase() });
         if (!role) {
+            console.log("Role not found for email:", email); // Debugging log
             return res.status(400).json({ message: "Invalid email or password" });
         }
 
-
+        console.log("Role found:", role); // Debugging log
 
         const isMatch = await role.comparePassword(password);
         if (!isMatch) {
+            console.log("Password does not match for email:", email); // Debugging log
             return res.status(400).json({ message: "Invalid email or password" });
         }
 
@@ -57,6 +60,7 @@ const adminLogin = async(req, res) => {
             },
         });
     } catch (error) {
+        console.error("Login error:", error.message); // Debugging log
         res.status(500).json({ message: "Server error", error: error.message });
     }
 };
@@ -66,6 +70,8 @@ const refreshToken = async(req, res) => {
     try {
         const oldToken = req.headers.authorization.split(" ")[1];
         const roleId = req.user.id;
+
+        console.log("Refreshing token for roleId:", roleId); // Debugging log
 
         const role = await Role.findById(roleId);
         if (!role) {
@@ -88,6 +94,7 @@ const refreshToken = async(req, res) => {
 
         res.status(200).json({ token: newToken, message: "Session extended successfully" });
     } catch (error) {
+        console.error("Refresh token error:", error.message); // Debugging log
         res.status(500).json({ message: "Server error", error: error.message });
     }
 };

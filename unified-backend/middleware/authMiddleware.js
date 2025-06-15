@@ -1,6 +1,6 @@
 const jwt = require("jsonwebtoken");
 const Role = require("../models/Role");
-
+const tokenManager = require("../utils/tokenManager");
 
 // 🔒 Main Authentication Middleware
 const authMiddleware = async(req, res, next) => {
@@ -12,12 +12,17 @@ const authMiddleware = async(req, res, next) => {
     }
 
     const token = authHeader.split(" ")[1];
+    console.log("Verifying token:", token); // Debugging log
 
     try {
         // 🟢 Step 2: Verify JWT token
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || "your_jwt_secret_12345");
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || "your_jwt_secret");
+        console.log("Decoded token:", decoded); // Debugging log
 
-
+        // 🟡 Step 3: Check if token is still in server memory
+        if (!tokenManager.hasToken(token)) {
+            return res.status(401).json({ message: "Session expired. Please login again." });
+        }
 
         // 🟢 Step 4: Fetch role from database
         const role = await Role.findById(decoded.id);
@@ -35,9 +40,11 @@ const authMiddleware = async(req, res, next) => {
                 permissions: role.permissions,
             },
         };
+        console.log("Authenticated user:", req.user); // Debugging log
 
         next();
     } catch (error) {
+        console.error("Token verification failed:", error.message); // Debugging log
         return res.status(401).json({ message: "Invalid or expired token. Please login again." });
     }
 };
@@ -57,9 +64,12 @@ const restrictTo = (...requiredPermissions) => {
         });
 
         if (!hasPermission) {
-            return res.status(403).json({ message: "You do not have permission to perform this action" });
+            const errorMessage = `Access denied: You need one of the following permissions: ${requiredPermissions.join(", ")}`;
+            console.log("Permission denied for user:", req.user.email, "Required:", requiredPermissions); // Debugging log
+            return res.status(403).json({ message: errorMessage });
         }
 
+        console.log("Permission granted for user:", req.user.email, "Required:", requiredPermissions); // Debugging log
         next();
     };
 };

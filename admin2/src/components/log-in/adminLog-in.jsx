@@ -81,6 +81,7 @@ export default function AdminLogin({ setIsLoggedIn }) {
       localStorage.setItem("token", result.token); // Changed from adminToken to token
       // Save user data to localStorage (or you can use context)
       localStorage.setItem("user", JSON.stringify(result.user));
+      console.log("User data saved in localStorage:", result.user); // Debugging log
       setIsLoggedIn(true); // Update isLoggedIn state
       console.log("Login successful:", result);
       navigate("/dashboard");

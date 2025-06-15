@@ -95,6 +95,8 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   // Check if user has permission to view roles
   const canViewRoles = user?.role?.permissions?.["Role"]?.includes("View");
   const canCreateRoles = user?.role?.permissions?.["Role"]?.includes("Create");
+  const canUpdateRoles = user?.role?.permissions?.["Role"]?.includes("Update");
+  const canDeleteRoles = user?.role?.permissions?.["Role"]?.includes("Delete");
 
   // Fetch roles on component mount
   useEffect(() => {
@@ -111,7 +113,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
 
         const result = await response.json();
 
-        if (!result.success) {
+        if (!response.ok) {
           throw new Error(result.message || "Failed to fetch roles");
         }
 
@@ -134,18 +136,13 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   ];
 
   const permissionCategories = {
-    User: ["Create", "Delete", "Update", "View"],
-    Vendor: ["Create", "Delete", "Update", "View"],
-    Visitor: ["Create", "Delete", "Update", "View"],
-    Attendance: ["Create", "Delete", "Update", "View"],
-    Inward: ["Create", "Delete", "Update", "View"],
-    Outward: ["Create", "Delete", "Update", "View"],
-    "Advance Visitor": ["Create", "Delete", "Update", "View"],
-    Leave: ["Create", "Delete", "Update", "View"],
-    Overview: ["Create", "Delete", "Update", "View"],
-    Holiday: ["Create", "Delete", "Update", "View"],
-    "Vendor CheckIn/Checkout": ["Create", "Delete", "Update", "View"],
-    Role: ["Create", "Delete", "Update", "View"],
+    Role: ["Create", "Delete", "Update", "View"], // Kept Role category
+    StudentDetail: ["Create", "Delete", "Update", "View"], // Sidebar option
+    Placement: ["Create", "Delete", "Update", "View"], // Sidebar option
+    StudentOnboard: ["Create", "Delete", "Update", "View"], // Sidebar option
+    Performance: ["Create", "Delete", "Update", "View"], // Sidebar option
+    PlacementDetails: ["Create", "Delete", "Update", "View"], // Sidebar option
+    FinalRecord: ["Create", "Delete", "Update", "View"], // Sidebar option
   };
 
   const handleColumnToggle = (columnKey) => {
@@ -165,6 +162,10 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   };
 
   const handleAddRoleClick = () => {
+    if (!canCreateRoles) {
+      alert("You do not have permission to create roles");
+      return;
+    }
     setIsAddingRole(true);
   };
 
@@ -244,7 +245,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
 
       const result = await response.json();
 
-      if (!result.success) {
+      if (!response.ok) {
         throw new Error(result.message || "Failed to create role");
       }
 
@@ -336,10 +337,18 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
             </CardTitle>
             {!isAddingRole && (
               <div className="flex gap-2">
-                {canCreateRoles && (
+                {canCreateRoles ? (
                   <Button
                     className="btn-primary flex items-center gap-2"
                     onClick={handleAddRoleClick}
+                  >
+                    Add Role
+                  </Button>
+                ) : (
+                  <Button
+                    className="btn-primary flex items-center gap-2"
+                    disabled
+                    title="You do not have permission to create roles"
                   >
                     Add Role
                   </Button>
@@ -398,7 +407,8 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                 </Popover>
                 <Button
                   className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2"
-                  disabled={true}
+                  disabled={!canDeleteRoles}
+                  title={canDeleteRoles ? "Delete selected roles" : "You do not have permission to delete roles"}
                 >
                   <Trash2 className="h-4 w-4" />
                   Delete
@@ -669,10 +679,16 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={!canUpdateRoles}
+                                onClick={() => alert("Edit functionality not implemented yet")}
+                              >
                                 Edit
                               </DropdownMenuItem>
-                              <DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={!canDeleteRoles}
+                                onClick={() => alert("Delete functionality not implemented yet")}
+                              >
                                 Delete
                               </DropdownMenuItem>
                             </DropdownMenuContent>

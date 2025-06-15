@@ -52,18 +52,19 @@ app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // Attach token list to request (optional if needed globally)
 app.use((req, res, next) => {
+    console.log(`Incoming request: ${req.method} ${req.originalUrl}`); // Debugging log
     req.activeTokens = tokenManager;
     next();
 });
 
 // API Routes
 app.use("/api/students", studentRoutes);
-app.use("/api/performance", performanceRoutes); // Changed from /api/performance to /api/performances to match the requested route
+app.use("/api/performance", performanceRoutes);
 app.use("/api/internships", internshipRoutes);
 app.use("/api/placements", placementRoutes);
 app.use("/api/finials", finialRoutes);
 app.use("/api/admin", adminRoutes);
-app.use("/api/roles", roleRoutes); // Added roleRoutes
+app.use("/api/roles", roleRoutes);
 
 // 404 Handler
 app.use((req, res, next) => {

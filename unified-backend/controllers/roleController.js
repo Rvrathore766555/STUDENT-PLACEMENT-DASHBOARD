@@ -16,15 +16,11 @@ const createRole = asyncHandler(async(req, res) => {
     }
 
     // Check if role with the same email already exists
-    const existingRole = await Role.findOne({ email });
+    const existingRole = await Role.findOne({ email: email.toLowerCase() });
     if (existingRole) {
         res.status(400);
         throw new Error("Role with this email already exists");
     }
-
-    // Hash the password
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
 
     // Check if permissions object has any non-empty arrays
     let cleanedPermissions = permissions || {};
@@ -36,8 +32,8 @@ const createRole = asyncHandler(async(req, res) => {
 
     // Create new role
     const role = await Role.create({
-        name,
-        email,
+        name: name.toLowerCase(),
+        email: email.toLowerCase(),
         password,
         status,
         permissions: cleanedPermissions,

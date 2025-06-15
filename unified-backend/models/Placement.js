@@ -35,17 +35,19 @@ const placementSchema = new mongoose.Schema({
         max: [2030, 'Start year cannot be later than 2030'],
     },
     endYear: {
-        type: Number,
-        required: [true, 'End year is required'],
-        min: [2000, 'End year must be 2000 or later'],
-        max: [2030, 'End year cannot be later than 2030'],
-        validate: {
-            validator: function (value) {
-                return value > this.startYear;
-            },
-            message: 'End year must be after start year',
-        },
+  type: Number,
+  required: true,
+  min: [2000, 'Year must be 2000 or later'],
+  max: [2030, 'Year cannot be later than 2030'],
+  validate: {
+    validator: function(value) {
+      const update = this.getUpdate();
+      const newStartYear = update.$set && update.$set.startYear;
+      return newStartYear ? value > newStartYear : true;
     },
+    message: 'End year must be after start year',
+  },
+},
     courseName: {
         type: String,
         required: [true, 'Course name is required'],

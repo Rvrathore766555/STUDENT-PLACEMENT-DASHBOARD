@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -87,23 +88,20 @@ const FinalRecord = () => {
   const [isCreateFormOpen, setIsCreateFormOpen] = useState(false);
   const [nameSuggestions, setNameSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [companyNameOptions, setCompanyNameOptions] = useState([
-    "ASD Academy",
-    "ASD Cyber Security",
-    "Add Company",
-  ]);
-  const [batchOptions, setBatchOptions] = useState(["1-Year Diploma", "Add Batch"]);
+  const [companyNameOptions] = useState(["ASD Academy", "ASD Cyber Security"]);
+  const [batchOptions] = useState(["1-Year Diploma", "Specialization"]);
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [visibleColumns, setVisibleColumns] = useState({
-    course: true,
-    internshipStartDate: true,
-    internshipCompletion: true,
+    courseName: true,
+    internshipstartdate: true,
+    internshipCompletionDate: true,
     company: true,
     skills: true,
     hrRound: true,
     techRound: true,
   });
+  const [placementData, setPlacementData] = useState({});
 
   // React Hook Form for Create Form
   const createForm = useForm({
@@ -114,12 +112,10 @@ const FinalRecord = () => {
       callResponse: "",
       interviewCount: 0,
       companyName: "",
-      customCompanyName: "",
       batch: "",
-      customBatch: "",
     },
   });
-  const { register, watch } = createForm;
+  const { register, watch, setValue, reset, handleSubmit } = createForm;
 
   // Fetch records from backend
   useEffect(() => {
@@ -252,17 +248,18 @@ const FinalRecord = () => {
   const handleCreateStatus = () => {
     setIsCreateFormOpen(true);
     setIsAdding(false);
-    createForm.reset();
+    reset();
     setNameSuggestions([]);
     setShowSuggestions(false);
+    setPlacementData({});
   };
 
   // Handle name input change for autocomplete
   const handleNameInputChange = async (e) => {
     const value = e.target.value;
-    createForm.setValue("name", value);
-    createForm.setValue("email", "");
-    createForm.setValue("phoneNo", "");
+    setValue("name", value);
+    setValue("email", "");
+    setValue("phoneNo", "");
     if (value) {
       try {
         const response = await fetch(`${API_BASE_URL}/placements`);
@@ -298,9 +295,10 @@ const FinalRecord = () => {
           (placement) => placement.name === selectedName
         );
         if (selectedPlacement) {
-          createForm.setValue("name", selectedName);
-          createForm.setValue("email", selectedPlacement.email);
-          createForm.setValue("phoneNo", selectedPlacement.phoneNo);
+          setValue("name", selectedName);
+          setValue("email", selectedPlacement.email);
+          setValue("phoneNo", selectedPlacement.phoneNo);
+          setPlacementData(selectedPlacement);
         }
       }
       setShowSuggestions(false);
@@ -308,42 +306,6 @@ const FinalRecord = () => {
       console.error("Error fetching placement details:", error);
       toast.error("Error fetching placement details");
     }
-  };
-
-  // Handle adding custom company name
-  const handleAddCompany = () => {
-    const customCompanyName = createForm.getValues("customCompanyName").trim();
-    if (!customCompanyName) {
-      toast.error("Company name cannot be empty!");
-      return;
-    }
-    setCompanyNameOptions((prev) => {
-      if (!prev.includes(customCompanyName)) {
-        return [...prev.filter((opt) => opt !== "Add Company"), customCompanyName, "Add Company"];
-      }
-      return prev;
-    });
-    createForm.setValue("companyName", customCompanyName);
-    createForm.setValue("customCompanyName", "");
-    toast.success("Company added!");
-  };
-
-  // Handle adding custom batch
-  const handleAddBatch = () => {
-    const customBatch = createForm.getValues("customBatch").trim();
-    if (!customBatch) {
-      toast.error("Batch name cannot be empty!");
-      return;
-    }
-    setBatchOptions((prev) => {
-      if (!prev.includes(customBatch)) {
-        return [...prev.filter((opt) => opt !== "Add Batch"), customBatch, "Add Batch"];
-      }
-      return prev;
-    });
-    createForm.setValue("batch", customBatch);
-    createForm.setValue("customBatch", "");
-    toast.success("Batch added!");
   };
 
   // Handle create form submission
@@ -360,16 +322,8 @@ const FinalRecord = () => {
       toast.error("Please select a company name");
       return;
     }
-    if (data.companyName === "Add Company") {
-      toast.error("Please add a company name before submitting");
-      return;
-    }
     if (!data.batch) {
       toast.error("Please select a batch");
-      return;
-    }
-    if (data.batch === "Add Batch") {
-      toast.error("Please add a batch before submitting");
       return;
     }
     if (data.interviewCount < 0) {
@@ -377,6 +331,7 @@ const FinalRecord = () => {
       return;
     }
 
+    // Construct finalData with all required fields
     const finalData = {
       name: data.name,
       email: data.email,
@@ -384,7 +339,24 @@ const FinalRecord = () => {
       callResponse: data.callResponse,
       interviewCount: parseInt(data.interviewCount),
       companyName: data.companyName,
-      batch: data.batch,
+      batch: parseInt(placementData.batch || 2023),
+      batchname: data.batch,
+      company: data.companyName,
+      startYear: parseInt(placementData.startYear || 2022),
+      endYear: parseInt(placementData.endYear || 2023),
+      courseName: placementData.courseName || "Cyber Security",
+      skills: placementData.skills || ["JavaScript", "Python"],
+      resume: placementData.resume || "resume.pdf",
+      hrRound: placementData.hrRound || "No",
+      techRound: placementData.techRound || "No",
+      alignedInternship: placementData.alignedInternship || "Cyber Internship",
+      domain: placementData.domain || "Security",
+      hrContact: placementData.hrContact || null,
+      internshipstartdate: placementData.internshipstartdate || "01/01/2023",
+      internshipenddate: placementData.internshipenddate || "31/01/2023",
+      internshipCompletionDate: placementData.internshipCompletionDate || "31/01/2023",
+      performance: placementData.performance || "Good",
+      projectsDone: parseInt(placementData.projectsDone || 0),
     };
 
     try {
@@ -394,10 +366,14 @@ const FinalRecord = () => {
         body: JSON.stringify(finalData),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Failed to create finial record");
+      if (!response.ok) {
+        console.error("Server response:", result.errors || result);
+        throw new Error(result.errors ? result.errors.map(e => e.msg).join(", ") : "Failed to create finial record");
+      }
       toast.success(result.message || "Finial record created successfully");
       setIsCreateFormOpen(false);
-      createForm.reset();
+      reset();
+      setPlacementData({});
       // Refresh records
       const fetchRecords = async () => {
         try {
@@ -407,9 +383,6 @@ const FinalRecord = () => {
             const sortedRecords = data.data.sort(
               (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
             );
-            if (sortedRecords.length > 0) {
-              console.log("Sample record:", sortedRecords[0]);
-            }
             setRecords(sortedRecords);
             setCurrentPage(1);
             setSelectedRows([]);
@@ -437,9 +410,9 @@ const FinalRecord = () => {
   const handleSelectAllColumns = () => {
     const allSelected = Object.values(visibleColumns).every((value) => value);
     setVisibleColumns({
-      course: !allSelected,
-      internshipStartDate: !allSelected,
-      internshipCompletion: !allSelected,
+      courseName: !allSelected,
+      internshipstartdate: !allSelected,
+      internshipCompletionDate: !allSelected,
       company: !allSelected,
       skills: !allSelected,
       hrRound: !allSelected,
@@ -450,11 +423,11 @@ const FinalRecord = () => {
   // Define all columns with their display names and keys
   const allColumns = [
     { key: "name", label: "Name", mandatory: true },
-    { key: "batch", label: "Batch", mandatory: true },
-    { key: "course", label: "Course", mandatory: false },
-    { key: "internship", label: "Internship", mandatory: true },
-    { key: "internshipStartDate", label: "Internship Start Date", mandatory: false },
-    { key: "internshipCompletion", label: "Internship Completion", mandatory: false },
+    { key: "batchname", label: "Batch", mandatory: true },
+    { key: "courseName", label: "Course", mandatory: false },
+    { key: "alignedInternship", label: "Internship", mandatory: true },
+    { key: "internshipstartdate", label: "Internship Start Date", mandatory: false },
+    { key: "internshipCompletionDate", label: "Internship Completion", mandatory: false },
     { key: "company", label: "Company", mandatory: false },
     { key: "skills", label: "Skills", mandatory: false },
     { key: "hrRound", label: "HR Round", mandatory: false },
@@ -506,7 +479,7 @@ const FinalRecord = () => {
                         onClick={() => {
                           setIsCreateFormOpen(false);
                           setIsAdding(false);
-                          createForm.reset();
+                          reset();
                         }}
                         className="cursor-pointer"
                       >
@@ -611,7 +584,7 @@ const FinalRecord = () => {
                 <h2 className="text-xl font-bold text-primary-900 mb-4">
                   Create Placement Status
                 </h2>
-                <form onSubmit={createForm.handleSubmit(handleCreateSubmit)} className="grid gap-4">
+                <form onSubmit={handleSubmit(handleCreateSubmit)} className="grid gap-4">
                   <div className="grid gap-2 relative">
                     <Label htmlFor="name">Name</Label>
                     <Input
@@ -692,34 +665,6 @@ const FinalRecord = () => {
                         </option>
                       ))}
                     </select>
-                    {watch("companyName") === "Add Company" && (
-                      <div className="mt-2 flex items-end gap-2">
-                        <div className="flex-1">
-                          <Label htmlFor="customCompanyName">New Company Name</Label>
-                          <Input
-                            id="customCompanyName"
-                            {...register("customCompanyName")}
-                            className="border border-gray-300 rounded-md p-2 mt-1 focus:ring-2 focus:ring-blue-500"
-                            placeholder="Enter new company name"
-                            autoFocus
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                handleAddCompany();
-                              }
-                            }}
-                          />
-                        </div>
-                        <Button
-                          type="button"
-                          onClick={handleAddCompany}
-                          disabled={!watch("customCompanyName").trim()}
-                          className="bg-green-500 hover:bg-green-600 text-white rounded-xl h-10 disabled:opacity-50"
-                        >
-                          Add
-                        </Button>
-                      </div>
-                    )}
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="batch">Batch</Label>
@@ -735,41 +680,13 @@ const FinalRecord = () => {
                         </option>
                       ))}
                     </select>
-                    {watch("batch") === "Add Batch" && (
-                      <div className="mt-2 flex items-end gap-2">
-                        <div className="flex-1">
-                          <Label htmlFor="customBatch">New Batch</Label>
-                          <Input
-                            id="customBatch"
-                            {...register("customBatch")}
-                            className="border border-gray-300 rounded-md p-2 mt-1 focus:ring-2 focus:ring-blue-500"
-                            placeholder="Enter new batch name"
-                            autoFocus
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                handleAddBatch();
-                              }
-                            }}
-                          />
-                        </div>
-                        <Button
-                          type="button"
-                          onClick={handleAddBatch}
-                          disabled={!watch("customBatch").trim()}
-                          className="bg-green-500 hover:bg-green-600 text-white rounded-xl h-10 disabled:opacity-50"
-                        >
-                          Add
-                        </Button>
-                      </div>
-                    )}
                   </div>
                   <div className="flex justify-end gap-2 mt-4">
                     <Button
                       type="button"
                       onClick={() => {
                         setIsCreateFormOpen(false);
-                        createForm.reset();
+                        reset();
                       }}
                       className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
                     >
@@ -857,14 +774,6 @@ const FinalRecord = () => {
                             <TableCell key={col.key} className="p-4">
                               {col.key === "skills"
                                 ? record[col.key]?.join(", ") || ""
-                                : col.key === "batch"
-                                ? record.batchname || ""
-                                : col.key === "internship"
-                                ? record.alignedInternship || ""
-                                : col.key === "internshipStartDate"
-                                ? record.internshipStartDate || record.internship_start_date || ""
-                                : col.key === "internshipCompletion"
-                                ? record.internshipCompletionDate || ""
                                 : record[col.key] || ""}
                             </TableCell>
                           ))}

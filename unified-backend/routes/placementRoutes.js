@@ -1,10 +1,21 @@
 const express = require("express");
 const router = express.Router();
-const { getAllPlacements, deletePlacement, bulkDeletePlacements, updatePlacement } = require("../controllers/placementController");
+const {
+    getAllPlacements,
+    getPlacementById,
+    createPlacement,
+    updatePlacement,
+    patchPlacement,
+    deletePlacement,
+    bulkDeletePlacements
+} = require("../controllers/placementController");
 
 router.get("/", getAllPlacements);
-router.delete("/:id", deletePlacement); // Single placement delete
-router.delete("/", bulkDeletePlacements); // Bulk delete
-router.put("/:id", updatePlacement); // Update placement
+router.get("/:id", getPlacementById);
+router.post("/", createPlacement);
+router.put("/:id", updatePlacement);
+router.patch("/:id", patchPlacement);
+router.delete("/:id", deletePlacement);
+router.delete("/", bulkDeletePlacements);
 
 module.exports = router;

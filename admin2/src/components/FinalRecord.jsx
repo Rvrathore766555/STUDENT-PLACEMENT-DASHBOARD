@@ -248,12 +248,6 @@ const FinalRecord = () => {
     }
   };
 
-  // Handle create onboard
-  const handleCreateOnboard = () => {
-    setIsAdding(true);
-    alert("Create onboard functionality coming soon!");
-  };
-
   // Handle create status click
   const handleCreateStatus = () => {
     setIsCreateFormOpen(true);
@@ -589,12 +583,6 @@ const FinalRecord = () => {
                       </div>
                     </PopoverContent>
                   </Popover>
-                  <Button
-                    onClick={handleCreateOnboard}
-                    className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                  >
-                    Create Onboard
-                  </Button>
                   <Button
                     onClick={handleToggleDeleteMode}
                     className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${

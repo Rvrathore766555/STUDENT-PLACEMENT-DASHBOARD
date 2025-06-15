@@ -64,7 +64,6 @@ const PlacementDetails = () => {
     startYear: true,
     endYear: true,
     courseName: true,
-    resume: true,
     hrRound: true,
     techRound: true,
     companyName: true,
@@ -336,7 +335,6 @@ const PlacementDetails = () => {
         endYear: placement.endYear || "",
         courseName: placement.courseName || "",
         skills: placement.skills?.join(", ") || "",
-        resume: placement.resume || "",
         hrRound: placement.hrRound || "",
         techRound: placement.techRound || "",
         alignedInternship: placement.alignedInternship || "",
@@ -366,7 +364,9 @@ const PlacementDetails = () => {
         endYear: data.endYear ? parseInt(data.endYear) : undefined,
         projectsDone: data.projectsDone ? parseInt(data.projectsDone) : undefined,
       };
-      const response = await fetch(`${API_BASE_URL}/placements/${editingPlacement._id}`, {
+      const response = await fetch(`${API_BASE_URL
+
+}/placements/${editingPlacement._id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updatedData),
@@ -404,7 +404,6 @@ const PlacementDetails = () => {
         startYear: true,
         endYear: true,
         courseName: true,
-        resume: true,
         hrRound: true,
         techRound: true,
         companyName: true,
@@ -429,7 +428,6 @@ const PlacementDetails = () => {
         startYear: false,
         endYear: false,
         courseName: false,
-        resume: false,
         hrRound: false,
         techRound: false,
         companyName: false,
@@ -456,7 +454,6 @@ const PlacementDetails = () => {
     { key: "endYear", label: "End Year", mandatory: false },
     { key: "courseName", label: "Course", mandatory: false },
     { key: "skills", label: "Skills", mandatory: true },
-    { key: "resume", label: "Resume", mandatory: false },
     { key: "hrRound", label: "HR Round", mandatory: false },
     { key: "techRound", label: "Tech Round", mandatory: false },
     { key: "alignedInternship", label: "Internship", mandatory: true },
@@ -598,14 +595,6 @@ const PlacementDetails = () => {
                 <Input
                   id="skills"
                   {...editForm.register("skills")}
-                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
-                />
-              </div>
-              <div>
-                <Label htmlFor="resume">Resume URL</Label>
-                <Input
-                  id="resume"
-                  {...editForm.register("resume")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
@@ -888,19 +877,7 @@ const PlacementDetails = () => {
                         )}
                         {displayedColumns.map((col) => (
                           <TableCell key={col.key} className="p-4">
-                            {col.key === "resume" ? (
-                              placement.resume ? (
-                                <a
-                                  href={placement.resume}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                >
-                                  View Resume
-                                </a>
-                              ) : (
-                                "N/A"
-                              )
-                            ) : col.key === "skills" ? (
+                            {col.key === "skills" ? (
                               placement.skills?.join(", ") || "N/A"
                             ) : col.key === "hrContact" ? (
                               placement.hrContact || "N/A"

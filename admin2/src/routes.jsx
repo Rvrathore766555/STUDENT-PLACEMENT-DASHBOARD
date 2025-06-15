@@ -1,7 +1,7 @@
-import { Route, Routes, Navigate } from "react-router-dom";
+
+import { Route, Routes, Navigate, Outlet } from "react-router-dom";
 import Dashboard from "./components/Dashboard";
 import FinalRecord from "./components/FinalRecord";
-import InternshipForm from "./components/InternshipForm";
 import Performance from "./components/Performance";
 import PlacementDetails from "./components/PlacementDetails";
 import Role from "./components/Role";
@@ -10,78 +10,48 @@ import StudentOnboard from "./components/StudentOnboard";
 import AdminLogin from "./components/log-in/adminLog-in";
 import AdminProfile from "./components/log-in/admin-profile";
 
+function ProtectedRoute({ isLoggedIn, children }) {
+  return isLoggedIn ? children : <Navigate to="/login" replace />;
+}
+
+function DashboardLayout({ isLoggedIn, setIsLoggedIn }) {
+  return (
+    <ProtectedRoute isLoggedIn={isLoggedIn}>
+      <Dashboard setIsLoggedIn={setIsLoggedIn}>
+        <Outlet />
+      </Dashboard>
+    </ProtectedRoute>
+  );
+}
+
 export default function AppRoutes({ isLoggedIn, setIsLoggedIn }) {
   return (
     <Routes>
       {/* Public routes */}
       <Route path="/login" element={<AdminLogin setIsLoggedIn={setIsLoggedIn} />} />
-      <Route path="/" element={<AdminLogin setIsLoggedIn={setIsLoggedIn} />} />
+      <Route path="/" element={<Navigate to="/login" replace />} />
 
-      {/* Protected routes */}
-      <Route
-        path="/dashboard"
-        element={
-          isLoggedIn ? (
-            <Dashboard setIsLoggedInId={setIsLoggedIn} />
-          ) : (
-            <Navigate to="/login" replace />
-          )}
-      />
-      <Route
-        path="/final-record"
-        element={
-            isLoggedIn ? <FinalRecord /> : <Navigate to="/login" replace />
-          }
-        />
-      
-    <Route
-        path="/internship-form"
-        element={
-          isLoggedIn ? <InternshipForm /> : <Navigate to="/login" replace />
-        }
-      />
-      <Route
-        path="/performance"
-        element={
-          isLoggedIn ? <Performance /> : <Navigate to="/login" replace />
-        }
-      />
-      <Route
-        path="/placement-details"
-        element={
-          isLoggedIn ? (
-            <PlacementDetails />
-          ) : (
-            <Navigate to="/login" replace />
-          )}
-      />
-      <Route
-        path="/role"
-        element={
-          isLoggedIn ? <Role /> : <Navigate to="/login" replace />
-        }
-      />
-      <Route
-        path="/student-details"
-        element={
-          isLoggedIn ? <StudentDetails /> : <Navigate to="/login" replace />
-        }
-      />
-      <Route
-        path="/student-onboard"
-        element={
-          isLoggedIn ? <StudentOnboard /> : <Navigate to="/login" replace />
-        }
-      />
-      <Route
-        path="/profile"
-        element={
-          isLoggedIn ? <AdminProfile /> : <Navigate to="/login" replace />
-        }
-      />
+      {/* Protected routes under Dashboard layout */}
+      <Route element={<DashboardLayout isLoggedIn={isLoggedIn} setIsLoggedIn={setIsLoggedIn} />}>
+        <Route path="/dashboard" element={null} />
+        <Route path="/final-record" element={<FinalRecord />} />
+        <Route path="/performance" element={<Performance />} />
+        <Route path="/placement-details" element={<PlacementDetails />} />
+        <Route path="/role" element={<Role />} />
+        <Route path="/student-details" element={<StudentDetails />} />
+        <Route path="/student-onboard" element={<StudentOnboard />} />
+        <Route path="/profile" element={<AdminProfile setIsLoggedIn={setIsLoggedIn} />} />
+      </Route>
 
-      {/* Redirect any unknown route to login */}
-      <Route path="*" element={<Navigate to="/login" replace />} />
+      <Route path="/logout" element={<Navigate to="/login" replace />} />
+
+      {/* Catch-all route */}
+      <Route
+        path="*"
+        element={
+          isLoggedIn ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />
+        }
+      />
     </Routes>
   );
 }

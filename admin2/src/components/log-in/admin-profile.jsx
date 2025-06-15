@@ -1,9 +1,10 @@
+
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
 import { User, Upload, LogOut } from "lucide-react";
 
-function AdminProfile() {
+function AdminProfile({ setIsLoggedIn }) {
   const [adminEmail, setAdminEmail] = useState("");
   const [adminName, setAdminName] = useState("Admin User");
   const [profilePhoto, setProfilePhoto] = useState(
@@ -19,15 +20,19 @@ function AdminProfile() {
         const decoded = jwtDecode(token);
         if (decoded.email) {
           setAdminEmail(decoded.email);
+        } else {
+          console.log("No email in token");
+          setAdminEmail("Not available");
         }
       } catch (err) {
         console.error("Error decoding token:", err);
-        navigate("/login");
+        setAdminEmail("Not available");
       }
     } else {
-      navigate("/login");
+      console.log("No adminToken found, staying on profile page");
+      setAdminEmail("Not available");
     }
-  }, [navigate]);
+  }, []);
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
@@ -65,6 +70,7 @@ function AdminProfile() {
   const handleLogout = () => {
     localStorage.removeItem("adminToken");
     localStorage.removeItem("adminProfilePhoto");
+    setIsLoggedIn(false);
     navigate("/login");
   };
 

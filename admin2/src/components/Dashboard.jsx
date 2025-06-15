@@ -302,9 +302,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                           Placement
                         </div>
                         <ChevronDown
-                          className={`h-4 w-4 text-accent-400 transition-transform duration-300 ease-in-out-quart ${
-                            isPlacementMenuOpen ? "rotate-180" : ""
-                          }`}
+                          className={`h-4 w-4 text-accent-400 transition-transform duration-300 ease-in-out-quart ${isPlacementMenuOpen ? "rotate-180" : ""}`}
                         />
                       </Button>
                       {isPlacementMenuOpen && (

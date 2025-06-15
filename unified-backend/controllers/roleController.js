@@ -38,7 +38,7 @@ const createRole = asyncHandler(async(req, res) => {
     const role = await Role.create({
         name,
         email,
-        password: hashedPassword,
+        password,
         status,
         permissions: cleanedPermissions,
     });

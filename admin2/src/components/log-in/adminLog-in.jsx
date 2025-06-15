@@ -77,11 +77,13 @@ export default function AdminLogin({ setIsLoggedIn }) {
         throw new Error(result.message || "Login failed");
       }
 
-      localStorage.setItem("adminToken", result.token);
+      // Save token to localStorage
+      localStorage.setItem("token", result.token); // Changed from adminToken to token
+      // Save user data to localStorage (or you can use context)
+      localStorage.setItem("user", JSON.stringify(result.user));
       setIsLoggedIn(true); // Update isLoggedIn state
       console.log("Login successful:", result);
       navigate("/dashboard");
-
     } catch (err) {
       setError(err.message);
     } finally {

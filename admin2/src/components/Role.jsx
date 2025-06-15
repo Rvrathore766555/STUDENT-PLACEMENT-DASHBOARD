@@ -61,8 +61,11 @@ import {
   PaginationRowsPerPage,
   PaginationPageLabel,
 } from "@/components/ui/pagination";
+import { Navigate } from "react-router-dom";
 
 function Role({ setSelectedView, setIsInternshipMenuOpen }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [visibleColumns, setVisibleColumns] = useState({
     permission: true,
     status: true,
@@ -80,21 +83,36 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [roles, setRoles] = useState([]);
 
+  // Fetch user data from localStorage
+  useEffect(() => {
+    const storedUser = localStorage.getItem("user");
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+    setLoading(false);
+  }, []);
+
+  // Check if user has permission to view roles
+  const canViewRoles = user?.role?.permissions?.["Role"]?.includes("View");
+  const canCreateRoles = user?.role?.permissions?.["Role"]?.includes("Create");
+
   // Fetch roles on component mount
   useEffect(() => {
     const fetchRoles = async () => {
       try {
+        const token = localStorage.getItem("token");
         const response = await fetch("http://localhost:5000/api/roles", {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
           },
         });
 
         const result = await response.json();
 
         if (!result.success) {
-          throw new Error(result.error || "Failed to fetch roles");
+          throw new Error(result.message || "Failed to fetch roles");
         }
 
         setRoles(result.data);
@@ -104,8 +122,10 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
       }
     };
 
-    fetchRoles();
-  }, []); // Empty dependency array to run only on mount
+    if (canViewRoles) {
+      fetchRoles();
+    }
+  }, [canViewRoles]);
 
   const alwaysVisibleColumns = ["role"];
   const optionalColumns = [
@@ -125,6 +145,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
     Overview: ["Create", "Delete", "Update", "View"],
     Holiday: ["Create", "Delete", "Update", "View"],
     "Vendor CheckIn/Checkout": ["Create", "Delete", "Update", "View"],
+    Role: ["Create", "Delete", "Update", "View"],
   };
 
   const handleColumnToggle = (columnKey) => {
@@ -211,30 +232,23 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
 
   const handleAddRole = async () => {
     try {
-      // Log the form data to check permissions
-      console.log("Form data being sent:", addFormData);
-
+      const token = localStorage.getItem("token");
       const response = await fetch("http://localhost:5000/api/roles", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(addFormData),
       });
 
       const result = await response.json();
 
-      // Log the response to debug
-      console.log("Response from backend:", result);
-
       if (!result.success) {
-        throw new Error(result.error || "Failed to create role");
+        throw new Error(result.message || "Failed to create role");
       }
 
-      // Add the new role to the table
       setRoles((prev) => [...prev, result.data]);
-      
-      // Reset form and close it
       setAddFormData({ name: "", email: "", password: "", status: "active", permissions: {} });
       setIsAddingRole(false);
       setOpenCategories({});
@@ -244,7 +258,6 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
     }
   };
 
-  // Helper function to format permissions for display
   const formatPermissions = (permissions) => {
     if (!permissions || Object.keys(permissions).length === 0) return "N/A";
     return Object.entries(permissions)
@@ -260,6 +273,18 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = startIndex + rowsPerPage;
   const paginatedRoles = roles.slice(startIndex, endIndex);
+
+  if (loading) {
+    return <div>Loading...</div>;
+  }
+
+  if (!user) {
+    return <Navigate to="/login" />;
+  }
+
+  if (!canViewRoles) {
+    return <div>You do not have permission to view this page.</div>;
+  }
 
   return (
     <Card className="card-hover border-primary-100/50 backdrop-blur-md">
@@ -311,12 +336,14 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
             </CardTitle>
             {!isAddingRole && (
               <div className="flex gap-2">
-                <Button
-                  className="btn-primary flex items-center gap-2"
-                  onClick={handleAddRoleClick}
-                >
-                  Add Role
-                </Button>
+                {canCreateRoles && (
+                  <Button
+                    className="btn-primary flex items-center gap-2"
+                    onClick={handleAddRoleClick}
+                  >
+                    Add Role
+                  </Button>
+                )}
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button

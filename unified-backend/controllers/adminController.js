@@ -1,69 +1,99 @@
-const Admin = require('../models/Admin');
-const jwt = require('jsonwebtoken');
-const tokenManager = require('../utils/tokenManager');
+const Role = require("../models/Role");
+const jwt = require("jsonwebtoken");
+const tokenManager = require("../utils/tokenManager");
 
 // ✅ Admin Login Controller
-exports.adminLogin = async(req, res) => {
+const adminLogin = async(req, res) => {
     const { email, password } = req.body;
 
     try {
-        // ✅ Step 1: Only allow SUPER_ADMIN to login
-        if (email !== process.env.SUPER_ADMIN_EMAIL) {
-            return res.status(403).json({ message: 'You are not authorized to login' });
+        const role = await Role.findOne({ email });
+        if (!role) {
+            return res.status(400).json({ message: "Invalid email or password" });
         }
 
-        // Step 2: Check admin exists
-        const admin = await Admin.findOne({ email });
-        if (!admin) {
-            return res.status(400).json({ message: 'Invalid email or password' });
-        }
 
-        // Step 3: Check password
-        const isMatch = await admin.comparePassword(password);
+
+        const isMatch = await role.comparePassword(password);
         if (!isMatch) {
-            return res.status(400).json({ message: 'Invalid email or password' });
+            return res.status(400).json({ message: "Invalid email or password" });
         }
 
-        // Step 4: Generate JWT token
-        const token = jwt.sign({ id: admin._id, email: admin.email },
-            process.env.JWT_SECRET || 'your_jwt_secret', { expiresIn: process.env.TOKEN_EXPIRY || '30m' }
+        // Debug: Log the TOKEN_EXPIRY value
+        console.log("TOKEN_EXPIRY from .env:", process.env.TOKEN_EXPIRY);
+
+        // Ensure expiresIn is set correctly
+        const expiresIn = process.env.TOKEN_EXPIRY ? parseInt(process.env.TOKEN_EXPIRY, 10) : "30m";
+        console.log("expiresIn value:", expiresIn);
+
+        const token = jwt.sign({ id: role._id, email: role.email },
+            process.env.JWT_SECRET || "your_jwt_secret", { expiresIn }
         );
 
-        // ✅ Step 5: Store token temporarily in memory
+        // Debug: Log the generated token
+        console.log("Generated Token:", token);
+
+        // Debug: Manually verify the token to ensure it's valid
+        try {
+            const decoded = jwt.verify(token, process.env.JWT_SECRET || "your_jwt_secret");
+            console.log("Decoded Token:", decoded);
+        } catch (error) {
+            console.error("Token Verification Failed:", error.message);
+        }
+
         tokenManager.addToken(token);
 
-        // Step 6: Respond with token
-        res.status(200).json({ token, message: 'Login successful' });
+        res.status(200).json({
+            token,
+            message: "Login successful",
+            user: {
+                id: role._id,
+                email: role.email,
+                role: {
+                    id: role._id,
+                    name: role.name,
+                    permissions: role.permissions,
+                },
+            },
+        });
     } catch (error) {
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: "Server error", error: error.message });
     }
 };
 
 // ✅ Refresh Token Controller
-exports.refreshToken = async(req, res) => {
+const refreshToken = async(req, res) => {
     try {
-        // Step 1: Get the current token from request (already verified by authMiddleware)
-        const oldToken = req.headers.authorization.split(' ')[1];
-        const adminId = req.admin.id;
+        const oldToken = req.headers.authorization.split(" ")[1];
+        const roleId = req.user.id;
 
-        // Step 2: Fetch admin data
-        const admin = await Admin.findById(adminId);
-        if (!admin) {
-            return res.status(404).json({ message: 'Admin not found' });
+        const role = await Role.findById(roleId);
+        if (!role) {
+            return res.status(404).json({ message: "Role not found" });
         }
 
-        // Step 3: Generate new token
-        const newToken = jwt.sign({ id: admin._id, email: admin.email },
-            process.env.JWT_SECRET || 'your_jwt_secret', { expiresIn: process.env.TOKEN_EXPIRY || '30m' }
+        // Debug: Log the TOKEN_EXPIRY value
+        console.log("TOKEN_EXPIRY from .env:", process.env.TOKEN_EXPIRY);
+
+        // Ensure expiresIn is set correctly
+        const expiresIn = process.env.TOKEN_EXPIRY ? parseInt(process.env.TOKEN_EXPIRY, 10) : "30m";
+        console.log("expiresIn value:", expiresIn);
+
+        const newToken = jwt.sign({ id: role._id, email: role.email },
+            process.env.JWT_SECRET || "your_jwt_secret", { expiresIn }
         );
 
-        // Step 4: Remove old token and add new token to tokenManager
         tokenManager.removeToken(oldToken);
         tokenManager.addToken(newToken);
 
-        // Step 5: Respond with new token
-        res.status(200).json({ token: newToken, message: 'Session extended successfully' });
+        res.status(200).json({ token: newToken, message: "Session extended successfully" });
     } catch (error) {
-        res.status(500).json({ message: 'Server error', error: error.message });
+        res.status(500).json({ message: "Server error", error: error.message });
     }
+};
+
+// Export the functions
+module.exports = {
+    adminLogin,
+    refreshToken,
 };

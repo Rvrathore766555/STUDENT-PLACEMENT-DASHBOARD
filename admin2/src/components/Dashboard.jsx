@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -198,8 +197,8 @@ function Dashboard({ setIsLoggedIn, children }) {
                 className="flex items-center gap-2"
                 onClick={handleLogout}
               >
-                <LogOut className="h-4 w-4 text-destructive" />
-                Logout
+                <LogOut className="h-4 w-4 red" />
+                Log-Out
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -219,9 +218,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                   <li>
                     <Button
                       variant="ghost"
-                      className={`w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
-                        selectedView === null ? "bg-primary-700/50" : ""
-                      }`}
+                      className="w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
                       onClick={() => {
                         setSelectedView(null);
                         navigate("/dashboard");
@@ -253,9 +250,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <li>
                             <Button
                               variant="ghost"
-                              className={`w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
-                                selectedView === "student-details" ? "bg-primary-700/50" : ""
-                              }`}
+                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handleStudentDetailsClick}
                             >
                               <Users className="h-4 w-4 text-accent-400 mr-2" />
@@ -265,9 +260,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <li>
                             <Button
                               variant="ghost"
-                              className={`w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
-                                selectedView === "fetch-details" ? "bg-primary-700/50" : ""
-                              }`}
+                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handleStudentOnboardClick}
                             >
                               <Users className="h-4 w-4 text-accent-400 mr-2" />
@@ -277,9 +270,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <li>
                             <Button
                               variant="ghost"
-                              className={`w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
-                                selectedView === "performance" ? "bg-primary-700/50" : ""
-                              }`}
+                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handlePerformanceClick}
                             >
                               <Users className="h-4 w-4 text-accent-400 mr-2" />
@@ -310,9 +301,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <li>
                             <Button
                               variant="ghost"
-                              className={`w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
-                                selectedView === "placement-details" ? "bg-primary-700/50" : ""
-                              }`}
+                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handlePlacementDetailsClick}
                             >
                               <span className="ml-3">Placement Details</span>
@@ -321,9 +310,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <li>
                             <Button
                               variant="ghost"
-                              className={`w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
-                                selectedView === "final-record" ? "bg-primary-700/50" : ""
-                              }`}
+                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
                               onClick={handleFinalRecordClick}
                             >
                               <span className="ml-3">Final Record</span>
@@ -336,9 +323,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                   <li>
                     <Button
                       variant="ghost"
-                      className={`w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
-                        selectedView === "role" ? "bg-primary-700/50" : ""
-                      }`}
+                      className="w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
                       onClick={handleRoleClick}
                     >
                       <Users className="h-5 w-5 text-accent-400" />
@@ -352,9 +337,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className={`hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
-                        selectedView === null ? "bg-primary-700/50" : ""
-                      }`}
+                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
                       onClick={() => {
                         setSelectedView(null);
                         navigate("/dashboard");
@@ -367,9 +350,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className={`hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
-                        selectedView === "student-details" ? "bg-primary-700/50" : ""
-                      }`}
+                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
                       onClick={handleStudentDetailsClick}
                     >
                       <Users className="h-5 w-5 text-accent-400" />
@@ -379,9 +360,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className={`hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
-                        selectedView === "placement-details" ? "bg-primary-700/50" : ""
-                      }`}
+                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
                       onClick={handlePlacementDetailsClick}
                     >
                       <Briefcase className="h-5 w-5 text-accent-400" />
@@ -391,9 +370,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className={`hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
-                        selectedView === "role" ? "bg-primary-700/50" : ""
-                      }`}
+                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
                       onClick={handleRoleClick}
                     >
                       <Users className="h-5 w-5 text-accent-400" />
@@ -406,7 +383,7 @@ function Dashboard({ setIsLoggedIn, children }) {
         </aside>
 
         <main className="flex-1 p-6 bg-transparent overflow-auto relative">
-          {location.pathname === "/dashboard" ? (
+          {!selectedView && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <Card className="card-hover border-primary-100/50 backdrop-blur-md">
                 <CardHeader>
@@ -448,32 +425,35 @@ function Dashboard({ setIsLoggedIn, children }) {
                 </CardContent>
               </Card>
             </div>
-          ) : (
-            children || (
-              <>
-                {selectedView === "student-details" && (
-                  <StudentDetails
-                    internships={internships}
-                    fetchInternships={fetchInternships}
-                    setIsInternshipMenuOpen={setIsInternshipMenuOpen}
-                    isLoading={isLoading}
-                    error={error}
-                  />
-                )}
-                {selectedView === "fetch-details" && <StudentOnboard />}
-                {selectedView === "performance" && <Performance />}
-                {selectedView === "placement-details" && <PlacementDetails />}
-                {selectedView === "final-record" && <FinalRecord />}
-                {selectedView === "role" && (
-                  <Role
-                    setSelectedView={setSelectedView}
-                    setIsInternshipMenuOpen={setIsInternshipMenuOpen}
-                  />
-                )}
-                {selectedView === "profile" && <AdminProfile setIsLoggedIn={setIsLoggedIn} />}
-              </>
-            )
           )}
+          {selectedView === "student-details" && (
+            <StudentDetails
+              internships={internships}
+              fetchInternships={fetchInternships}
+              setIsInternshipMenuOpen={setIsInternshipMenuOpen}
+              isLoading={isLoading}
+              error={error}
+            />
+          )}
+          {selectedView === "fetch-details" && <StudentOnboard />}
+          {selectedView === "performance" && <Performance />}
+          {selectedView === "placement" && (
+            <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+              <CardHeader>
+                <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+                  Placement
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-primary-600">
+                  Placeholder for Placement content
+                </p>
+              </CardContent>
+            </Card>
+          )}
+          {selectedView === "role" && <Role />}
+          {selectedView === "placement-details" && <PlacementDetails />}
+          {selectedView === "final-record" && <FinalRecord />}
         </main>
       </div>
     </div>

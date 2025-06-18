@@ -45,6 +45,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { finialRecordValidationSchema } from "./FinialRecordValidation";
 
 const API_BASE_URL = "http://localhost:5000/api";
 
@@ -113,8 +114,9 @@ const FinalRecord = () => {
       companyName: "",
       batch: "",
     },
+    resolver: finialRecordValidationSchema,
   });
-  const { register, watch, setValue, reset, handleSubmit } = createForm;
+  const { register, watch, setValue, reset, handleSubmit, formState: { errors } } = createForm;
 
   // Fetch records from backend
   useEffect(() => {
@@ -309,27 +311,6 @@ const FinalRecord = () => {
 
   // Handle create form submission
   const handleCreateSubmit = async (data) => {
-    if (!data.name) {
-      toast.error("Please select a name");
-      return;
-    }
-    if (!data.callResponse) {
-      toast.error("Please select a call response");
-      return;
-    }
-    if (!data.companyName) {
-      toast.error("Please select a company name");
-      return;
-    }
-    if (!data.batch) {
-      toast.error("Please select a batch");
-      return;
-    }
-    if (data.interviewCount < 0) {
-      toast.error("Interview count cannot be negative");
-      return;
-    }
-
     // Construct finalData with all required fields
     const finalData = {
       name: data.name,
@@ -594,6 +575,7 @@ const FinalRecord = () => {
                       placeholder="Type to search names..."
                       autoComplete="off"
                     />
+                    {errors.name && <p className="text-red-500 text-sm">{errors.name.message}</p>}
                     {showSuggestions && nameSuggestions.length > 0 && (
                       <ul className="absolute z-10 bg-white border border-gray-300 rounded-md mt-1 w-full max-h-40 overflow-y-auto shadow-md">
                         {nameSuggestions.map((name) => (
@@ -616,6 +598,7 @@ const FinalRecord = () => {
                       readOnly
                       className="border border-gray-300 rounded-md p-2 bg-gray-100"
                     />
+                    {errors.email && <p className="text-red-500 text-sm">{errors.email.message}</p>}
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="phoneNo">Phone Number (Auto-filled)</Label>
@@ -625,6 +608,7 @@ const FinalRecord = () => {
                       readOnly
                       className="border border-gray-300 rounded-md p-2 bg-gray-100"
                     />
+                    {errors.phoneNo && <p className="text-red-500 text-sm">{errors.phoneNo.message}</p>}
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="callResponse">Status 1: Call Response</Label>
@@ -639,6 +623,7 @@ const FinalRecord = () => {
                       <option value="Not Picked">Not Picked</option>
                       <option value="Not Interested">Not Interested</option>
                     </select>
+                    {errors.callResponse && <p className="text-red-500 text-sm">{errors.callResponse.message}</p>}
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="interviewCount">Status 2: Interview Count</Label>
@@ -649,6 +634,7 @@ const FinalRecord = () => {
                       {...register("interviewCount")}
                       className="border border-gray-300 rounded-md p-2 focus:ring-2 focus:ring-blue-500"
                     />
+                    {errors.interviewCount && <p className="text-red-500 text-sm">{errors.interviewCount.message}</p>}
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="companyName">Status 3: Company Name</Label>
@@ -664,6 +650,7 @@ const FinalRecord = () => {
                         </option>
                       ))}
                     </select>
+                    {errors.companyName && <p className="text-red-500 text-sm">{errors.companyName.message}</p>}
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="batch">Batch</Label>
@@ -679,6 +666,7 @@ const FinalRecord = () => {
                         </option>
                       ))}
                     </select>
+                    {errors.batch && <p className="text-red-500 text-sm">{errors.batch.message}</p>}
                   </div>
                   <div className="flex justify-end gap-2 mt-4">
                     <Button

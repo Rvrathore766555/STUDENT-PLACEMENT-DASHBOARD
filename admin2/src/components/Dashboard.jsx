@@ -25,6 +25,7 @@ import Performance from "./Performance";
 import PlacementDetails from "./PlacementDetails";
 import FinalRecord from "./FinalRecord";
 import Role from "./Role";
+import AdminProfile from "./log-in/admin-profile";
 import axios from "axios";
 
 function Dashboard({ setIsLoggedIn, children }) {
@@ -437,23 +438,10 @@ function Dashboard({ setIsLoggedIn, children }) {
           )}
           {selectedView === "fetch-details" && <StudentOnboard />}
           {selectedView === "performance" && <Performance />}
-          {selectedView === "placement" && (
-            <Card className="card-hover border-primary-100/50 backdrop-blur-md">
-              <CardHeader>
-                <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
-                  Placement
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-primary-600">
-                  Placeholder for Placement content
-                </p>
-              </CardContent>
-            </Card>
-          )}
-          {selectedView === "role" && <Role />}
           {selectedView === "placement-details" && <PlacementDetails />}
           {selectedView === "final-record" && <FinalRecord />}
+          {selectedView === "role" && <Role />}
+          {selectedView === "profile" && <AdminProfile setIsLoggedIn={setIsLoggedIn} />}
         </main>
       </div>
     </div>

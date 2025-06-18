@@ -73,6 +73,7 @@ import {
   PaginationRowsPerPage,
   PaginationPageLabel,
 } from "@/components/ui/pagination";
+import { onboardSchema } from "./onboardvalidation";
 
 // Sanitize input to prevent XSS
 const sanitizeInput = (input) => {
@@ -96,6 +97,7 @@ const StudentOnboard = () => {
     startYear: "",
     endYear: "",
   });
+  const [formErrors, setFormErrors] = useState({});
   const [nameOptions, setNameOptions] = useState([]);
   const [isAdding, setIsAdding] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -321,6 +323,7 @@ const StudentOnboard = () => {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: sanitizeInput(value) });
+    setFormErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
   // Handle name input change for autocomplete
@@ -328,6 +331,7 @@ const StudentOnboard = () => {
     const value = e.target.value;
     const sanitizedValue = sanitizeInput(value);
     setFormData({ ...formData, name: sanitizedValue || "" });
+    setFormErrors((prev) => ({ ...prev, name: "" }));
     if (sanitizedValue && sanitizedValue.length > 0) {
       fetchNameSuggestions(sanitizedValue);
     } else {
@@ -345,6 +349,7 @@ const StudentOnboard = () => {
       email: "",
       phoneNo: "",
     }));
+    setFormErrors((prev) => ({ ...prev, name: "", email: "", phoneNo: "" }));
     if (sanitizedValue) {
       fetchStudentDetails(sanitizedValue);
     }
@@ -425,80 +430,55 @@ const StudentOnboard = () => {
     }
   };
 
+  // Validate form data
+  const validateForm = async (data, isEditing) => {
+    try {
+      // Create schema based on whether it's editing or adding
+      const schema = isEditing ? onboardSchema : onboardSchema.omit(['startYear', 'endYear']);
+      await schema.validate(data, { abortEarly: false });
+      setFormErrors({});
+      return true;
+    } catch (err) {
+      const errors = {};
+      err.inner.forEach((error) => {
+        errors[error.path] = error.message;
+      });
+      setFormErrors(errors);
+      return false;
+    }
+  };
+
   // Handle form submission for onboarding
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const submissionData = {
+      ...formData,
+      startYear: formData.startYear ? parseInt(formData.startYear, 10) : undefined,
+      endYear: formData.endYear ? parseInt(formData.endYear, 10) : undefined,
+    };
+
+    if (!(await validateForm(submissionData, false))) {
+      toast.error("Please fix the form errors.");
+      return;
+    }
+
     try {
-      if (
-        !formData.name ||
-        !formData.email ||
-        !formData.phoneNo ||
-        !formData.internshipstartdate ||
-        !formData.internshipenddate
-      ) {
-        return toast.error(
-          "Please fill in all required fields: Name, Email, Phone, Start Date, End Date."
-        );
-      }
-
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(formData.email)) {
-        return toast.error("Invalid email format.");
-      }
-
-      const phoneRegex = /^[6-9]\d{9}$/;
-      if (!phoneRegex.test(formData.phoneNo)) {
-        return toast.error("Phone number must be a valid 10-digit Indian number starting with 6-9.");
-      }
-
-      if (!/^[A-Za-z\s]{3,30}$/.test(formData.name)) {
-        return toast.error(
-          "Name must be 3-30 characters, letters and spaces only."
-        );
-      }
-
-      const internshipstartdateDate = formData.internshipstartdate;
-      const internshipenddateDate = formData.internshipenddate;
-
-      if (
-        !(internshipstartdateDate instanceof Date) ||
-        isNaN(internshipstartdateDate)
-      ) {
-        return toast.error("Start Date must be a valid date.");
-      }
-      if (
-        !(internshipenddateDate instanceof Date) ||
-        isNaN(internshipenddateDate)
-      ) {
-        return toast.error("End Date must be a valid date.");
-      }
-
-      if (internshipenddateDate <= internshipstartdateDate) {
-        return toast.error("End Date must be after Start Date.");
-      }
-
-      const internshipstartdateFormatted = formatDate(internshipstartdateDate);
-      const internshipenddateFormatted = formatDate(internshipenddateDate);
-
-      if (!internshipstartdateFormatted || !internshipenddateFormatted) {
-        return toast.error("Failed to format dates correctly.");
-      }
-
       let fullStudentData;
       try {
         fullStudentData = await fetchFullStudentData(formData.name);
       } catch (error) {
-        return toast.error(
+        toast.error(
           "Failed to fetch complete student data: " + error.message
         );
+        return;
       }
 
-      const submissionData = {
+      const finalSubmissionData = {
         name: formData.name,
         email: formData.email,
         phoneNo: formData.phoneNo,
-        internshipstartdate: internshipstartdateFormatted,
-        internshipenddate: internshipenddateFormatted,
+        internshipstartdate: formatDate(formData.internshipstartdate),
+        internshipenddate: formatDate(formData.internshipenddate),
         batch: parseInt(fullStudentData.batch, 10) || 0,
         startYear: parseInt(fullStudentData.startYear, 10) || 2000,
         endYear: parseInt(fullStudentData.endYear, 10) || 2001,
@@ -518,7 +498,7 @@ const StudentOnboard = () => {
 
       const response = await axios.post(
         "http://localhost:5000/api/students",
-        submissionData,
+        finalSubmissionData,
         { timeout: 10000 }
       );
 
@@ -531,6 +511,7 @@ const StudentOnboard = () => {
         startYear: "",
         endYear: "",
       });
+      setFormErrors({});
       toast.success("Student onboarded successfully!");
       setIsAdding(false);
       setCurrentPage(1);
@@ -554,90 +535,33 @@ const StudentOnboard = () => {
       startYear: student.startYear ? student.startYear.toString() : "",
       endYear: student.endYear ? student.endYear.toString() : "",
     });
+    setFormErrors({});
     setIsEditing(true);
   };
 
   // Handle edit form submission
   const handleEditSubmit = async (e) => {
     e.preventDefault();
+    const submissionData = {
+      ...formData,
+      startYear: parseInt(formData.startYear, 10),
+      endYear: parseInt(formData.endYear, 10),
+    };
+
+    if (!(await validateForm(submissionData, true))) {
+      toast.error("Please fix the form errors.");
+      return;
+    }
+
     try {
-      if (
-        !formData.name ||
-        !formData.email ||
-        !formData.phoneNo ||
-        !formData.internshipstartdate ||
-        !formData.internshipenddate ||
-        !formData.startYear ||
-        !formData.endYear
-      ) {
-        return toast.error(
-          "Please fill in all required fields: Name, Email, Phone, Start Date, End Date, Start Year, End Year."
-        );
-      }
-
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(formData.email)) {
-        return toast.error("Invalid email format.");
-      }
-
-      const phoneRegex = /^[6-9]\d{9}$/;
-      if (!phoneRegex.test(formData.phoneNo)) {
-        return toast.error("Phone number must be a valid 10-digit Indian number starting with 6-9.");
-      }
-
-      if (!/^[A-Za-z\s]{3,30}$/.test(formData.name)) {
-        return toast.error(
-          "Name must be 3-30 characters, letters and spaces only."
-        );
-      }
-
-      const startYear = parseInt(formData.startYear, 10);
-      const endYear = parseInt(formData.endYear, 10);
-      if (isNaN(startYear) || startYear < 2000 || startYear > 2030) {
-        return toast.error("Start Year must be between 2000 and 2030.");
-      }
-      if (isNaN(endYear) || endYear < 2000 || endYear > 2030) {
-        return toast.error("End Year must be between 2000 and 2030.");
-      }
-      if (endYear <= startYear) {
-        return toast.error("End Year must be greater than Start Year.");
-      }
-
-      const internshipstartdateDate = formData.internshipstartdate;
-      const internshipenddateDate = formData.internshipenddate;
-
-      if (
-        !(internshipstartdateDate instanceof Date) ||
-        isNaN(internshipstartdateDate)
-      ) {
-        return toast.error("Start Date must be a valid date.");
-      }
-      if (
-        !(internshipenddateDate instanceof Date) ||
-        isNaN(internshipenddateDate)
-      ) {
-        return toast.error("End Date must be a valid date.");
-      }
-
-      if (internshipenddateDate <= internshipstartdateDate) {
-        return toast.error("End Date must be after Start Date.");
-      }
-
-      const internshipstartdateFormatted = formatDate(internshipstartdateDate);
-      const internshipenddateFormatted = formatDate(internshipenddateDate);
-
-      if (!internshipstartdateFormatted || !internshipenddateFormatted) {
-        return toast.error("Failed to format dates correctly.");
-      }
-
       const updateData = {
         name: formData.name,
         email: formData.email,
         phoneNo: formData.phoneNo,
-        internshipstartdate: internshipstartdateFormatted,
-        internshipenddate: internshipenddateFormatted,
-        startYear,
-        endYear,
+        internshipstartdate: formatDate(formData.internshipstartdate),
+        internshipenddate: formatDate(formData.internshipenddate),
+        startYear: parseInt(formData.startYear, 10),
+        endYear: parseInt(formData.endYear, 10),
       };
 
       await axios.patch(
@@ -655,6 +579,7 @@ const StudentOnboard = () => {
         startYear: "",
         endYear: "",
       });
+      setFormErrors({});
       setIsEditing(false);
       setEditStudentId(null);
       setCurrentPage(1);
@@ -826,6 +751,7 @@ const StudentOnboard = () => {
       startYear: "",
       endYear: "",
     });
+    setFormErrors({});
     setNameOptions([]);
   };
 
@@ -905,10 +831,13 @@ const StudentOnboard = () => {
                         name="name"
                         value={formData.name}
                         onChange={handleNameChange}
-                        className="rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
+                        className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.name ? 'border-red-500' : ''}`}
                         required
                         readOnly={isEditing}
                       />
+                      {formErrors.name && (
+                        <p className="text-red-500 text-sm mt-1">{formErrors.name}</p>
+                      )}
                       {nameOptions.length > 0 && !isEditing && (
                         <Select onValueChange={handleNameSelect}>
                           <SelectTrigger className="w-full mt-1 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm">
@@ -936,16 +865,21 @@ const StudentOnboard = () => {
                     >
                       Email ID
                     </label>
-                    <Input
-                      id="email"
-                      placeholder="Email ID"
-                      name="email"
-                      value={formData.email || ""}
-                      onChange={handleInputChange}
-                      className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                      required
-                      readOnly={!isEditing}
-                    />
+                    <div className="col-span-3">
+                      <Input
+                        id="email"
+                        placeholder="Email ID"
+                        name="email"
+                        value={formData.email || ""}
+                        onChange={handleInputChange}
+                        className={`col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.email ? 'border-red-500' : ''}`}
+                        required
+                        readOnly={!isEditing}
+                      />
+                      {formErrors.email && (
+                        <p className="text-red-500 text-sm mt-1">{formErrors.email}</p>
+                      )}
+                    </div>
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
                     <label
@@ -954,89 +888,108 @@ const StudentOnboard = () => {
                     >
                       Phone Number
                     </label>
-                    <Input
-                      id="phoneNo"
-                      placeholder="Phone Number"
-                      name="phoneNo"
-                      value={formData.phoneNo || ""}
-                      onChange={handleInputChange}
-                      className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                      required
-                      readOnly={!isEditing}
-                    />
+                    <div className="col-span-3">
+                      <Input
+                        id="phoneNo"
+                        placeholder="Phone Number"
+                        name="phoneNo"
+                        value={formData.phoneNo || ""}
+                        onChange={handleInputChange}
+                        className={`col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.phoneNo ? 'border-red-500' : ''}`}
+                        required
+                        readOnly={!isEditing}
+                      />
+                      {formErrors.phoneNo && (
+                        <p className="text-red-500 text-sm mt-1">{formErrors.phoneNo}</p>
+                      )}
+                    </div>
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
                     <label className="text-right font-medium text-primary-700">
                       Internship Start Date
                     </label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          className={cn(
-                            "col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm justify-start text-left font-normal",
-                            !formData.internshipstartdate &&
-                              "text-primary-600/50"
-                          )}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4 text-primary-600" />
-                          {formData.internshipstartdate ? (
-                            format(formData.internshipstartdate, "PPP")
-                          ) : (
-                            <span>Internship Start Date</span>
-                          )}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0 bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md animate-in slide-in-from-top">
-                        <Calendar
-                          mode="single"
-                          selected={formData.internshipstartdate}
-                          onSelect={(newValue) => {
-                            setFormData((prev) => ({
-                              ...prev,
-                              internshipstartdate: newValue,
-                            }));
-                          }}
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
+                    <div className="col-span-3">
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            className={cn(
+                              "col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm justify-start text-left font-normal",
+                              !formData.internshipstartdate &&
+                                "text-primary-600/50",
+                              formErrors.internshipstartdate && "border-red-500"
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4 text-primary-600" />
+                            {formData.internshipstartdate ? (
+                              format(formData.internshipstartdate, "PPP")
+                            ) : (
+                              <span>Internship Start Date</span>
+                            )}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0 bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md animate-in slide-in-from-top">
+                          <Calendar
+                            mode="single"
+                            selected={formData.internshipstartdate}
+                            onSelect={(newValue) => {
+                              setFormData((prev) => ({
+                                ...prev,
+                                internshipstartdate: newValue,
+                              }));
+                              setFormErrors((prev) => ({ ...prev, internshipstartdate: "" }));
+                            }}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      {formErrors.internshipstartdate && (
+                        <p className="text-red-500 text-sm mt-1">{formErrors.internshipstartdate}</p>
+                      )}
+                    </div>
                   </div>
                   <div className="grid grid-cols-4 items-center gap-4">
                     <label className="text-right font-medium text-primary-700">
                       Internship End Date
                     </label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          className={cn(
-                            "col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm justify-start text-left font-normal",
-                            !formData.internshipenddate && "text-primary-600/50"
-                          )}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4 text-primary-600" />
-                          {formData.internshipenddate ? (
-                            format(formData.internshipenddate, "PPP")
-                          ) : (
-                            <span>Internship End Date</span>
-                          )}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0 bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md animate-in slide-in-from-top">
-                        <Calendar
-                          mode="single"
-                          selected={formData.internshipenddate}
-                          onSelect={(newValue) => {
-                            setFormData((prev) => ({
-                              ...prev,
-                              internshipenddate: newValue,
-                            }));
-                          }}
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
+                    <div className="col-span-3">
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            className={cn(
+                              "col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm justify-start text-left font-normal",
+                              !formData.internshipenddate && "text-primary-600/50",
+                              formErrors.internshipenddate && "border-red-500"
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4 text-primary-600" />
+                            {formData.internshipenddate ? (
+                              format(formData.internshipenddate, "PPP")
+                            ) : (
+                              <span>Internship End Date</span>
+                            )}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0 bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md animate-in slide-in-from-top">
+                          <Calendar
+                            mode="single"
+                            selected={formData.internshipenddate}
+                            onSelect={(newValue) => {
+                              setFormData((prev) => ({
+                                ...prev,
+                                internshipenddate: newValue,
+                              }));
+                              setFormErrors((prev) => ({ ...prev, internshipenddate: "" }));
+                            }}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                      {formErrors.internshipenddate && (
+                        <p className="text-red-500 text-sm mt-1">{formErrors.internshipenddate}</p>
+                      )}
+                    </div>
                   </div>
                   {isEditing && (
                     <>
@@ -1047,15 +1000,20 @@ const StudentOnboard = () => {
                         >
                           Start Year
                         </label>
-                        <Input
-                          id="startYear"
-                          placeholder="Start Year"
-                          name="startYear"
-                          value={formData.startYear}
-                          onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                          required
-                        />
+                        <div className="col-span-3">
+                          <Input
+                            id="startYear"
+                            placeholder="Start Year"
+                            name="startYear"
+                            value={formData.startYear}
+                            onChange={handleInputChange}
+                            className={`col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.startYear ? 'border-red-500' : ''}`}
+                            required
+                          />
+                          {formErrors.startYear && (
+                            <p className="text-red-500 text-sm mt-1">{formErrors.startYear}</p>
+                          )}
+                        </div>
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                         <label
@@ -1064,15 +1022,20 @@ const StudentOnboard = () => {
                         >
                           End Year
                         </label>
-                        <Input
-                          id="endYear"
-                          placeholder="End Year"
-                          name="endYear"
-                          value={formData.endYear}
-                          onChange={handleInputChange}
-                          className="col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm"
-                          required
-                        />
+                        <div className="col-span-3">
+                          <Input
+                            id="endYear"
+                            placeholder="End Year"
+                            name="endYear"
+                            value={formData.endYear}
+                            onChange={handleInputChange}
+                            className={`col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.endYear ? 'border-red-500' : ''}`}
+                            required
+                          />
+                          {formErrors.endYear && (
+                            <p className="text-red-500 text-sm mt-1">{formErrors.endYear}</p>
+                          )}
+                        </div>
                       </div>
                     </>
                   )}
@@ -1189,9 +1152,11 @@ const StudentOnboard = () => {
                   </Popover>
                   <Button
                     onClick={handleToggleDeleteMode}
-                    className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${showDeleteMode
-                      ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground"
-                      : ""}`}
+                    className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                      showDeleteMode
+                        ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground"
+                        : ""
+                    }`}
                   >
                     {showDeleteMode ? "Cancel Delete" : "Delete"}
                   </Button>
@@ -1266,7 +1231,7 @@ const StudentOnboard = () => {
                           </TableHead>
                         )}
                         {visibleColumns.internshipCompletion && (
-                          <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w “[120px]">
+                          <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w-[120px]">
                             Internship Completion
                           </TableHead>
                         )}

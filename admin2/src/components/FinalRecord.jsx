@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -727,7 +726,7 @@ const FinalRecord = () => {
                   <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
                     <TableRow className="border-b border-primary-200/50">
                       {showDeleteMode && (
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-left w-[50px]">
                           <Checkbox
                             checked={currentData.every((record) => selectedRows.includes(record._id))}
                             onCheckedChange={handleSelectAll}
@@ -738,12 +737,12 @@ const FinalRecord = () => {
                       {displayedColumns.map((col) => (
                         <TableHead
                           key={col.key}
-                          className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]"
+                          className="p-4 text-base font-bold text-primary-900 text-left min-w-[80px]"
                         >
                           {col.label}
                         </TableHead>
                       ))}
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-left w-[80px]">
                         Actions
                       </TableHead>
                     </TableRow>
@@ -753,7 +752,7 @@ const FinalRecord = () => {
                       <TableRow>
                         <TableCell
                           colSpan={showDeleteMode ? displayedColumns.length + 2 : displayedColumns.length + 1}
-                          className="p-4 text-center text-primary-600 font-medium"
+                          className="p-4 text-left text-primary-600 font-medium"
                         >
                           No data available
                         </TableCell>
@@ -762,7 +761,7 @@ const FinalRecord = () => {
                       currentData.map((record) => (
                         <TableRow key={record._id}>
                           {showDeleteMode && (
-                            <TableCell className="p-4">
+                            <TableCell className="p-4 text-left">
                               <Checkbox
                                 checked={selectedRows.includes(record._id)}
                                 onCheckedChange={() => handleRowSelect(record._id)}
@@ -771,13 +770,13 @@ const FinalRecord = () => {
                             </TableCell>
                           )}
                           {displayedColumns.map((col) => (
-                            <TableCell key={col.key} className="p-4">
+                            <TableCell key={col.key} className="p-4 text-left">
                               {col.key === "skills"
                                 ? record[col.key]?.join(", ") || ""
                                 : record[col.key] || ""}
                             </TableCell>
                           ))}
-                          <TableCell className="p-4">
+                          <TableCell className="p-4 text-left">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button

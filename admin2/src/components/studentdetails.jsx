@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -467,20 +466,23 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     }
   };
 
-  const sortedInternships = [...internships].sort((a, b) => {
-    const fieldA = a[sortField] || "";
-    const fieldB = b[sortField] || "";
-    if (sortField === "createdAt") {
-      return sortDirection === "desc"
-        ? new Date(fieldB) - new Date(fieldA)
-        : new Date(fieldA) - new Date(fieldB);
-    }
-    if (sortDirection === "asc") {
-      return fieldA.toString().localeCompare(fieldB.toString());
-    } else {
-      return fieldB.toString().localeCompare(fieldA.toString());
-    }
-  });
+  // Ensure internships is an array before sorting
+  const sortedInternships = Array.isArray(internships)
+    ? [...internships].sort((a, b) => {
+        const fieldA = a[sortField] || "";
+        const fieldB = b[sortField] || "";
+        if (sortField === "createdAt") {
+          return sortDirection === "desc"
+            ? new Date(fieldB) - new Date(fieldA)
+            : new Date(fieldA) - new Date(fieldB);
+        }
+        if (sortDirection === "asc") {
+          return fieldA.toString().localeCompare(fieldB.toString());
+        } else {
+          return fieldB.toString().localeCompare(fieldA.toString());
+        }
+      })
+    : [];
 
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = startIndex + rowsPerPage;
@@ -917,18 +919,23 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 {error}
               </p>
             )}
-            {!isLoading && !error && internships.length === 0 && (
+            {!isLoading && !error && !Array.isArray(internships) && (
+              <p className="text-center text-destructive bg-destructive/10 p-3 rounded-lg border border-destructive/20 animate-in slide-in-from-top backdrop-blur-sm">
+                Error: Invalid internship data format
+              </p>
+            )}
+            {!isLoading && !error && Array.isArray(internships) && internships.length === 0 && (
               <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
                 No data available
               </p>
             )}
-            {!isLoading && !error && internships.length > 0 && (
+            {!isLoading && !error && Array.isArray(internships) && internships.length > 0 && (
               <>
                 <div className="overflow-x-auto">
                   <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md">
                     <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
                       <TableRow className="border-b border-primary-200/50">
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-left">
                           <Checkbox
                             checked={
                               paginatedInternships.every((item) =>
@@ -942,7 +949,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                         {alwaysVisibleColumns.map((col) => (
                           <TableHead
                             key={col}
-                            className="p-4 text-base font-bold text-primary-900 text-center"
+                            className="p-4 text-base font-bold text-primary-900 text-left"
                           >
                             {col === "name" ? "Name" : col === "email" ? "Email ID" : col === "phoneNo" ? "Phone Number" : "Internship"}
                           </TableHead>
@@ -952,12 +959,12 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                           .map((col) => (
                             <TableHead
                               key={col.key}
-                              className="p-4 text-base font-bold text-primary-900 text-center"
+                              className="p-4 text-base font-bold text-primary-900 text-left"
                             >
                               {col.label}
                             </TableHead>
                           ))}
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-left">
                           Actions
                         </TableHead>
                       </TableRow>
@@ -972,7 +979,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                               : "bg-primary-25/90"
                           } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-md`}
                         >
-                          <TableCell className="p-4">
+                          <TableCell className="p-4 text-left">
                             <Checkbox
                               checked={selectedRows.includes(item._id)}
                               onCheckedChange={() =>
@@ -981,16 +988,16 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                               className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                             />
                           </TableCell>
-                          <TableCell className="p-4 font-medium text-primary-900">
+                          <TableCell className="p-4 font-medium text-primary-900 text-left">
                             {item.name}
                           </TableCell>
-                          <TableCell className="p-4 text-primary-800">
+                          <TableCell className="p-4 text-primary-800 text-left">
                             {item.email || "N/A"}
                           </TableCell>
-                          <TableCell className="p-4 text-primary-800">
+                          <TableCell className="p-4 text-primary-800 text-left">
                             {item.phoneNo || "N/A"}
                           </TableCell>
-                          <TableCell className="p-4 text-primary-800">
+                          <TableCell className="p-4 text-primary-800 text-left">
                             {item.alignedInternship}
                           </TableCell>
                           {optionalColumns
@@ -998,7 +1005,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                             .map((col) => (
                               <TableCell
                                 key={col.key}
-                                className="p-4 text-primary-800"
+                                className="p-4 text-primary-800 text-left"
                               >
                                 {col.key === "skills" ? (
                                   Array.isArray(item.skills)
@@ -1025,7 +1032,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                                 )}
                               </TableCell>
                             ))}
-                          <TableCell className="p-4">
+                          <TableCell className="p-4 text-left">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button
@@ -1158,5 +1165,10 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     </Card>
   );
 }
+
+// Add defaultProps to ensure internships is an empty array by default
+StudentDetails.defaultProps = {
+  internships: [],
+};
 
 export default StudentDetails;

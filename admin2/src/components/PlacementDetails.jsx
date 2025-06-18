@@ -364,9 +364,7 @@ const PlacementDetails = () => {
         endYear: data.endYear ? parseInt(data.endYear) : undefined,
         projectsDone: data.projectsDone ? parseInt(data.projectsDone) : undefined,
       };
-      const response = await fetch(`${API_BASE_URL
-
-}/placements/${editingPlacement._id}`, {
+      const response = await fetch(`${API_BASE_URL}/placements/${editingPlacement._id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updatedData),
@@ -803,7 +801,7 @@ const PlacementDetails = () => {
                 <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
                   <TableRow className="border-b border-primary-200/50">
                     {showDeleteMode && (
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-left w-[50px]">
                         <Checkbox
                           checked={currentData.every((placement) =>
                             selectedRows.includes(placement._id)
@@ -816,12 +814,12 @@ const PlacementDetails = () => {
                     {displayedColumns.map((col) => (
                       <TableHead
                         key={col.key}
-                        className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]"
+                        className="p-4 text-base font-bold text-primary-900 text-left min-w-[80px]"
                       >
                         {col.label}
                       </TableHead>
                     ))}
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-left w-[80px]">
                       Actions
                     </TableHead>
                   </TableRow>
@@ -831,7 +829,7 @@ const PlacementDetails = () => {
                     <TableRow>
                       <TableCell
                         colSpan={displayedColumns.length + (showDeleteMode ? 2 : 1)}
-                        className="p-4 text-center text-primary-600 font-medium"
+                        className="p-4 text-left text-primary-600 font-medium"
                       >
                         Loading...
                       </TableCell>
@@ -840,7 +838,7 @@ const PlacementDetails = () => {
                     <TableRow>
                       <TableCell
                         colSpan={displayedColumns.length + (showDeleteMode ? 2 : 1)}
-                        className="p-4 text-center text-red-500 font-medium"
+                        className="p-4 text-left text-red-500 font-medium"
                       >
                         {error}
                         <Button
@@ -855,7 +853,7 @@ const PlacementDetails = () => {
                     <TableRow>
                       <TableCell
                         colSpan={displayedColumns.length + (showDeleteMode ? 2 : 1)}
-                        className="p-4 text-center text-primary-600 font-medium"
+                        className="p-4 text-left text-primary-600 font-medium"
                       >
                         No placement records available
                       </TableCell>
@@ -867,7 +865,7 @@ const PlacementDetails = () => {
                         className="border-b border-primary-200/50 hover:bg-primary-50/20 transition-colors duration-150"
                       >
                         {showDeleteMode && (
-                          <TableCell className="p-4">
+                          <TableCell className="p-4 text-left">
                             <Checkbox
                               checked={selectedRows.includes(placement._id)}
                               onCheckedChange={() => handleRowSelect(placement._id)}
@@ -876,7 +874,7 @@ const PlacementDetails = () => {
                           </TableCell>
                         )}
                         {displayedColumns.map((col) => (
-                          <TableCell key={col.key} className="p-4">
+                          <TableCell key={col.key} className="p-4 text-left">
                             {col.key === "skills" ? (
                               placement.skills?.join(", ") || "N/A"
                             ) : col.key === "hrContact" ? (
@@ -898,7 +896,7 @@ const PlacementDetails = () => {
                             )}
                           </TableCell>
                         ))}
-                        <TableCell className="p-4">
+                        <TableCell className="p-4 text-left">
                           {placement ? (
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>

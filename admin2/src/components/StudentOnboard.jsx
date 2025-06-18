@@ -1189,11 +1189,9 @@ const StudentOnboard = () => {
                   </Popover>
                   <Button
                     onClick={handleToggleDeleteMode}
-                    className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
-                      showDeleteMode
-                        ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground"
-                        : ""
-                    }`}
+                    className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${showDeleteMode
+                      ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground"
+                      : ""}`}
                   >
                     {showDeleteMode ? "Cancel Delete" : "Delete"}
                   </Button>
@@ -1213,7 +1211,7 @@ const StudentOnboard = () => {
           </CardHeader>
           <CardContent>
             {students.length === 0 ? (
-              <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
+              <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in backdrop-blur-sm">
                 No data available
               </p>
             ) : (
@@ -1227,7 +1225,7 @@ const StudentOnboard = () => {
                     <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
                       <TableRow className="border-b border-primary-200/50">
                         {showDeleteMode && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
+                          <TableHead className="p-4 text-left text-base font-bold text-primary-900 w-[50px]">
                             <Checkbox
                               checked={
                                 selectedRows.length === getPaginatedStudents().length &&
@@ -1238,77 +1236,77 @@ const StudentOnboard = () => {
                             />
                           </TableHead>
                         )}
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
-                          <div className="flex items-center justify-center">
+                        <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w-[120px]">
+                          <div className="flex items-center gap-2">
                             Name
                             {showScrollUp && (
-                              <ArrowUp className="ml-2 h-4 w-4 text-primary-600" />
+                              <ArrowUp className="h-4 w-4 text-primary-600" />
                             )}
                             {showScrollDown && (
-                              <ArrowDown className="ml-2 h-4 w-4 text-primary-600" />
+                              <ArrowDown className="h-4 w-4 text-primary-600" />
                             )}
                           </div>
                         </TableHead>
                         {visibleColumns.batch && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                          <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w-[80px]">
                             Batch
                           </TableHead>
                         )}
                         {visibleColumns.courseName && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                          <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w-[120px]">
                             Course
                           </TableHead>
                         )}
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w-[120px]">
                           Internship
                         </TableHead>
                         {visibleColumns.internshipstartdate && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                          <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w-[120px]">
                             Internship Start Date
                           </TableHead>
                         )}
                         {visibleColumns.internshipCompletion && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                          <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w “[120px]">
                             Internship Completion
                           </TableHead>
                         )}
                         {visibleColumns.companyName && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
+                          <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w-[100px]">
                             Company
                           </TableHead>
                         )}
                         {visibleColumns.skills && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
+                          <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w-[100px]">
                             Skills
                           </TableHead>
                         )}
                         {visibleColumns.hrRound && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                          <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w-[80px]">
                             HR Round
                           </TableHead>
                         )}
                         {visibleColumns.techRound && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                          <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w-[80px]">
                             Tech Round
                           </TableHead>
                         )}
                         {visibleColumns.resume && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[80px]">
+                          <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w-[80px]">
                             Resume
                           </TableHead>
                         )}
                         {visibleColumns.hrContact && (
-                          <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[100px]">
+                          <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w-[100px]">
                             HR Contact
                           </TableHead>
                         )}
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[150px]">
+                        <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w-[150px]">
                           Email ID
                         </TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center min-w-[120px]">
+                        <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w-[120px]">
                           Phone Number
                         </TableHead>
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[80px]">
+                        <TableHead className="p-4 text-left text-base font-bold text-primary-900 w-[80px]">
                           Actions
                         </TableHead>
                       </TableRow>
@@ -1322,7 +1320,7 @@ const StudentOnboard = () => {
                           } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-md`}
                         >
                           {showDeleteMode && (
-                            <TableCell className="p-4">
+                            <TableCell className="p-4 text-left">
                               <Checkbox
                                 checked={selectedRows.includes(student._id)}
                                 onCheckedChange={() =>
@@ -1332,29 +1330,29 @@ const StudentOnboard = () => {
                               />
                             </TableCell>
                           )}
-                          <TableCell className="p-4 font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                          <TableCell className="p-4 text-left font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
                             {student.name || "N/A"}
                           </TableCell>
                           {visibleColumns.batch && (
-                            <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
+                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
                               {student.batch || "-"}
                             </TableCell>
                           )}
                           {visibleColumns.courseName && (
-                            <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
                               {student.courseName || "N/A"}
                             </TableCell>
                           )}
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                          <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
                             {student.alignedInternship || "N/A"}
                           </TableCell>
                           {visibleColumns.internshipstartdate && (
-                            <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
-                              {student.internshipstartdate || "N/A"}
+                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
+                              {student.internshipstartdate || ""}
                             </TableCell>
                           )}
                           {visibleColumns.internshipCompletion && (
-                            <TableCell className="p-4 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                            <TableCell className="p-4 text-left text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
                               {student.isCompleted ? (
                                 <span className="text-red-600">
                                   {student.internshipenddate || "N/A"}
@@ -1373,29 +1371,29 @@ const StudentOnboard = () => {
                             </TableCell>
                           )}
                           {visibleColumns.companyName && (
-                            <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">
+                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
                               {student.companyName || "N/A"}
                             </TableCell>
                           )}
                           {visibleColumns.skills && (
-                            <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">
+                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
                               {Array.isArray(student.skills)
                                 ? student.skills.join(", ")
                                 : student.skills || "N/A"}
                             </TableCell>
                           )}
                           {visibleColumns.hrRound && (
-                            <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
+                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
                               {student.hrRound || "N/A"}
                             </TableCell>
                           )}
                           {visibleColumns.techRound && (
-                            <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
+                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
                               {student.techRound || "N/A"}
                             </TableCell>
                           )}
                           {visibleColumns.resume && (
-                            <TableCell className="p-4 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
+                            <TableCell className="p-4 text-left text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
                               {student.resume ? (
                                 <a
                                   href={sanitizeInput(`http://localhost:5000/${student.resume}`)}
@@ -1411,17 +1409,17 @@ const StudentOnboard = () => {
                             </TableCell>
                           )}
                           {visibleColumns.hrContact && (
-                            <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">
+                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
                               {student.hrContact || "N/A"}
                             </TableCell>
                           )}
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">
+                          <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
                             {student.email || "N/A"}
                           </TableCell>
-                          <TableCell className="p-4 text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
+                          <TableCell className="p-4 text-left text-primary-800 whitespace-nowrap max-w-none">
                             {student.phoneNo || "N/A"}
                           </TableCell>
-                          <TableCell className="p-4">
+                          <TableCell className="p-4 text-left">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button
@@ -1436,7 +1434,7 @@ const StudentOnboard = () => {
                               </DropdownMenuTrigger>
                               <DropdownMenuContent className="bg-white/ border-primary-100/50 rounded-xl shadow-xl p-2 bg-white/90 backdrop-blur-md">
                                 <DropdownMenuItem
-                                  className="flex items-center gap-2 p-2 hover:bg-primary-secondary/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform"
+                                  className="flex items-center gap-2 p-2 hover:bg-primary/secondary/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform"
                                   onClick={() => handleEdit(student)}
                                 >
                                   <Edit className="h-4 w-4 text-primary-600" />
@@ -1513,13 +1511,13 @@ const StudentOnboard = () => {
             <Button
               variant="outline"
               onClick={cancelBulkDelete}
-              className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform"
+              className="bg-secondary/80 hover:bg-gray-400 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform"
             >
               Cancel
             </Button>
             <Button
               onClick={confirmBulkDelete}
-              className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+              className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform"
             >
               Delete
             </Button>

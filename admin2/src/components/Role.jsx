@@ -607,7 +607,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
               <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md">
                 <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
                   <TableRow className="border-b border-primary-200/50">
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-left">
                       <Checkbox
                         disabled
                         className="border-primary-300"
@@ -616,7 +616,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                     {alwaysVisibleColumns.map((col) => (
                       <TableHead
                         key={col}
-                        className="p-4 text-base font-bold text-primary-900 text-center"
+                        className="p-4 text-base font-bold text-primary-900 text-left"
                       >
                         Role
                       </TableHead>
@@ -626,12 +626,12 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                       .map((col) => (
                         <TableHead
                           key={col.key}
-                          className="p-4 text-base font-bold text-primary-900 text-center"
+                          className="p-4 text-base font-bold text-primary-900 text-left"
                         >
                           {col.label}
                         </TableHead>
                       ))}
-                    <TableHead className="p-4 text-base font-bold text-primary-900 text-center">
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-left">
                       Actions
                     </TableHead>
                   </TableRow>
@@ -641,7 +641,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                     <TableRow>
                       <TableCell
                         colSpan={4 + optionalColumns.filter((col) => visibleColumns[col.key]).length}
-                        className="p-4 text-center text-primary-600 font-medium"
+                        className="p-4 text-left text-primary-600 font-medium"
                       >
                         No data available
                       </TableCell>
@@ -649,26 +649,26 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                   ) : (
                     paginatedRoles.map((role, index) => (
                       <TableRow key={index}>
-                        <TableCell className="p-4 text-center">
+                        <TableCell className="p-4 text-left">
                           <Checkbox
                             disabled
                             className="border-primary-300"
                           />
                         </TableCell>
-                        <TableCell className="p-4 text-center">
+                        <TableCell className="p-4 text-left">
                           {role.name || "N/A"}
                         </TableCell>
                         {visibleColumns.permission && (
-                          <TableCell className="p-4 text-center">
+                          <TableCell className="p-4 text-left">
                             {formatPermissions(role.permissions)}
                           </TableCell>
                         )}
                         {visibleColumns.status && (
-                          <TableCell className="p-4 text-center">
+                          <TableCell className="p-4 text-left">
                             {role.status || "N/A"}
                           </TableCell>
                         )}
-                        <TableCell className="p-4 text-center">
+                        <TableCell className="p-4 text-left">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button

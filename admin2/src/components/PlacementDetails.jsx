@@ -46,6 +46,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { placementSchema } from "./PlacementValidation";
 
 // Backend API base URL
 const API_BASE_URL = "http://localhost:5000/api";
@@ -77,8 +79,32 @@ const PlacementDetails = () => {
 
   const navigate = useNavigate();
 
-  // React Hook Form for Edit Form
-  const editForm = useForm();
+  // React Hook Form with Zod resolver
+  const editForm = useForm({
+    resolver: zodResolver(placementSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      phoneNo: "",
+      batch: "",
+      startYear: "",
+      endYear: "",
+      courseName: "",
+      skills: "",
+      resume: "",
+      hrRound: "",
+      techRound: "",
+      alignedInternship: "",
+      companyName: "",
+      domain: "",
+      hrContact: "",
+      internshipstartdate: "",
+      internshipenddate: "",
+      internshipCompletionDate: "",
+      performance: "",
+      projectsDone: "",
+    },
+  });
 
   // Fetch placements data from backend
   const fetchPlacements = async () => {
@@ -330,11 +356,12 @@ const PlacementDetails = () => {
         name: placement.name || "",
         email: placement.email || "",
         phoneNo: placement.phoneNo || "",
-        batch: placement.batch || "",
-        startYear: placement.startYear || "",
-        endYear: placement.endYear || "",
+        batch: placement.batch?.toString() || "",
+        startYear: placement.startYear?.toString() || "",
+        endYear: placement.endYear?.toString() || "",
         courseName: placement.courseName || "",
         skills: placement.skills?.join(", ") || "",
+        resume: placement.resume || "",
         hrRound: placement.hrRound || "",
         techRound: placement.techRound || "",
         alignedInternship: placement.alignedInternship || "",
@@ -345,7 +372,7 @@ const PlacementDetails = () => {
         internshipenddate: placement.internshipenddate || "",
         internshipCompletionDate: placement.internshipCompletionDate || "",
         performance: placement.performance || "",
-        projectsDone: placement.projectsDone || "",
+        projectsDone: placement.projectsDone?.toString() || "",
       });
     } catch (err) {
       console.error("Error in handleEdit:", err);
@@ -356,18 +383,10 @@ const PlacementDetails = () => {
   // Handle update placement
   const handleUpdatePlacement = async (data) => {
     try {
-      const updatedData = {
-        ...data,
-        skills: data.skills ? data.skills.split(",").map((skill) => skill.trim()) : [],
-        batch: data.batch ? parseInt(data.batch) : undefined,
-        startYear: data.startYear ? parseInt(data.startYear) : undefined,
-        endYear: data.endYear ? parseInt(data.endYear) : undefined,
-        projectsDone: data.projectsDone ? parseInt(data.projectsDone) : undefined,
-      };
       const response = await fetch(`${API_BASE_URL}/placements/${editingPlacement._id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updatedData),
+        body: JSON.stringify(data),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Failed to update placement");
@@ -517,9 +536,7 @@ const PlacementDetails = () => {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>
-                    Edit Placement
-                  </BreadcrumbPage>
+                  <BreadcrumbPage>Edit Placement</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
@@ -528,7 +545,10 @@ const PlacementDetails = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={editForm.handleSubmit(handleUpdatePlacement)} className="grid grid-cols-2 gap-4">
+            <form
+              onSubmit={editForm.handleSubmit(handleUpdatePlacement)}
+              className="grid grid-cols-2 gap-4"
+            >
               <div>
                 <Label htmlFor="name">Name</Label>
                 <Input
@@ -536,6 +556,11 @@ const PlacementDetails = () => {
                   {...editForm.register("name")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
+                {editForm.formState.errors.name && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.name.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="email">Email</Label>
@@ -544,6 +569,11 @@ const PlacementDetails = () => {
                   {...editForm.register("email")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
+                {editForm.formState.errors.email && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.email.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="phoneNo">Phone Number</Label>
@@ -552,6 +582,11 @@ const PlacementDetails = () => {
                   {...editForm.register("phoneNo")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
+                {editForm.formState.errors.phoneNo && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.phoneNo.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="batch">Batch</Label>
@@ -561,6 +596,11 @@ const PlacementDetails = () => {
                   {...editForm.register("batch")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
+                {editForm.formState.errors.batch && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.batch.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="startYear">Start Year</Label>
@@ -570,6 +610,11 @@ const PlacementDetails = () => {
                   {...editForm.register("startYear")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
+                {editForm.formState.errors.startYear && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.startYear.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="endYear">End Year</Label>
@@ -579,6 +624,11 @@ const PlacementDetails = () => {
                   {...editForm.register("endYear")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
+                {editForm.formState.errors.endYear && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.endYear.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="courseName">Course Name</Label>
@@ -587,6 +637,11 @@ const PlacementDetails = () => {
                   {...editForm.register("courseName")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
+                {editForm.formState.errors.courseName && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.courseName.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="skills">Skills (comma-separated)</Label>
@@ -595,22 +650,58 @@ const PlacementDetails = () => {
                   {...editForm.register("skills")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
+                {editForm.formState.errors.skills && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.skills.message}
+                  </p>
+                )}
+              </div>
+              <div>
+                <Label htmlFor="resume">Resume</Label>
+                <Input
+                  id="resume"
+                  {...editForm.register("resume")}
+                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
+                />
+                {editForm.formState.errors.resume && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.resume.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="hrRound">HR Round</Label>
-                <Input
+                <select
                   id="hrRound"
                   {...editForm.register("hrRound")}
-                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
-                />
+                  className="mt-1 block w-full border border-primary-300 rounded-md p-2 focus:ring-primary-500 focus:border-primary-500"
+                >
+                  <option value="">Select</option>
+                  <option value="Yes">Yes</option>
+                  <option value="No">No</option>
+                </select>
+                {editForm.formState.errors.hrRound && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.hrRound.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="techRound">Tech Round</Label>
-                <Input
+                <select
                   id="techRound"
                   {...editForm.register("techRound")}
-                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
-                />
+                  className="mt-1 block w-full border border-primary-300 rounded-md p-2 focus:ring-primary-500 focus:border-primary-500"
+                >
+                  <option value="">Select</option>
+                  <option value="Yes">Yes</option>
+                  <option value="No">No</option>
+                </select>
+                {editForm.formState.errors.techRound && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.techRound.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="alignedInternship">Aligned Internship</Label>
@@ -619,6 +710,11 @@ const PlacementDetails = () => {
                   {...editForm.register("alignedInternship")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
+                {editForm.formState.errors.alignedInternship && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.alignedInternship.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="companyName">Company Name</Label>
@@ -627,6 +723,11 @@ const PlacementDetails = () => {
                   {...editForm.register("companyName")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
+                {editForm.formState.errors.companyName && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.companyName.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="domain">Domain</Label>
@@ -635,6 +736,11 @@ const PlacementDetails = () => {
                   {...editForm.register("domain")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
+                {editForm.formState.errors.domain && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.domain.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="hrContact">HR Contact</Label>
@@ -643,6 +749,11 @@ const PlacementDetails = () => {
                   {...editForm.register("hrContact")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
+                {editForm.formState.errors.hrContact && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.hrContact.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="internshipstartdate">Internship Start Date</Label>
@@ -651,6 +762,11 @@ const PlacementDetails = () => {
                   {...editForm.register("internshipstartdate")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
+                {editForm.formState.errors.internshipstartdate && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.internshipstartdate.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="internshipenddate">Internship End Date</Label>
@@ -659,14 +775,26 @@ const PlacementDetails = () => {
                   {...editForm.register("internshipenddate")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
+                {editForm.formState.errors.internshipenddate && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.internshipenddate.message}
+                  </p>
+                )}
               </div>
               <div>
-                <Label htmlFor="internshipCompletionDate">Internship Completion Date</Label>
+                <Label htmlFor="internshipCompletionDate">
+                  Internship Completion Date
+                </Label>
                 <Input
                   id="internshipCompletionDate"
                   {...editForm.register("internshipCompletionDate")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
+                {editForm.formState.errors.internshipCompletionDate && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.internshipCompletionDate.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="performance">Performance</Label>
@@ -675,9 +803,15 @@ const PlacementDetails = () => {
                   {...editForm.register("performance")}
                   className="mt-1 block w-full border border-primary-300 rounded-md p-2 focus:ring-primary-500 focus:border-primary-500"
                 >
+                  <option value="">Select</option>
                   <option value="Good">Good</option>
                   <option value="Excellent">Excellent</option>
                 </select>
+                {editForm.formState.errors.performance && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.performance.message}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="projectsDone">Projects Done</Label>
@@ -687,6 +821,11 @@ const PlacementDetails = () => {
                   {...editForm.register("projectsDone")}
                   className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
                 />
+                {editForm.formState.errors.projectsDone && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.projectsDone.message}
+                  </p>
+                )}
               </div>
               <div className="col-span-2 flex justify-end gap-2 mt-4">
                 <Button
@@ -724,9 +863,7 @@ const PlacementDetails = () => {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>
-                    Placement Details
-                  </BreadcrumbPage>
+                  <BreadcrumbPage>Placement Details</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
@@ -746,11 +883,17 @@ const PlacementDetails = () => {
                   </PopoverTrigger>
                   <PopoverContent className="w-80 p-4 bg-white rounded-xl shadow-lg border border-gray-200">
                     <div className="grid gap-2">
-                      <h3 className="text-sm font-semibold text-gray-800">Toggle Columns</h3>
+                      <h3 className="text-sm font-semibold text-gray-800">
+                        Toggle Columns
+                      </h3>
                       <Button
                         variant="link"
                         className="text-sm text-blue-500 hover:text-blue-600 p-0 justify-start"
-                        onClick={allOptionalSelected ? handleDeselectAllColumns : handleSelectAllColumns}
+                        onClick={
+                          allOptionalSelected
+                            ? handleDeselectAllColumns
+                            : handleSelectAllColumns
+                        }
                       >
                         {allOptionalSelected ? "Deselect All" : "Select All"}
                       </Button>

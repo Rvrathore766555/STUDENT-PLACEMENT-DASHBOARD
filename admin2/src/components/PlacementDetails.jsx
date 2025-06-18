@@ -70,7 +70,6 @@ const PlacementDetails = () => {
     techRound: true,
     companyName: true,
     domain: true,
-    hrContact: true,
     internshipstartdate: true,
     internshipenddate: true,
     internshipCompletionDate: true,
@@ -97,7 +96,6 @@ const PlacementDetails = () => {
       alignedInternship: "",
       companyName: "",
       domain: "",
-      hrContact: "",
       internshipstartdate: "",
       internshipenddate: "",
       internshipCompletionDate: "",
@@ -367,7 +365,6 @@ const PlacementDetails = () => {
         alignedInternship: placement.alignedInternship || "",
         companyName: placement.companyName || "",
         domain: placement.domain || "",
-        hrContact: placement.hrContact || "",
         internshipstartdate: placement.internshipstartdate || "",
         internshipenddate: placement.internshipenddate || "",
         internshipCompletionDate: placement.internshipCompletionDate || "",
@@ -382,11 +379,20 @@ const PlacementDetails = () => {
 
   // Handle update placement
   const handleUpdatePlacement = async (data) => {
+    console.log("Form data:", data); // Debug log
     try {
+      const transformedData = {
+        ...data,
+        skills: data.skills.split(",").map((skill) => skill.trim()),
+        batch: parseInt(data.batch, 10),
+        startYear: parseInt(data.startYear, 10),
+        endYear: parseInt(data.endYear, 10),
+        projectsDone: parseInt(data.projectsDone, 10),
+      };
       const response = await fetch(`${API_BASE_URL}/placements/${editingPlacement._id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify(transformedData),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Failed to update placement");
@@ -394,6 +400,7 @@ const PlacementDetails = () => {
       setEditingPlacement(null);
       setCurrentPage(1);
       fetchPlacements();
+      editForm.reset();
     } catch (err) {
       console.error("Update Error:", err.message);
       toast.error(err.message);
@@ -425,7 +432,6 @@ const PlacementDetails = () => {
         techRound: true,
         companyName: true,
         domain: true,
-        hrContact: true,
         internshipstartdate: true,
         internshipenddate: true,
         internshipCompletionDate: true,
@@ -449,14 +455,13 @@ const PlacementDetails = () => {
         techRound: false,
         companyName: false,
         domain: false,
-        hrContact: false,
         internshipstartdate: false,
         internshipenddate: false,
         internshipCompletionDate: false,
         projectsDone: false,
       });
     } catch (err) {
-      console.error("Error in handleDeselectAllColumns:", err);
+      console.error("Error in handleSelectAllColumns:", err);
       toast.error("An error occurred while deselecting all columns");
     }
   };
@@ -476,7 +481,6 @@ const PlacementDetails = () => {
     { key: "alignedInternship", label: "Internship", mandatory: true },
     { key: "companyName", label: "Company", mandatory: false },
     { key: "domain", label: "Domain", mandatory: false },
-    { key: "hrContact", label: "HR Contact", mandatory: false },
     { key: "internshipstartdate", label: "Internship Start Date", mandatory: false },
     { key: "internshipenddate", label: "Internship End Date", mandatory: false },
     { key: "internshipCompletionDate", label: "Internship Completion", mandatory: false },
@@ -743,19 +747,6 @@ const PlacementDetails = () => {
                 )}
               </div>
               <div>
-                <Label htmlFor="hrContact">HR Contact</Label>
-                <Input
-                  id="hrContact"
-                  {...editForm.register("hrContact")}
-                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
-                />
-                {editForm.formState.errors.hrContact && (
-                  <p className="text-red-500 text-sm mt-1">
-                    {editForm.formState.errors.hrContact.message}
-                  </p>
-                )}
-              </div>
-              <div>
                 <Label htmlFor="internshipstartdate">Internship Start Date</Label>
                 <Input
                   id="internshipstartdate"
@@ -782,9 +773,7 @@ const PlacementDetails = () => {
                 )}
               </div>
               <div>
-                <Label htmlFor="internshipCompletionDate">
-                  Internship Completion Date
-                </Label>
+                <Label htmlFor="internshipCompletionDate">Internship Completion Date</Label>
                 <Input
                   id="internshipCompletionDate"
                   {...editForm.register("internshipCompletionDate")}
@@ -1020,8 +1009,6 @@ const PlacementDetails = () => {
                           <TableCell key={col.key} className="p-4 text-left">
                             {col.key === "skills" ? (
                               placement.skills?.join(", ") || "N/A"
-                            ) : col.key === "hrContact" ? (
-                              placement.hrContact || "N/A"
                             ) : col.key === "projectsDone" ? (
                               placement.projectsDone || "N/A"
                             ) : col.key === "performance" ? (

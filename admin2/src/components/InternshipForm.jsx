@@ -6,6 +6,7 @@ import axios from "axios";
 import { PlusCircle, Book, Upload, Pencil, Briefcase } from "lucide-react";
 import DOMPurify from "dompurify";
 
+// Sample skill and internship options
 const initialSkillOptions = [
   "JavaScript",
   "Python",
@@ -27,6 +28,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phoneNo, setPhoneNo] = useState("");
+  const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
   const [batch, setBatch] = useState(null);
   const [startYear, setStartYear] = useState(null);
   const [endYear, setEndYear] = useState(null);
@@ -44,13 +46,50 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
   const [companyName, setCompanyName] = useState("");
   const [domain, setDomain] = useState("");
   const [hrContact, setHrContact] = useState("");
+  const [hrCountryCode, setHrCountryCode] = useState("+91");
   const [errors, setErrors] = useState({});
+  const [countryCodes, setCountryCodes] = useState([]);
+
+  useEffect(() => {
+    const fetchCountryCodes = async () => {
+      try {
+        const response = await axios.get("https://restcountries.com/v3.1/all?fields=name,idd");
+        const countries = response.data
+          .map((country) => {
+            const code = country.idd.root + (country.idd.suffixes ? country.idd.suffixes[0] : "");
+            return {
+              code: code || "+00",
+              country: country.name.common,
+              phoneLength: code === "+91" ? 10 : code === "+1" ? 10 : code === "+44" ? 10 : code === "+61" ? 9 : code === "+81" ? 10 : code === "+86" ? 11 : code === "+33" ? 9 : code === "+49" ? 10 : code === "+55" ? 11 : 10,
+              pattern: code === "+91" ? /^[6-9]\d{9}$/ : code === "+1" ? /^\d{10}$/ : code === "+44" ? /^\d{10}$/ : code === "+61" ? /^\d{9}$/ : code === "+81" ? /^\d{10}$/ : code === "+86" ? /^\d{11}$/ : code === "+33" ? /^\d{9}$/ : code === "+49" ? /^\d{10}$/ : code === "+55" ? /^\d{11}$/ : /^\d{9,11}$/,
+            };
+          })
+          .filter((c) => c.code !== "+00")
+          .sort((a, b) => a.country.localeCompare(b.country));
+        setCountryCodes(countries);
+        setPhoneCountryCode(countries[0]?.code || "+91");
+        setHrCountryCode(countries[0]?.code || "+91");
+      } catch (error) {
+        console.error("Error fetching countries:", error);
+        toast.error("Failed to load country codes. Using fallback list.");
+        setCountryCodes([
+          { code: "+91", country: "India", phoneLength: 10, pattern: /^[6-9]\d{9}$/ },
+          { code: "+1", country: "United States", phoneLength: 10, pattern: /^\d{10}$/ },
+          { code: "+44", country: "United Kingdom", phoneLength: 10, pattern: /^\d{10}$/ },
+        ]);
+        setPhoneCountryCode("+91");
+        setHrCountryCode("+91");
+      }
+    };
+    fetchCountryCodes();
+  }, []);
 
   useEffect(() => {
     if (initialData) {
       setName(initialData.name || "");
       setEmail(initialData.email || "");
       setPhoneNo(initialData.phoneNo || "");
+      setPhoneCountryCode(initialData.phoneCountryCode || countryCodes[0]?.code || "+91");
       setBatch(initialData.batch ? new Date(initialData.batch, 0, 1) : null);
       setStartYear(initialData.startYear ? new Date(initialData.startYear, 0, 1) : null);
       setEndYear(initialData.endYear ? new Date(initialData.endYear, 0, 1) : null);
@@ -62,11 +101,21 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
       setCompanyName(initialData.companyName || "");
       setDomain(initialData.domain || "");
       setHrContact(initialData.hrContact || "");
+      setHrCountryCode(initialData.hrCountryCode || countryCodes[0]?.code || "+91");
     }
-  }, [initialData]);
+  }, [initialData, countryCodes]);
 
   const sanitizeInput = (input) => {
     return DOMPurify.sanitize(input, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
+  };
+
+  const validatePhoneNumber = (number, countryCode) => {
+    const selectedCountry = countryCodes.find((c) => c.code === countryCode) || {
+      phoneLength: 10,
+      country: "Unknown",
+      pattern: /^\d{10}$/,
+    };
+    return number.length === selectedCountry.phoneLength && selectedCountry.pattern.test(number);
   };
 
   const toggleSkill = (skill) => {
@@ -136,7 +185,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
     }
   };
 
-  const validateStep = () => {
+  const validateStep = async () => {
     let stepErrors = {};
 
     if (currentStep === 1) {
@@ -144,6 +193,11 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
       const sanitizedEmail = sanitizeInput(email.trim());
       const sanitizedPhoneNo = sanitizeInput(phoneNo.trim());
       const sanitizedCourseName = sanitizeInput(courseName.trim());
+      const selectedCountry = countryCodes.find((c) => c.code === phoneCountryCode) || {
+        phoneLength: 10,
+        country: "Unknown",
+        pattern: /^\d{10}$/,
+      };
 
       if (!sanitizedName) {
         stepErrors.name = "Name is required";
@@ -161,8 +215,8 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
 
       if (!sanitizedPhoneNo) {
         stepErrors.phoneNo = "Phone number is required";
-      } else if (!/^[6-9]\d{9}$/.test(sanitizedPhoneNo)) {
-        stepErrors.phoneNo = "Phone number must be a valid 10-digit Indian number starting with 6-9";
+      } else if (!validatePhoneNumber(sanitizedPhoneNo, phoneCountryCode)) {
+        stepErrors.phoneNo = `Phone number must be ${selectedCountry.phoneLength} digits and valid for ${selectedCountry.country} (e.g., ${selectedCountry.code} format)`;
       }
 
       if (!batch) {
@@ -193,7 +247,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
 
       if (skills.length === 0) {
         stepErrors.skills = "At least one skill is required";
-      } else if (!skills.every(skill => /^[A-Za-z\s.]{1,50}$/.test(sanitizeInput(skill)))) {
+      } else if (!skills.every((skill) => /^[A-Za-z\s.]{1,50}$/.test(sanitizeInput(skill)))) {
         stepErrors.skills = "Each skill must be 1-50 characters long and contain only letters, spaces, and dots";
       }
     } else if (currentStep === 2) {
@@ -203,12 +257,12 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
     } else if (currentStep === 3) {
       if (!hrRound) {
         stepErrors.hrRound = "HR Round is required";
-      } else if (!['Yes', 'No'].includes(hrRound)) {
+      } else if (!["Yes", "No"].includes(hrRound)) {
         stepErrors.hrRound = "HR Round must be 'Yes' or 'No'";
       }
       if (!techRound) {
         stepErrors.techRound = "Technical Round is required";
-      } else if (!['Yes', 'No'].includes(techRound)) {
+      } else if (!["Yes", "No"].includes(techRound)) {
         stepErrors.techRound = "Technical Round must be 'Yes' or 'No'";
       }
     } else if (currentStep === 4) {
@@ -216,6 +270,12 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
       const sanitizedCompanyName = sanitizeInput(companyName.trim());
       const sanitizedDomain = sanitizeInput(domain.trim());
       const sanitizedHrContact = sanitizeInput(hrContact.trim());
+      const selectedHrCountry =
+        countryCodes.find((c) => c.code === hrCountryCode) || {
+          phoneLength: 10,
+          country: "Unknown",
+          pattern: /^\d{10}$/,
+        };
 
       if (!sanitizedAlignedInternship) {
         stepErrors.alignedInternship = "Internship is required";
@@ -235,8 +295,10 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
         stepErrors.domain = "Domain must be 3-64 characters long and contain only letters and spaces";
       }
 
-      if (sanitizedHrContact && !/^[6-9]\d{9}$/.test(sanitizedHrContact)) {
-        stepErrors.hrContact = "HR contact must be a valid 10-digit Indian number starting with 6-9";
+      if (sanitizedHrContact) {
+        if (!validatePhoneNumber(sanitizedHrContact, hrCountryCode)) {
+          stepErrors.hrContact = `HR contact must be ${selectedHrCountry.phoneLength} digits and valid for ${selectedHrCountry.country} (e.g., ${selectedHrCountry.code} format)`;
+        }
       }
     }
 
@@ -244,8 +306,8 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
     return Object.keys(stepErrors).length === 0;
   };
 
-  const handleNext = () => {
-    if (validateStep()) {
+  const handleNext = async () => {
+    if (await validateStep()) {
       setCurrentStep(currentStep + 1);
     }
   };
@@ -261,6 +323,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
     setName("");
     setEmail("");
     setPhoneNo("");
+    setPhoneCountryCode(countryCodes[0]?.code || "+91");
     setBatch(null);
     setStartYear(null);
     setEndYear(null);
@@ -277,6 +340,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
     setCompanyName("");
     setDomain("");
     setHrContact("");
+    setHrCountryCode(countryCodes[0]?.code || "+91");
     setErrors({});
     setCurrentStep(1);
     if (fileInputRef.current) {
@@ -286,7 +350,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validateStep()) {
+    if (!(await validateStep())) {
       return;
     }
 
@@ -294,6 +358,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
     formData.append("name", sanitizeInput(name.trim()));
     formData.append("email", sanitizeInput(email.trim()));
     formData.append("phoneNo", sanitizeInput(phoneNo.trim()));
+    formData.append("phoneCountryCode", phoneCountryCode);
     formData.append("batch", batch ? batch.getFullYear().toString() : "");
     formData.append("startYear", startYear ? startYear.getFullYear().toString() : "");
     formData.append("endYear", endYear ? endYear.getFullYear().toString() : "");
@@ -307,7 +372,10 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
     formData.append("alignedInternship", sanitizeInput(alignedInternship.trim()));
     formData.append("companyName", sanitizeInput(companyName.trim()));
     formData.append("domain", sanitizeInput(domain.trim()));
-    if (hrContact) formData.append("hrContact", sanitizeInput(hrContact.trim()));
+    if (hrContact) {
+      formData.append("hrContact", sanitizeInput(hrContact.trim()));
+      formData.append("hrCountryCode", hrCountryCode);
+    }
 
     try {
       const url = editInternshipId
@@ -332,10 +400,13 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
     } catch (error) {
       let errorMessage = "Failed to submit form. Please try again.";
       if (error.response?.data?.errors) {
-        const serverErrors = error.response.data.errors.reduce((acc, err) => ({
-          ...acc,
-          [err.param]: err.msg,
-        }), {});
+        const serverErrors = error.response.data.errors.reduce(
+          (acc, err) => ({
+            ...acc,
+            [err.param]: err.msg,
+          }),
+          {}
+        );
         setErrors(serverErrors);
         errorMessage = serverErrors[Object.keys(serverErrors)[0]] || errorMessage;
       } else if (error.response?.data?.message) {
@@ -353,7 +424,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
   ];
 
   return (
-    <div className="bg-card rounded-xl shadow-lg border border-border py-4">
+    <div className="bg-card rounded-xl shadow-lg border py-4">
       <Toaster
         toastOptions={{
           success: {
@@ -450,13 +521,26 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
 
             <div className="flex flex-col">
               <label className="text-sm font-medium text-foreground mb-2">Phone No.:</label>
-              <input
-                type="tel"
-                value={phoneNo}
-                onChange={(e) => setPhoneNo(e.target.value)}
-                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
-                placeholder="Enter 10-digit phone number"
-              />
+              <div className="flex gap-3">
+                <select
+                  value={phoneCountryCode}
+                  onChange={(e) => setPhoneCountryCode(e.target.value)}
+                  className="h-10 w-24 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+                >
+                  {countryCodes.map(({ code, country }) => (
+                    <option key={code} value={code}>
+                      {code} ({country})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="tel"
+                  value={phoneNo}
+                  onChange={(e) => setPhoneNo(e.target.value)}
+                  className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+                  placeholder="Enter phone number"
+                />
+              </div>
               {errors.phoneNo && <p className="text-destructive text-sm mt-1">{errors.phoneNo}</p>}
             </div>
 
@@ -520,7 +604,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
             <div className="flex flex-col md:col-span-2">
               <label className="text-sm font-medium text-foreground mb-2">Technical Skills:</label>
               <div className="flex flex-wrap gap-3">
-                {[...initialSkillOptions, ...skills.filter(skill => !initialSkillOptions.includes(skill))].map((skill) => (
+                {[...initialSkillOptions, ...skills.filter((skill) => !initialSkillOptions.includes(skill))].map((skill) => (
                   <button
                     type="button"
                     key={skill}
@@ -693,13 +777,26 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
 
             <div className="flex flex-col">
               <label className="text-sm font-medium text-foreground mb-2">HR Contact (Optional):</label>
-              <input
-                type="text"
-                value={hrContact}
-                onChange={(e) => setHrContact(e.target.value)}
-                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
-                placeholder="Enter HR contact"
-              />
+              <div className="flex gap-3">
+                <select
+                  value={hrCountryCode}
+                  onChange={(e) => setHrCountryCode(e.target.value)}
+                  className="h-10 w-24 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+                >
+                  {countryCodes.map(({ code, country }) => (
+                    <option key={code} value={code}>
+                      {code} ({country})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="tel"
+                  value={hrContact}
+                  onChange={(e) => setHrContact(e.target.value)}
+                  className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
+                  placeholder="Enter HR contact"
+                />
+              </div>
               {errors.hrContact && <p className="text-destructive text-sm mt-1">{errors.hrContact}</p>}
             </div>
           </div>

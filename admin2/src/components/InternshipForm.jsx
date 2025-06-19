@@ -66,9 +66,17 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
           })
           .filter((c) => c.code !== "+00")
           .sort((a, b) => a.country.localeCompare(b.country));
+        
+        // Ensure India (+91) is the default
+        const indiaIndex = countries.findIndex((c) => c.code === "+91");
+        if (indiaIndex !== -1) {
+          const india = countries.splice(indiaIndex, 1)[0];
+          countries.unshift(india);
+        }
+        
         setCountryCodes(countries);
-        setPhoneCountryCode(countries[0]?.code || "+91");
-        setHrCountryCode(countries[0]?.code || "+91");
+        setPhoneCountryCode("+91");
+        setHrCountryCode("+91");
       } catch (error) {
         console.error("Error fetching countries:", error);
         toast.error("Failed to load country codes. Using fallback list.");
@@ -89,7 +97,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
       setName(initialData.name || "");
       setEmail(initialData.email || "");
       setPhoneNo(initialData.phoneNo || "");
-      setPhoneCountryCode(initialData.phoneCountryCode || countryCodes[0]?.code || "+91");
+      setPhoneCountryCode(initialData.phoneCountryCode || "+91");
       setBatch(initialData.batch ? new Date(initialData.batch, 0, 1) : null);
       setStartYear(initialData.startYear ? new Date(initialData.startYear, 0, 1) : null);
       setEndYear(initialData.endYear ? new Date(initialData.endYear, 0, 1) : null);
@@ -101,7 +109,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
       setCompanyName(initialData.companyName || "");
       setDomain(initialData.domain || "");
       setHrContact(initialData.hrContact || "");
-      setHrCountryCode(initialData.hrCountryCode || countryCodes[0]?.code || "+91");
+      setHrCountryCode(initialData.hrCountryCode || "+91");
     }
   }, [initialData, countryCodes]);
 
@@ -323,7 +331,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
     setName("");
     setEmail("");
     setPhoneNo("");
-    setPhoneCountryCode(countryCodes[0]?.code || "+91");
+    setPhoneCountryCode("+91");
     setBatch(null);
     setStartYear(null);
     setEndYear(null);
@@ -340,7 +348,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
     setCompanyName("");
     setDomain("");
     setHrContact("");
-    setHrCountryCode(countryCodes[0]?.code || "+91");
+    setHrCountryCode("+91");
     setErrors({});
     setCurrentStep(1);
     if (fileInputRef.current) {
@@ -395,7 +403,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
       toast.success(response.data.message || `Form ${editInternshipId ? "updated" : "submitted"} successfully!`);
       resetForm();
       if (onSubmitSuccess) {
-        onSubmitSuccess();
+        onSubmitSuccess(response.data);
       }
     } catch (error) {
       let errorMessage = "Failed to submit form. Please try again.";
@@ -424,7 +432,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
   ];
 
   return (
-    <div className="bg-card rounded-xl shadow-lg border py-4">
+    <div className="bg-card rounded-xl shadow-lg border py-8 px-6 max-w-3xl mx-auto">
       <Toaster
         toastOptions={{
           success: {
@@ -492,7 +500,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
         ))}
       </div>
 
-      <div className="space-y-6 px-6">
+      <div className="space-y-6">
         <div className={currentStep === 1 ? "block" : "hidden"}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="flex flex-col">

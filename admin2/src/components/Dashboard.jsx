@@ -11,6 +11,11 @@ import {
   Briefcase,
   Award,
   Bell,
+  FileText,
+  UserPlus,
+  BarChart,
+  BriefcaseBusiness,
+  CheckCircle,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -219,15 +224,17 @@ function Dashboard({ setIsLoggedIn, children }) {
                   <li>
                     <Button
                       variant="ghost"
-                      className={`w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
-                        selectedView === null ? "bg-primary-700/70 text-white" : ""
+                      className={`w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
+                        selectedView === null
+                          ? "bg-primary-800 text-accent-200 shadow-inner"
+                          : "hover:bg-teal-600/50 hover:text-teal-200"
                       }`}
                       onClick={() => {
                         setSelectedView(null);
                         navigate("/dashboard");
                       }}
                     >
-                      <Award className="h-5 w-5 text-accent-400" />
+                      <Award className="h-5 w-5 text-teal-400" />
                       Dashboard
                     </Button>
                   </li>
@@ -235,17 +242,19 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <div>
                       <Button
                         variant="ghost"
-                        className={`w-full justify-between items-center rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
-                          isInternshipMenuOpen ? "bg-primary-700/70 text-white" : ""
-                        }`}
+                        className={`w-full justify-between items-center rounded-lg px-3 py-2 text-white font-semibold transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
+                        ["student-details", "fetch-details", "performance"].includes(selectedView)
+                          ? "bg-primary-800 text-accent-200 shadow-inner"
+                          : "hover:bg-teal-600/50 hover:text-teal-200"
+                      }`}
                         onClick={() => setIsInternshipMenuOpen(!isInternshipMenuOpen)}
                       >
                         <div className="flex items-center gap-3">
-                          <Users className="h-5 w-5 text-accent-400" />
+                          <Users className="h-5 w-5 text-teal-400" />
                           Internship
                         </div>
                         <ChevronDown
-                          className={`h-4 w-4 text-accent-400 transition-transform duration-300 ease-in-out-quart ${
+                          className={`h-4 w-4 text-teal-400 transition-transform duration-300 ease-in-out-quart ${
                             isInternshipMenuOpen ? "rotate-180" : ""
                           }`}
                         />
@@ -255,36 +264,42 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <li>
                             <Button
                               variant="ghost"
-                              className={`w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
-                                selectedView === "student-details" ? "bg-primary-700/70 text-white" : ""
+                              className={`w-full justify-start text-white font-medium transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
+                                selectedView === "student-details"
+                                  ? "bg-primary-800 text-accent-200 shadow-inner"
+                                  : "hover:bg-teal-600/50 hover:text-teal-200"
                               }`}
                               onClick={handleStudentDetailsClick}
                             >
-                              <Users className="h-4 w-4 text-accent-400 mr-2" />
+                              <FileText className="h-4 w-4 text-teal-400 mr-2" />
                               <span>Student Details</span>
                             </Button>
                           </li>
                           <li>
                             <Button
                               variant="ghost"
-                              className={`w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
-                                selectedView === "fetch-details" ? "bg-primary-700/70 text-white" : ""
+                              className={`w-full justify-start text-white font-medium transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
+                                selectedView === "fetch-details"
+                                  ? "bg-primary-800 text-accent-200 shadow-inner"
+                                  : "hover:bg-teal-600/50 hover:text-teal-200"
                               }`}
                               onClick={handleStudentOnboardClick}
                             >
-                              <Users className="h-4 w-4 text-accent-400 mr-2" />
+                              <UserPlus className="h-4 w-4 text-teal-400 mr-2" />
                               <span>Student Onboard</span>
                             </Button>
                           </li>
                           <li>
                             <Button
                               variant="ghost"
-                              className={`w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
-                                selectedView === "performance" ? "bg-primary-700/70 text-white" : ""
+                              className={`w-full justify-start text-white font-medium transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
+                                selectedView === "performance"
+                                  ? "bg-primary-800 text-accent-200 shadow-inner"
+                                  : "hover:bg-teal-600/50 hover:text-teal-200"
                               }`}
                               onClick={handlePerformanceClick}
                             >
-                              <Users className="h-4 w-4 text-accent-400 mr-2" />
+                              <BarChart className="h-4 w-4 text-teal-400 mr-2" />
                               <span>Performance</span>
                             </Button>
                           </li>
@@ -296,19 +311,21 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <div>
                       <Button
                         variant="ghost"
-                        className={`w-full justify-between rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
-                          isPlacementMenuOpen ? "bg-primary-700/70 text-white" : ""
+                        className={`w-full justify-between rounded-lg px-3 py-2 text-white font-semibold transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
+                        ["placement-details", "final-record"].includes(selectedView)
+                          ? "bg-primary-800 text-accent-200 shadow-inner"
+                          : "hover:bg-teal-600/50 hover:text-teal-200"
                         }`}
                         onClick={() => setIsPlacementMenuOpen(!isPlacementMenuOpen)}
                       >
-                        <div className="flex items-center gap-3">
-                          <Briefcase className="h-5 w-5 text-accent-400" />
+                        <div className="flex items-center gap-2"
+                        >
+                          <Briefcase className="h-5 w-5 text-teal-400"
+                          />
                           Placement
                         </div>
                         <ChevronDown
-                          className={`h-4 w-4 text-accent-400 transition-transform duration-300 ease-in-out-quart ${
-                            isPlacementMenuOpen ? "rotate-180" : ""
-                          }`}
+                          className={`h-4 w-4 text-teal-400 transition-transform duration-300 ease-in-out-quart ${isPlacementMenuOpen ? "rotate-180" : ""}`}
                         />
                       </Button>
                       {isPlacementMenuOpen && (
@@ -316,23 +333,29 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <li>
                             <Button
                               variant="ghost"
-                              className={`w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
-                                selectedView === "placement-details" ? "bg-primary-700/70 text-white" : ""
+                              className={`w-full justify-start text-white font-medium transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
+                                selectedView === "placement-details"
+                                  ? "bg-primary-800 text-accent-200 shadow-inner"
+                                  : "hover:bg-teal-600/50 hover:text-teal-200"
                               }`}
                               onClick={handlePlacementDetailsClick}
                             >
-                              <span className="ml-3">Placement Details</span>
+                              <BriefcaseBusiness className="h-4 w-4 text-teal-400 mr-2" />
+                              <span>Placement Details</span>
                             </Button>
                           </li>
                           <li>
                             <Button
                               variant="ghost"
-                              className={`w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
-                                selectedView === "final-record" ? "bg-primary-700/70 text-white" : ""
+                              className={`w-full justify-start text-white font-medium transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
+                                selectedView === "final-record"
+                                  ? "bg-primary-800 text-accent-200 shadow-inner"
+                                  : "hover:bg-teal-600/50 hover:text-teal-200"
                               }`}
                               onClick={handleFinalRecordClick}
                             >
-                              <span className="ml-3">Final Record</span>
+                              <CheckCircle className="h-4 w-4 text-teal-400 mr-2" />
+                              <span>Final Record</span>
                             </Button>
                           </li>
                         </ul>
@@ -342,12 +365,14 @@ function Dashboard({ setIsLoggedIn, children }) {
                   <li>
                     <Button
                       variant="ghost"
-                      className={`w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
-                        selectedView === "role" ? "bg-primary-700/70 text-white" : ""
+                      className={`w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
+                        selectedView === "role"
+                          ? "bg-primary-800 text-accent-200 shadow-inner"
+                          : "hover:bg-teal-600/50 hover:text-teal-200"
                       }`}
                       onClick={handleRoleClick}
                     >
-                      <Users className="h-5 w-5 text-accent-400" />
+                      <Users className="h-5 w-5 text-teal-400" />
                       Roles
                     </Button>
                   </li>
@@ -358,51 +383,59 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className={`hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
-                        selectedView === null ? "bg-primary-700/70 text-white" : ""
+                      className={`hover:bg-teal-600/50 hover:text-teal-200 hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
+                        selectedView === null
+                          ? "bg-primary-800 text-accent-200 shadow-inner"
+                          : ""
                       }`}
                       onClick={() => {
                         setSelectedView(null);
                         navigate("/dashboard");
                       }}
                     >
-                      <Award className="h-5 w-5 text-accent-400" />
+                      <Award className="h-5 w-5 text-teal-400" />
                     </Button>
                   </li>
                   <li>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className={`hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
-                        selectedView === "student-details" ? "bg-primary-700/70 text-white" : ""
+                      className={`hover:bg-teal-600/50 hover:text-teal-200 hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
+                        selectedView === "student-details"
+                          ? "bg-primary-800 text-accent-200 shadow-inner"
+                          : ""
                       }`}
                       onClick={handleStudentDetailsClick}
                     >
-                      <Users className="h-5 w-5 text-accent-400" />
+                      <FileText className="h-5 w-5 text-teal-400" />
                     </Button>
                   </li>
                   <li>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className={`hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
-                        selectedView === "placement-details" ? "bg-primary-700/70 text-white" : ""
+                      className={`hover:bg-teal-600/50 hover:text-teal-200 hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
+                        selectedView === "placement-details"
+                          ? "bg-primary-800 text-accent-200 shadow-inner"
+                          : ""
                       }`}
                       onClick={handlePlacementDetailsClick}
                     >
-                      <Briefcase className="h-5 w-5 text-accent-400" />
+                      <BriefcaseBusiness className="h-5 w-5 text-teal-400" />
                     </Button>
                   </li>
                   <li>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className={`hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
-                        selectedView === "role" ? "bg-primary-700/70 text-white" : ""
+                      className={`hover:bg-teal-600/50 hover:text-teal-200 hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
+                        selectedView === "role"
+                          ? "bg-primary-800 text-accent-200 shadow-inner"
+                          : ""
                       }`}
                       onClick={handleRoleClick}
                     >
-                      <Users className="h-5 w-5 text-accent-400" />
+                      <Users className="h-5 w-5 text-teal-400" />
                     </Button>
                   </li>
                 </>
@@ -417,7 +450,7 @@ function Dashboard({ setIsLoggedIn, children }) {
               <Card className="card-hover border-primary-100/50 backdrop-blur-md">
                 <CardHeader>
                   <CardTitle className="text-lg font-semibold text-primary-900 flex items-center gap-2">
-                    <Users className="h-5 w-5 text-accent-400 animate-bounce" />
+                    <Users className="h-5 w-5 text-teal-400 animate-bounce" />
                     Total Students
                   </CardTitle>
                 </CardHeader>
@@ -430,7 +463,7 @@ function Dashboard({ setIsLoggedIn, children }) {
               <Card className="card-hover border-primary-100/50 backdrop-blur-md">
                 <CardHeader>
                   <CardTitle className="text-lg font-semibold text-primary-900 flex items-center gap-2">
-                    <Briefcase className="h-5 w-5 text-accent-400 animate-bounce" />
+                    <Briefcase className="h-5 w-5 text-teal-400 animate-bounce" />
                     Active Internships
                   </CardTitle>
                 </CardHeader>
@@ -443,7 +476,7 @@ function Dashboard({ setIsLoggedIn, children }) {
               <Card className="card-hover border-primary-100/50 backdrop-blur-md">
                 <CardHeader>
                   <CardTitle className="text-lg font-semibold text-primary-900 flex items-center gap-2">
-                    <Award className="h-5 w-5 text-accent-400 animate-bounce" />
+                    <Award className="h-5 w-5 text-teal-400 animate-bounce" />
                     Completed Internships
                   </CardTitle>
                 </CardHeader>
@@ -462,12 +495,21 @@ function Dashboard({ setIsLoggedIn, children }) {
               setIsInternshipMenuOpen={setIsInternshipMenuOpen}
               isLoading={isLoading}
               error={error}
+              icon={<FileText className="h-6 w-6 text-teal-400" />}
             />
           )}
-          {selectedView === "fetch-details" && <StudentOnboard />}
-          {selectedView === "performance" && <Performance />}
-          {selectedView === "placement-details" && <PlacementDetails />}
-          {selectedView === "final-record" && <FinalRecord />}
+          {selectedView === "fetch-details" && (
+            <StudentOnboard icon={<UserPlus className="h-6 w-6 text-teal-400" />} />
+          )}
+          {selectedView === "performance" && (
+            <Performance icon={<BarChart className="h-6 w-6 text-teal-400" />} />
+          )}
+          {selectedView === "placement-details" && (
+            <PlacementDetails icon={<BriefcaseBusiness className="h-6 w-6 text-teal-400" />} />
+          )}
+          {selectedView === "final-record" && (
+            <FinalRecord icon={<CheckCircle className="h-6 w-6 text-teal-400" />} />
+          )}
           {selectedView === "role" && <Role />}
           {selectedView === "profile" && <AdminProfile setIsLoggedIn={setIsLoggedIn} />}
         </main>

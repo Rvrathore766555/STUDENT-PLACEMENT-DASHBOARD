@@ -102,6 +102,8 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   const [editFormData, setEditFormData] = useState({});
   const [formErrors, setFormErrors] = useState({});
   const [searchQuery, setSearchQuery] = useState("");
+  const [countryCodes, setCountryCodes] = useState([]);
+  const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
 
   const API_BASE_URL = "http://localhost:5000/api/internships";
 
@@ -122,6 +124,68 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   useEffect(() => {
     console.log("Internships received in StudentDetails:", internships);
   }, [internships]);
+
+  useEffect(() => {
+    const fetchCountryCodes = async () => {
+      try {
+        const response = await axios.get("https://restcountries.com/v3.1/all?fields=name,idd");
+        const countries = response.data
+          .map((country) => {
+            const code = country.idd.root + (country.idd.suffixes ? country.idd.suffixes[0] : "");
+            return {
+              code: code || "+00",
+              country: country.name.common,
+              phoneLength: code === "+91" ? 10 : code === "+1" ? 10 : code === "+44" ? 10 : code === "+61" ? 9 : code === "+81" ? 10 : code === "+86" ? 11 : code === "+33" ? 9 : code === "+49" ? 10 : code === "+55" ? 11 : 10,
+              pattern: code === "+91" ? /^[6-9]\d{9}$/ : code === "+1" ? /^\d{10}$/ : code === "+44" ? /^\d{10}$/ : code === "+61" ? /^\d{9}$/ : code === "+81" ? /^\d{10}$/ : code === "+86" ? /^\d{11}$/ : code === "+33" ? /^\d{9}$/ : code === "+49" ? /^\d{10}$/ : code === "+55" ? /^\d{11}$/ : /^\d{9,11}$/,
+            };
+          })
+          .filter((c) => c.code !== "+00")
+          .sort((a, b) => a.country.localeCompare(b.country));
+        
+        const indiaIndex = countries.findIndex((c) => c.code === "+91");
+        if (indiaIndex !== -1) {
+          const india = countries.splice(indiaIndex, 1)[0];
+          countries.unshift(india);
+        }
+        
+        setCountryCodes(countries);
+        setPhoneCountryCode("+91");
+      } catch (error) {
+        console.error("Error fetching countries:", error);
+        setCountryCodes([
+          { code: "+91", country: "India", phoneLength: 10, pattern: /^[6-9]\d{9}$/ },
+          { code: "+1", country: "United States", phoneLength: 10, pattern: /^\d{10}$/ },
+          { code: "+44", country: "United Kingdom", phoneLength: 10, pattern: /^\d{10}$/ },
+        ]);
+        setPhoneCountryCode("+91");
+      }
+    };
+    fetchCountryCodes();
+  }, []);
+
+  useEffect(() => {
+    if (selectedInternship) {
+      setEditFormData({
+        name: selectedInternship.name || "",
+        batch: selectedInternship.batch || "",
+        courseName: selectedInternship.courseName || "",
+        alignedInternship: selectedInternship.alignedInternship || "",
+        companyName: selectedInternship.companyName || "",
+        skills: Array.isArray(selectedInternship.skills)
+          ? selectedInternship.skills.join(", ")
+          : "",
+        hrRound: selectedInternship.hrRound || "",
+        techRound: selectedInternship.techRound || "",
+        email: selectedInternship.email || "",
+        phoneNo: selectedInternship.phoneNo || "",
+        phoneCountryCode: selectedInternship.phoneCountryCode || "+91",
+        startYear: selectedInternship.startYear || "",
+        endYear: selectedInternship.endYear || "",
+        domain: selectedInternship.domain || "",
+      });
+      setPhoneCountryCode(selectedInternship.phoneCountryCode || "+91");
+    }
+  }, [selectedInternship]);
 
   const showToast = (message, type = "success") => {
     setToastState({ show: true, message, type });
@@ -191,24 +255,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
 
   const handleEditClick = (internship) => {
     setSelectedInternship(internship);
-    setEditFormData({
-      name: internship.name || "",
-      batch: internship.batch || "",
-      courseName: internship.courseName || "",
-      alignedInternship: internship.alignedInternship || "",
-      companyName: internship.companyName || "",
-      skills: Array.isArray(internship.skills)
-        ? internship.skills.join(", ")
-        : "",
-      hrRound: internship.hrRound || "",
-      techRound: internship.techRound || "",
-      email: internship.email || "",
-      phoneNo: internship.phoneNo || "",
-      startYear: internship.startYear || "",
-      endYear: internship.endYear || "",
-      domain: internship.domain || "",
-    });
-    setFormErrors({});
     setIsEditing(true);
     setIsAddingDetails(false);
   };
@@ -284,9 +330,28 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     }
   };
 
+  const validatePhoneNumber = (number, countryCode) => {
+    const selectedCountry = countryCodes.find((c) => c.code === countryCode) || {
+      phoneLength: 10,
+      country: "Unknown",
+      pattern: /^\d{10}$/,
+    };
+    return number.length === selectedCountry.phoneLength && selectedCountry.pattern.test(number);
+  };
+
   const validateForm = async () => {
     try {
-      await schema.validate(editFormData, { abortEarly: false });
+      const dataToValidate = {
+        ...editFormData,
+        phoneNo: editFormData.phoneNo || "",
+      };
+      await schema.validate(dataToValidate, { abortEarly: false });
+      if (!validatePhoneNumber(editFormData.phoneNo || "", phoneCountryCode)) {
+        setFormErrors({
+          phoneNo: `Phone number must be valid for ${countryCodes.find((c) => c.code === phoneCountryCode)?.country || "selected country"}`,
+        });
+        return false;
+      }
       setFormErrors({});
       return true;
     } catch (err) {
@@ -305,6 +370,12 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     setFormErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
+  const handleCountryCodeChange = (e) => {
+    setPhoneCountryCode(e.target.value);
+    setEditFormData((prev) => ({ ...prev, phoneCountryCode: e.target.value }));
+    setFormErrors((prev) => ({ ...prev, phoneNo: "" }));
+  };
+
   const handleEditSubmit = async () => {
     if (!(await validateForm())) {
       showToast("Please fix the form errors", "error");
@@ -316,6 +387,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
         name: editFormData.name || selectedInternship.name,
         email: editFormData.email || selectedInternship.email,
         phoneNo: editFormData.phoneNo || selectedInternship.phoneNo,
+        phoneCountryCode: phoneCountryCode || selectedInternship.phoneCountryCode,
         batch: parseInt(editFormData.batch, 10) || selectedInternship.batch,
         startYear:
           parseInt(editFormData.startYear, 10) || selectedInternship.startYear,
@@ -377,6 +449,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     setSelectedInternship(null);
     setEditFormData({});
     setFormErrors({});
+    setPhoneCountryCode("+91");
   };
 
   const handleAddCancel = () => {
@@ -392,7 +465,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     }
   };
 
-  // Ensure internships is an array before sorting
   const sortedInternships = Array.isArray(internships)
     ? [...internships].sort((a, b) => {
         const fieldA = a[sortField] || "";
@@ -405,12 +477,11 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
         if (sortDirection === "asc") {
           return fieldA.toString().localeCompare(fieldB.toString());
         } else {
-          return fieldB.toString().localeCompare(fieldB.toString());
+          return fieldB.toString().localeCompare(fieldA.toString());
         }
       })
     : [];
 
-  // Filter internships based on search query
   const filteredInternships = sortedInternships.filter(item =>
     (item.name?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
     (item.courseName?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
@@ -734,7 +805,19 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 >
                   Phone Number
                 </Label>
-                <div className="col-span-3">
+                <div className="col-span-3 flex gap-3">
+                  <select
+                    id="phoneCountryCode"
+                    value={phoneCountryCode}
+                    onChange={handleCountryCodeChange}
+                    className={`h-10 w-24 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.phoneNo ? 'border-red-500' : ''}`}
+                  >
+                    {countryCodes.map(({ code, country }) => (
+                      <option key={code} value={code}>
+                        {code} ({country})
+                      </option>
+                    ))}
+                  </select>
                   <Input
                     id="phoneNo"
                     name="phoneNo"
@@ -742,10 +825,10 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                     onChange={handleInputChange}
                     className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.phoneNo ? 'border-red-500' : ''}`}
                   />
-                  {formErrors.phoneNo && (
-                    <p className="text-red-500 text-sm mt-1">{formErrors.phoneNo}</p>
-                  )}
                 </div>
+                {formErrors.phoneNo && (
+                  <p className="text-red-500 text-sm mt-1 ml-32">{formErrors.phoneNo}</p>
+                )}
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label
@@ -930,7 +1013,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                             {item.email || "N/A"}
                           </TableCell>
                           <TableCell className="p-4 text-primary-800 text-left">
-                            {item.phoneNo || "N/A"}
+                            {item.phoneCountryCode || ""} {item.phoneNo || "N/A"}
                           </TableCell>
                           <TableCell className="p-4 text-primary-800 text-left">
                             {item.alignedInternship}
@@ -1101,7 +1184,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   );
 }
 
-// Add defaultProps to ensure internships is an empty array by default
 StudentDetails.defaultProps = {
   internships: [],
 };

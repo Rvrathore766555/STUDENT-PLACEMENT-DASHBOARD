@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { placementSchema } from "./PlacementValidation";
+import axios from "axios";
 
 // Backend API base URL
 const API_BASE_URL = "http://localhost:5000/api";
@@ -75,8 +76,50 @@ const PlacementDetails = () => {
     internshipCompletionDate: true,
     projectsDone: true,
   });
+  const [countryCodes, setCountryCodes] = useState([]);
+  const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
 
   const navigate = useNavigate();
+
+  // Fetch country codes
+  useEffect(() => {
+    const fetchCountryCodes = async () => {
+      try {
+        const response = await axios.get("https://restcountries.com/v3.1/all?fields=name,idd");
+        const countries = response.data
+          .map((country) => {
+            const code = country.idd.root + (country.idd.suffixes ? country.idd.suffixes[0] : "");
+            return {
+              code: code || "+00",
+              country: country.name.common,
+              phoneLength: code === "+91" ? 10 : code === "+1" ? 10 : code === "+44" ? 10 : code === "+61" ? 9 : code === "+81" ? 10 : code === "+86" ? 11 : code === "+33" ? 9 : code === "+49" ? 10 : code === "+55" ? 11 : 10,
+              pattern: code === "+91" ? /^[6-9]\d{9}$/ : code === "+1" ? /^\d{10}$/ : code === "+44" ? /^\d{10}$/ : code === "+61" ? /^\d{9}$/ : code === "+81" ? /^\d{10}$/ : code === "+86" ? /^\d{11}$/ : code === "+33" ? /^\d{9}$/ : code === "+49" ? /^\d{10}$/ : code === "+55" ? /^\d{11}$/ : /^\d{9,11}$/,
+            };
+          })
+          .filter((c) => c.code !== "+00")
+          .sort((a, b) => a.country.localeCompare(b.country));
+        
+        const indiaIndex = countries.findIndex((c) => c.code === "+91");
+        if (indiaIndex !== -1) {
+          const india = countries.splice(indiaIndex, 1)[0];
+          countries.unshift(india);
+        }
+        
+        setCountryCodes(countries);
+        setPhoneCountryCode("+91");
+      } catch (error) {
+        console.error("Error fetching countries:", error);
+        toast.error("Failed to load country codes. Using fallback list.");
+        setCountryCodes([
+          { code: "+91", country: "India", phoneLength: 10, pattern: /^[6-9]\d{9}$/ },
+          { code: "+1", country: "United States", phoneLength: 10, pattern: /^\d{10}$/ },
+          { code: "+44", country: "United Kingdom", phoneLength: 10, pattern: /^\d{10}$/ },
+        ]);
+        setPhoneCountryCode("+91");
+      }
+    };
+    fetchCountryCodes();
+  }, []);
 
   // React Hook Form with Zod resolver
   const editForm = useForm({
@@ -85,6 +128,7 @@ const PlacementDetails = () => {
       name: "",
       email: "",
       phoneNo: "",
+      phoneCountryCode: "+91",
       batch: "",
       startYear: "",
       endYear: "",
@@ -137,6 +181,35 @@ const PlacementDetails = () => {
   useEffect(() => {
     fetchPlacements();
   }, []);
+
+  // Update form when editing placement
+  useEffect(() => {
+    if (editingPlacement) {
+      setPhoneCountryCode(editingPlacement.phoneCountryCode || "+91");
+      editForm.reset({
+        name: editingPlacement.name || "",
+        email: editingPlacement.email || "",
+        phoneNo: editingPlacement.phoneNo || "",
+        phoneCountryCode: editingPlacement.phoneCountryCode || "+91",
+        batch: editingPlacement.batch?.toString() || "",
+        startYear: editingPlacement.startYear?.toString() || "",
+        endYear: editingPlacement.endYear?.toString() || "",
+        courseName: editingPlacement.courseName || "",
+        skills: editingPlacement.skills?.join(", ") || "",
+        resume: editingPlacement.resume || "",
+        hrRound: editingPlacement.hrRound || "",
+        techRound: editingPlacement.techRound || "",
+        alignedInternship: editingPlacement.alignedInternship || "",
+        companyName: editingPlacement.companyName || "",
+        domain: editingPlacement.domain || "",
+        internshipstartdate: editingPlacement.internshipstartdate || "",
+        internshipenddate: editingPlacement.internshipenddate || "",
+        internshipCompletionDate: editingPlacement.internshipCompletionDate || "",
+        performance: editingPlacement.performance || "",
+        projectsDone: editingPlacement.projectsDone?.toString() || "",
+      });
+    }
+  }, [editingPlacement, editForm]);
 
   // Pagination logic
   const totalItems = placements.length;
@@ -350,27 +423,6 @@ const PlacementDetails = () => {
         return;
       }
       setEditingPlacement(placement);
-      editForm.reset({
-        name: placement.name || "",
-        email: placement.email || "",
-        phoneNo: placement.phoneNo || "",
-        batch: placement.batch?.toString() || "",
-        startYear: placement.startYear?.toString() || "",
-        endYear: placement.endYear?.toString() || "",
-        courseName: placement.courseName || "",
-        skills: placement.skills?.join(", ") || "",
-        resume: placement.resume || "",
-        hrRound: placement.hrRound || "",
-        techRound: placement.techRound || "",
-        alignedInternship: placement.alignedInternship || "",
-        companyName: placement.companyName || "",
-        domain: placement.domain || "",
-        internshipstartdate: placement.internshipstartdate || "",
-        internshipenddate: placement.internshipenddate || "",
-        internshipCompletionDate: placement.internshipCompletionDate || "",
-        performance: placement.performance || "",
-        projectsDone: placement.projectsDone?.toString() || "",
-      });
     } catch (err) {
       console.error("Error in handleEdit:", err);
       toast.error("An error occurred while preparing to edit");
@@ -551,11 +603,29 @@ const PlacementDetails = () => {
               </div>
               <div>
                 <Label htmlFor="phoneNo">Phone Number</Label>
-                <Input
-                  id="phoneNo"
-                  {...editForm.register("phoneNo")}
-                  className="mt-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
-                />
+                <div className="flex gap-3 mt-1">
+                  <select
+                    id="phoneCountryCode"
+                    {...editForm.register("phoneCountryCode")}
+                    value={phoneCountryCode}
+                    onChange={(e) => {
+                      setPhoneCountryCode(e.target.value);
+                      editForm.setValue("phoneCountryCode", e.target.value);
+                    }}
+                    className="w-24 border border-primary-300 rounded-md p-2 focus:ring-primary-500 focus:border-primary-500"
+                  >
+                    {countryCodes.map(({ code, country }) => (
+                      <option key={code} value={code}>
+                        {code} ({country})
+                      </option>
+                    ))}
+                  </select>
+                  <Input
+                    id="phoneNo"
+                    {...editForm.register("phoneNo")}
+                    className="flex-1 border-primary-300 rounded-md focus:ring-primary-500 focus:border-primary-500"
+                  />
+                </div>
                 {editForm.formState.errors.phoneNo && (
                   <p className="text-red-500 text-sm mt-1">
                     {editForm.formState.errors.phoneNo.message}

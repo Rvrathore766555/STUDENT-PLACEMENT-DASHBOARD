@@ -386,17 +386,16 @@ const FinalRecord = () => {
     }));
   };
 
-  // Handle select all/deselect all columns
+  // Handle select all columns
   const handleSelectAllColumns = () => {
-    const allSelected = Object.values(visibleColumns).every((value) => value);
     setVisibleColumns({
-      courseName: !allSelected,
-      internshipstartdate: !allSelected,
-      internshipCompletionDate: !allSelected,
-      company: !allSelected,
-      skills: !allSelected,
-      hrRound: !allSelected,
-      techRound: !allSelected,
+      courseName: true,
+      internshipstartdate: true,
+      internshipCompletionDate: true,
+      company: true,
+      skills: true,
+      hrRound: true,
+      techRound: true,
     });
   };
 
@@ -422,9 +421,6 @@ const FinalRecord = () => {
       (col) => col.mandatory || visibleColumns[col.key]
     );
   }, [allColumns, visibleColumns]);
-
-  // Check if all non-mandatory columns are selected
-  const allColumnsSelected = Object.values(visibleColumns).every((value) => value);
 
   return (
     <ErrorBoundary>
@@ -509,12 +505,12 @@ const FinalRecord = () => {
                         <div className="flex items-center gap-2">
                           <Checkbox
                             id="selectAll"
-                            checked={allColumnsSelected}
+                            checked={Object.values(visibleColumns).every((value) => value)}
                             onCheckedChange={handleSelectAllColumns}
                             className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                           />
                           <Label htmlFor="selectAll" className="text-sm text-primary-700">
-                            {allColumnsSelected ? "Deselect All" : "Select All"}
+                            Select All
                           </Label>
                         </div>
                         <hr className="my-2 border-gray-200" />

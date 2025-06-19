@@ -443,29 +443,6 @@ const PlacementDetails = () => {
     }
   };
 
-  // Handle deselect all columns
-  const handleDeselectAllColumns = () => {
-    try {
-      setVisibleColumns({
-        phoneNo: false,
-        startYear: false,
-        endYear: false,
-        courseName: false,
-        hrRound: false,
-        techRound: false,
-        companyName: false,
-        domain: false,
-        internshipstartdate: false,
-        internshipenddate: false,
-        internshipCompletionDate: false,
-        projectsDone: false,
-      });
-    } catch (err) {
-      console.error("Error in handleSelectAllColumns:", err);
-      toast.error("An error occurred while deselecting all columns");
-    }
-  };
-
   // Define all possible columns and mandatory columns
   const allColumns = [
     { key: "name", label: "Name", mandatory: true },
@@ -492,11 +469,6 @@ const PlacementDetails = () => {
   const displayedColumns = allColumns.filter(
     (col) => col.mandatory || visibleColumns[col.key]
   );
-
-  // Check if all optional columns are selected
-  const allOptionalSelected = allColumns
-    .filter((col) => !col.mandatory)
-    .every((col) => visibleColumns[col.key]);
 
   return (
     <main className="flex-1 p-6 bg-transparent overflow-auto relative">
@@ -878,13 +850,9 @@ const PlacementDetails = () => {
                       <Button
                         variant="link"
                         className="text-sm text-blue-500 hover:text-blue-600 p-0 justify-start"
-                        onClick={
-                          allOptionalSelected
-                            ? handleDeselectAllColumns
-                            : handleSelectAllColumns
-                        }
+                        onClick={handleSelectAllColumns}
                       >
-                        {allOptionalSelected ? "Deselect All" : "Select All"}
+                        Select All
                       </Button>
                       {allColumns
                         .filter((col) => !col.mandatory)

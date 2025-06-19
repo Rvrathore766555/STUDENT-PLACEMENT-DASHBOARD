@@ -136,13 +136,13 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   ];
 
   const permissionCategories = {
-    Role: ["Create", "Delete", "Update", "View"], // Kept Role category
-    StudentDetail: ["Create", "Delete", "Update", "View"], // Sidebar option
-    Placement: ["Create", "Delete", "Update", "View"], // Sidebar option
-    StudentOnboard: ["Create", "Delete", "Update", "View"], // Sidebar option
-    Performance: ["Create", "Delete", "Update", "View"], // Sidebar option
-    PlacementDetails: ["Create", "Delete", "Update", "View"], // Sidebar option
-    FinalRecord: ["Create", "Delete", "Update", "View"], // Sidebar option
+    Role: ["Create", "Delete", "Update", "View"],
+    StudentDetail: ["Create", "Delete", "Update", "View"],
+    Placement: ["Create", "Delete", "Update", "View"],
+    StudentOnboard: ["Create", "Delete", "Update", "View"],
+    Performance: ["Create", "Delete", "Update", "View"],
+    PlacementDetails: ["Create", "Delete", "Update", "View"],
+    FinalRecord: ["Create", "Delete", "Update", "View"],
   };
 
   const handleColumnToggle = (columnKey) => {
@@ -153,12 +153,10 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   };
 
   const handleSelectAllColumns = () => {
-    const allSelected = optionalColumns.every((col) => visibleColumns[col.key]);
-    const newVisibleColumns = {};
-    optionalColumns.forEach((col) => {
-      newVisibleColumns[col.key] = !allSelected;
+    setVisibleColumns({
+      permission: true,
+      status: true,
     });
-    setVisibleColumns(newVisibleColumns);
   };
 
   const handleAddRoleClick = () => {
@@ -374,11 +372,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                           className="text-primary-600 hover:text-primary-800"
                           onClick={handleSelectAllColumns}
                         >
-                          {optionalColumns.every(
-                            (col) => visibleColumns[col.key]
-                          )
-                            ? "Deselect All"
-                            : "Select All"}
+                          Select All
                         </Button>
                       </div>
                       {optionalColumns.map((col) => (

@@ -115,7 +115,7 @@ const StudentOnboard = () => {
   const tableRef = useRef(null);
   const navigate = useNavigate();
 
-  // State to manage visible columns
+  // State to manage visible columns, all pre-selected by default
   const [visibleColumns, setVisibleColumns] = useState({
     batch: true,
     courseName: true,
@@ -156,37 +156,19 @@ const StudentOnboard = () => {
 
   // Handle Select All columns
   const handleSelectAllColumns = () => {
-    setVisibleColumns((prev) =>
-      Object.keys(prev).reduce(
-        (acc, key) => ({
-          ...acc,
-          [key]: true,
-        }),
-        {}
-      )
-    );
+    setVisibleColumns({
+      batch: true,
+      courseName: true,
+      internshipstartdate: true,
+      internshipCompletion: true,
+      companyName: true,
+      skills: true,
+      hrRound: true,
+      techRound: true,
+      resume: true,
+      hrContact: true,
+    });
   };
-
-  // Handle Deselect All columns
-  const handleDeselectAllColumns = () => {
-    setVisibleColumns((prev) =>
-      Object.keys(prev).reduce(
-        (acc, key) => ({
-          ...acc,
-          [key]: false,
-        }),
-        {}
-      )
-    );
-  };
-
-  // Check if all columns are selected or unselected
-  const areAllColumnsSelected = Object.values(visibleColumns).every(
-    (value) => value
-  );
-  const areAllColumnsUnselected = Object.values(visibleColumns).every(
-    (value) => !value
-  );
 
   // Helper function to format date to DD/MM/YYYY
   const formatDateToDDMMYYYY = (date) => {
@@ -1106,24 +1088,13 @@ const StudentOnboard = () => {
                           Toggle Columns
                         </h4>
                         <div className="space-y-2">
-                          {!areAllColumnsSelected && (
-                            <Button
-                              variant="ghost"
-                              className="w-full text-left justify-start text-primary-700 hover:bg-primary-50/80"
-                              onClick={handleSelectAllColumns}
-                            >
-                              Select All
-                            </Button>
-                          )}
-                          {!areAllColumnsUnselected && (
-                            <Button
-                              variant="ghost"
-                              className="w-full text-left justify-start text-primary-700 hover:bg-primary-50/80"
-                              onClick={handleDeselectAllColumns}
-                            >
-                              Deselect All
-                            </Button>
-                          )}
+                          <Button
+                            variant="ghost"
+                            className="w-full text-left justify-start text-primary-700 hover:bg-primary-50/80"
+                            onClick={handleSelectAllColumns}
+                          >
+                            Select All
+                          </Button>
                           <hr className="border-primary-200/50 my-2" />
                           {optionalColumns.map((column) => (
                             <div
@@ -1271,7 +1242,7 @@ const StudentOnboard = () => {
                         <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w-[120px]">
                           Phone Number
                         </TableHead>
-                        <TableHead className="p-4 text-left text-base font-bold text-primary-900 w-[80px]">
+                        <TableHead className="p-4 text-left text-base font-bold text-primary-900 min-w-[80px]">
                           Actions
                         </TableHead>
                       </TableRow>
@@ -1295,29 +1266,29 @@ const StudentOnboard = () => {
                               />
                             </TableCell>
                           )}
-                          <TableCell className="p-4 text-left font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
+                          <TableCell className="p-4 text-left font-medium text-primary-900 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">
                             {student.name || "N/A"}
                           </TableCell>
                           {visibleColumns.batch && (
-                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
+                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
                               {student.batch || "-"}
                             </TableCell>
                           )}
                           {visibleColumns.courseName && (
-                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
+                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
                               {student.courseName || "N/A"}
                             </TableCell>
                           )}
-                          <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
+                          <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
                             {student.alignedInternship || "N/A"}
                           </TableCell>
                           {visibleColumns.internshipstartdate && (
-                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
+                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
                               {student.internshipstartdate || ""}
                             </TableCell>
                           )}
                           {visibleColumns.internshipCompletion && (
-                            <TableCell className="p-4 text-left text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
+                            <TableCell className="p-4 text-left text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
                               {student.isCompleted ? (
                                 <span className="text-red-600">
                                   {student.internshipenddate || "N/A"}
@@ -1328,7 +1299,7 @@ const StudentOnboard = () => {
                                     handleCompleteClick(student._id, index, student)
                                   }
                                   disabled={student.isCompleted}
-                                  className="px-2 py-1 bg-green-500 hover:bg-green-600 text-white rounded-full transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                                  className="px-2 py-1 bg-green-500 hover:bg-green-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                                 >
                                   Complete
                                 </Button>
@@ -1336,29 +1307,29 @@ const StudentOnboard = () => {
                             </TableCell>
                           )}
                           {visibleColumns.companyName && (
-                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
+                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">
                               {student.companyName || "N/A"}
                             </TableCell>
                           )}
                           {visibleColumns.skills && (
-                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
+                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">
                               {Array.isArray(student.skills)
                                 ? student.skills.join(", ")
                                 : student.skills || "N/A"}
                             </TableCell>
                           )}
                           {visibleColumns.hrRound && (
-                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
+                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
                               {student.hrRound || "N/A"}
                             </TableCell>
                           )}
                           {visibleColumns.techRound && (
-                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
+                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
                               {student.techRound || "N/A"}
                             </TableCell>
                           )}
                           {visibleColumns.resume && (
-                            <TableCell className="p-4 text-left text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
+                            <TableCell className="p-4 text-left text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
                               {student.resume ? (
                                 <a
                                   href={sanitizeInput(`http://localhost:5000/${student.resume}`)}
@@ -1374,14 +1345,14 @@ const StudentOnboard = () => {
                             </TableCell>
                           )}
                           {visibleColumns.hrContact && (
-                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
+                            <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[100px]">
                               {student.hrContact || "N/A"}
                             </TableCell>
                           )}
-                          <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-none">
+                          <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[150px]">
                             {student.email || "N/A"}
                           </TableCell>
-                          <TableCell className="p-4 text-left text-primary-800 whitespace-nowrap max-w-none">
+                          <TableCell className="p-4 text-left text-primary-800 text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
                             {student.phoneNo || "N/A"}
                           </TableCell>
                           <TableCell className="p-4 text-left">
@@ -1397,9 +1368,9 @@ const StudentOnboard = () => {
                                   />
                                 </Button>
                               </DropdownMenuTrigger>
-                              <DropdownMenuContent className="bg-white/ border-primary-100/50 rounded-xl shadow-xl p-2 bg-white/90 backdrop-blur-md">
+                              <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md">
                                 <DropdownMenuItem
-                                  className="flex items-center gap-2 p-2 hover:bg-primary/secondary/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform"
+                                  className="flex items-center gap-2 p-2 hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform"
                                   onClick={() => handleEdit(student)}
                                 >
                                   <Edit className="h-4 w-4 text-primary-600" />
@@ -1462,7 +1433,7 @@ const StudentOnboard = () => {
         open={showBulkDeleteDialog}
         onOpenChange={setShowBulkDeleteDialog}
       >
-        <DialogContent className="sm-max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
+        <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
           <DialogHeader>
             <DialogTitle className="text-primary-900">
               Confirm Bulk Deletion
@@ -1476,13 +1447,13 @@ const StudentOnboard = () => {
             <Button
               variant="outline"
               onClick={cancelBulkDelete}
-              className="bg-secondary/80 hover:bg-gray-400 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform"
+              className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
             >
               Cancel
             </Button>
             <Button
               onClick={confirmBulkDelete}
-              className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform"
+              className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105"
             >
               Delete
             </Button>

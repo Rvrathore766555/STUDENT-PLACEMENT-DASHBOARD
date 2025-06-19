@@ -1,4 +1,3 @@
-// Performance.jsx
 import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -372,20 +371,6 @@ function Performance() {
     });
   };
 
-  // Handle deselect all columns
-  const handleDeselectAllColumns = () => {
-    setColumnVisibility({
-      phoneNo: false,
-      startDate: false,
-      completionDate: false,
-      course: false,
-      hrRound: false,
-      techRound: false,
-      skills: false,
-      projectsDone: false,
-    });
-  };
-
   // Pagination calculations
   const totalPages = Math.ceil(students.length / rowsPerPage);
   const paginatedStudents = students.slice(
@@ -434,11 +419,6 @@ function Performance() {
     { key: "skills", label: "Skills", minWidth: "100px" },
     { key: "projectsDone", label: "Projects Done", minWidth: "100px" },
   ];
-
-  // Check if all columns are selected
-  const areAllColumnsSelected = Object.values(columnVisibility).every((value) => value);
-  // Check if all columns are deselected
-  const areAllColumnsDeselected = Object.values(columnVisibility).every((value) => !value);
 
   return (
     <main className="flex-1 p-6 bg-transparent overflow-auto relative">
@@ -576,24 +556,13 @@ function Performance() {
                       <div className="space-y-2">
                         <h4 className="text-sm font-semibold text-primary-900">Show Columns</h4>
                         <div className="flex justify-between">
-                          {!areAllColumnsSelected && (
-                            <Button
-                              variant="link"
-                              className="text-primary-500 hover:text-primary-600 p-0 text-sm"
-                              onClick={handleSelectAllColumns}
-                            >
-                              Select All
-                            </Button>
-                          )}
-                          {!areAllColumnsDeselected && (
-                            <Button
-                              variant="link"
-                              className="text-blue-500 hover:text-blue-600 p-0 text-sm"
-                              onClick={handleDeselectAllColumns}
-                            >
-                              Deselect All
-                            </Button>
-                          )}
+                          <Button
+                            variant="link"
+                            className="text-primary-500 hover:text-primary-600 p-0 text-sm"
+                            onClick={handleSelectAllColumns}
+                          >
+                            Select All
+                          </Button>
                         </div>
                         <div className="border-t border-primary-200/50 my-2"></div>
                         {optionalColumns.map((column) => (

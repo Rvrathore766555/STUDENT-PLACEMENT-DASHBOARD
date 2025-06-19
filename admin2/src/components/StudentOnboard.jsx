@@ -74,6 +74,7 @@ import {
   PaginationPageLabel,
 } from "@/components/ui/pagination";
 import { onboardSchema } from "./onboardvalidation";
+import SearchBar from "@/components/SearchBar"; // NEW: Import SearchBar component
 
 // Sanitize input to prevent XSS
 const sanitizeInput = (input) => {
@@ -114,6 +115,7 @@ const StudentOnboard = () => {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const tableRef = useRef(null);
   const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = useState(""); // NEW: State for search query
 
   // State to manage visible columns, all pre-selected by default
   const [visibleColumns, setVisibleColumns] = useState({
@@ -742,11 +744,24 @@ const StudentOnboard = () => {
     fetchStudents();
   }, []);
 
-  // Get paginated students
+  // NEW: Filter students based on search query
+  const filteredStudents = students.filter(
+    (student) =>
+      student.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      student.courseName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (Array.isArray(student.skills)
+        ? student.skills
+            .join(", ")
+            .toLowerCase()
+            .includes(searchQuery.toLowerCase())
+        : false)
+  );
+
+  // NEW: Update getPaginatedStudents to use filteredStudents
   const getPaginatedStudents = () => {
     const startIndex = (currentPage - 1) * rowsPerPage;
     const endIndex = startIndex + rowsPerPage;
-    return students.slice(startIndex, endIndex);
+    return filteredStudents.slice(startIndex, endIndex);
   };
 
   return (
@@ -1146,7 +1161,15 @@ const StudentOnboard = () => {
             </div>
           </CardHeader>
           <CardContent>
-            {students.length === 0 ? (
+            {/* NEW: Add SearchBar above the table */}
+            <div className="flex justify-start mb-1 w-[350px]">
+              <SearchBar
+                searchQuery={searchQuery}
+                setSearchQuery={setSearchQuery}
+                placeholder="Search by name, course, or skills..."
+              />
+            </div>
+            {filteredStudents.length === 0 ? ( // NEW: Update to use filteredStudents
               <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in backdrop-blur-sm">
                 No data available
               </p>
@@ -1392,7 +1415,7 @@ const StudentOnboard = () => {
                   </Table>
                 </div>
                 <Pagination
-                  totalItems={students.length}
+                  totalItems={filteredStudents.length} // NEW: Update to use filteredStudents
                   onPageChange={setCurrentPage}
                   onRowsPerPageChange={setRowsPerPage}
                 />

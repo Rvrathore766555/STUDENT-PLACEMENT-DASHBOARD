@@ -35,6 +35,7 @@ import {
   PaginationRowsPerPage,
   PaginationPageLabel,
 } from "@/components/ui/pagination";
+import SearchBar from "@/components/SearchBar"; // NEW: Import SearchBar component
 
 // Form validation schema for both create and edit forms
 const formSchema = z.object({
@@ -66,6 +67,7 @@ function Performance() {
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [currentPage, setCurrentPage] = useState(1); // Pagination state
   const [rowsPerPage, setRowsPerPage] = useState(10); // Number of rows per page
+  const [searchQuery, setSearchQuery] = useState(""); // NEW: State for search query
   const [columnVisibility, setColumnVisibility] = useState({
     phoneNo: true,
     startDate: true,
@@ -181,7 +183,7 @@ function Performance() {
 
   // Handle select all
   const handleSelectAll = () => {
-    const currentPageStudents = students.slice(
+    const currentPageStudents = filteredStudents.slice( // NEW: Use filteredStudents
       (currentPage - 1) * rowsPerPage,
       currentPage * rowsPerPage
     );
@@ -372,9 +374,22 @@ function Performance() {
     });
   };
 
-  // Pagination calculations
-  const totalPages = Math.ceil(students.length / rowsPerPage);
-  const paginatedStudents = students.slice(
+  // NEW: Filter students based on search query
+  const filteredStudents = students.filter(
+    (student) =>
+      student.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      student.courseName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (Array.isArray(student.skills)
+        ? student.skills
+            .join(", ")
+            .toLowerCase()
+            .includes(searchQuery.toLowerCase())
+        : false)
+  );
+
+  // NEW: Update pagination calculations to use filteredStudents
+  const totalPages = Math.ceil(filteredStudents.length / rowsPerPage);
+  const paginatedStudents = filteredStudents.slice(
     (currentPage - 1) * rowsPerPage,
     currentPage * rowsPerPage
   );
@@ -603,7 +618,15 @@ function Performance() {
             </div>
           </CardHeader>
           <CardContent>
-            {students.length === 0 ? (
+            {/* NEW: Add SearchBar above the table */}
+            <div className="flex justify-start mb-1 w-[350px]">
+              <SearchBar
+                searchQuery={searchQuery}
+                setSearchQuery={setSearchQuery}
+                placeholder="Search by name, course, or skills..."
+              />
+            </div>
+            {filteredStudents.length === 0 ? ( // NEW: Update to use filteredStudents
               <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
                 No data available
               </p>
@@ -737,7 +760,7 @@ function Performance() {
                     </TableBody>
                   </Table>
                 </div>
-                {students.length > 0 && (
+                {filteredStudents.length > 0 && ( // NEW: Update to use filteredStudents
                   <Pagination className="mt-4">
                     <PaginationRowsPerPage
                       value={rowsPerPage}
@@ -870,9 +893,7 @@ function Performance() {
                         >
                           <FormControl>
                             <SelectTrigger className="bg-white/90 border-primary-200/50 rounded-lg text-gray-900">
-                             
-
- <SelectValue placeholder="Select performance" />
+                              <SelectValue placeholder="Select performance" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent className="bg-white rounded-lg border-primary-200/50">

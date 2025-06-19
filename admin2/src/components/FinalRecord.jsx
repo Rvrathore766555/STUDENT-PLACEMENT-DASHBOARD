@@ -47,6 +47,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { finialRecordValidationSchema } from "./FinialRecordValidation";
 import { Link } from "react-router-dom";
+import SearchBar from "@/components/SearchBar"; // Added import
 
 const API_BASE_URL = "http://localhost:5000/api";
 
@@ -103,6 +104,7 @@ const FinalRecord = () => {
     techRound: true,
   });
   const [placementData, setPlacementData] = useState({});
+  const [searchQuery, setSearchQuery] = useState(""); // Added search state
 
   // React Hook Form for Create Form
   const createForm = useForm({
@@ -145,14 +147,31 @@ const FinalRecord = () => {
     fetchRecords();
   }, []);
 
+  // Filter records based on search query
+  const filteredRecords = useMemo(() => {
+    return records.filter(
+      (record) =>
+        record.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        false ||
+        record.courseName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        false ||
+        (Array.isArray(record.skills)
+          ? record.skills
+              .join(", ")
+              .toLowerCase()
+              .includes(searchQuery.toLowerCase())
+          : false)
+    );
+  }, [records, searchQuery]);
+
   // Pagination logic
-  const totalItems = records.length;
+  const totalItems = filteredRecords.length; // Updated to use filteredRecords
   const totalPages = Math.max(1, Math.ceil(totalItems / rowsPerPage));
   const currentData = useMemo(() => {
     const startIndex = (currentPage - 1) * rowsPerPage;
     const endIndex = Math.min(startIndex + rowsPerPage, totalItems);
-    return records.slice(startIndex, endIndex);
-  }, [records, currentPage, rowsPerPage, totalItems]);
+    return filteredRecords.slice(startIndex, endIndex); // Updated to use filteredRecords
+  }, [filteredRecords, currentPage, rowsPerPage, totalItems]);
 
   // Handle page change
   const handlePageChange = (newPage) => {
@@ -704,93 +723,100 @@ const FinalRecord = () => {
               </div>
             )}
             {!isCreateFormOpen && !isAdding && (
-              <div className="overflow-x-auto">
-                <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md content-table-auto w-full">
-                  <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
-                    <TableRow className="border-b border-primary-200/50">
-                      {showDeleteMode && (
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-left w-[50px]">
-                          <Checkbox
-                            checked={currentData.every((record) => selectedRows.includes(record._id))}
-                            onCheckedChange={handleSelectAll}
-                            className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                          />
+              <>
+                <div className="flex justify-start mb-1 w-[350px]">
+                  <SearchBar
+                    searchQuery={searchQuery}
+                    setSearchQuery={setSearchQuery}
+                    placeholder="Search by name, course, or skills..."
+                  />
+                </div>
+                <div className="overflow-x-auto">
+                  <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md content-table-auto w-full">
+                    <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
+                      <TableRow className="border-b border-primary-200/50">
+                        {showDeleteMode && (
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-left w-[50px]">
+                            <Checkbox
+                              checked={currentData.every((record) => selectedRows.includes(record._id))}
+                              onCheckedChange={handleSelectAll}
+                              className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                            />
+                          </TableHead>
+                        )}
+                        {displayedColumns.map((col) => (
+                          <TableHead
+                            key={col.key}
+                            className="p-4 text-base font-bold text-primary-900 text-left min-w-[80px]"
+                          >
+                            {col.label}
+                          </TableHead>
+                        ))}
+                        <TableHead className="p-4 text-base font-bold text-primary-900 text-left w-[80px]">
+                          Actions
                         </TableHead>
-                      )}
-                      {displayedColumns.map((col) => (
-                        <TableHead
-                          key={col.key}
-                          className="p-4 text-base font-bold text-primary-900 text-left min-w-[80px]"
-                        >
-                          {col.label}
-                        </TableHead>
-                      ))}
-                      <TableHead className="p-4 text-base font-bold text-primary-900 text-left w-[80px]">
-                        Actions
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {records.length === 0 ? (
-                      <TableRow>
-                        <TableCell
-                          colSpan={showDeleteMode ? displayedColumns.length + 2 : displayedColumns.length + 1}
-                          className="p-4 text-left text-primary-600 font-medium"
-                        >
-                          No data available
-                        </TableCell>
                       </TableRow>
-                    ) : (
-                      currentData.map((record) => (
-                        <TableRow key={record._id}>
-                          {showDeleteMode && (
-                            <TableCell className="p-4 text-left">
-                              <Checkbox
-                                checked={selectedRows.includes(record._id)}
-                                onCheckedChange={() => handleRowSelect(record._id)}
-                                className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                              />
-                            </TableCell>
-                          )}
-                          {displayedColumns.map((col) => (
-                            <TableCell key={col.key} className="p-4 text-left">
-                              {col.key === "skills"
-                                ? record[col.key]?.join(", ") || ""
-                                : record[col.key] || ""}
-                            </TableCell>
-                          ))}
-                          <TableCell className="p-4 text-left">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  className="hover:bg-primary-50/50 rounded-full p-2"
-                                >
-                                  <MoreVertical className="h-4 w-4 text-primary-600" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent>
-                                <DropdownMenuItem onClick={() => handleDelete(record._id)}>
-                                  <Trash2 className="h-4 w-4 mr-2" />
-                                  Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredRecords.length === 0 ? ( // Updated to check filteredRecords
+                        <TableRow>
+                          <TableCell
+                            colSpan={showDeleteMode ? displayedColumns.length + 2 : displayedColumns.length + 1}
+                            className="p-4 text-left text-primary-600 font-medium"
+                          >
+                            No data available
                           </TableCell>
                         </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-            {!isCreateFormOpen && !isAdding && (
-              <Pagination
-                totalItems={totalItems}
-                onPageChange={handlePageChange}
-                onRowsPerPageChange={handleRowsPerPageChange}
-                className="mt-6"
-              />
+                      ) : (
+                        currentData.map((record) => (
+                          <TableRow key={record._id}>
+                            {showDeleteMode && (
+                              <TableCell className="p-4 text-left">
+                                <Checkbox
+                                  checked={selectedRows.includes(record._id)}
+                                  onCheckedChange={() => handleRowSelect(record._id)}
+                                  className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                                />
+                              </TableCell>
+                            )}
+                            {displayedColumns.map((col) => (
+                              <TableCell key={col.key} className="p-4 text-left">
+                                {col.key === "skills"
+                                  ? record[col.key]?.join(", ") || ""
+                                  : record[col.key] || ""}
+                              </TableCell>
+                            ))}
+                            <TableCell className="p-4 text-left">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    className="hover:bg-primary-50/50 rounded-full p-2"
+                                  >
+                                    <MoreVertical className="h-4 w-4 text-primary-600" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                  <DropdownMenuItem onClick={() => handleDelete(record._id)}>
+                                    <Trash2 className="h-4 w-4 mr-2" />
+                                    Delete
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
+                <Pagination
+                  totalItems={totalItems}
+                  onPageChange={handlePageChange}
+                  onRowsPerPageChange={handleRowsPerPageChange}
+                  className="mt-6"
+                />
+              </>
             )}
           </CardContent>
         </Card>

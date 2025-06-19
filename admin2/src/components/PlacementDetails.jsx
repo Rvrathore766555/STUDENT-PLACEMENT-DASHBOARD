@@ -1,5 +1,6 @@
+
 import React, { useState, useEffect, useMemo } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -22,8 +23,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { MoreVertical, Trash2, Edit, Eye, Book } from "lucide-react";
-import { Toaster, toast } from "react-hot-toast";
+import { MoreVertical, Trash2, Edit, Eye, Book } from "lucide-react"; // FIXED: Restored Eye import
+import { toast, Toaster } from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useForm } from "react-hook-form";
@@ -49,6 +50,7 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { placementSchema } from "./PlacementValidation";
 import axios from "axios";
+import SearchBar from "@/components/SearchBar";
 
 // Backend API base URL
 const API_BASE_URL = "http://localhost:5000/api";
@@ -62,6 +64,7 @@ const PlacementDetails = () => {
   const [editingPlacement, setEditingPlacement] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [searchQuery, setSearchQuery] = useState("");
   const [visibleColumns, setVisibleColumns] = useState({
     phoneNo: true,
     startYear: true,
@@ -78,8 +81,6 @@ const PlacementDetails = () => {
   });
   const [countryCodes, setCountryCodes] = useState([]);
   const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
-
-  const navigate = useNavigate();
 
   // Fetch country codes
   useEffect(() => {
@@ -211,14 +212,29 @@ const PlacementDetails = () => {
     }
   }, [editingPlacement, editForm]);
 
+  // Filter placements based on search query
+  const filteredPlacements = useMemo(() => {
+    return placements.filter(
+      (placement) =>
+        placement.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        placement.courseName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (Array.isArray(placement.skills)
+          ? placement.skills
+              .join(", ")
+              .toLowerCase()
+              .includes(searchQuery.toLowerCase())
+          : false)
+    );
+  }, [placements, searchQuery]);
+
   // Pagination logic
-  const totalItems = placements.length;
+  const totalItems = filteredPlacements.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / rowsPerPage));
   const currentData = useMemo(() => {
     const startIndex = (currentPage - 1) * rowsPerPage;
     const endIndex = Math.min(startIndex + rowsPerPage, totalItems);
-    return placements.slice(startIndex, endIndex);
-  }, [placements, currentPage, rowsPerPage, totalItems]);
+    return filteredPlacements.slice(startIndex, endIndex);
+  }, [filteredPlacements, currentPage, rowsPerPage, totalItems]);
 
   // Handle page change
   const handlePageChange = (newPage) => {
@@ -431,7 +447,7 @@ const PlacementDetails = () => {
 
   // Handle update placement
   const handleUpdatePlacement = async (data) => {
-    console.log("Form data:", data); // Debug log
+    console.log("Form data:", data);
     try {
       const transformedData = {
         ...data,
@@ -962,8 +978,15 @@ const PlacementDetails = () => {
             </div>
           </CardHeader>
           <CardContent>
+            <div className="flex justify-start mb-2 w-[350px]">
+              <SearchBar
+                searchQuery={searchQuery}
+                setSearchQuery={setSearchQuery}
+                placeholder="Search by name, course, or skills..."
+              />
+            </div>
             <div className="overflow-x-auto">
-              <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md content-table-auto w-full">
+              <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md table-auto w-full"> {/* FIXED: Corrected className */}
                 <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
                   <TableRow className="border-b border-primary-200/50">
                     {showDeleteMode && (
@@ -1015,7 +1038,7 @@ const PlacementDetails = () => {
                         </Button>
                       </TableCell>
                     </TableRow>
-                  ) : placements.length === 0 ? (
+                  ) : filteredPlacements.length === 0 ? (
                     <TableRow>
                       <TableCell
                         colSpan={displayedColumns.length + (showDeleteMode ? 2 : 1)}
@@ -1098,12 +1121,36 @@ const PlacementDetails = () => {
                 </TableBody>
               </Table>
             </div>
-            <Pagination
-              totalItems={totalItems}
-              onPageChange={handlePageChange}
-              onRowsPerPageChange={handleRowsPerPageChange}
-              className="mt-6"
-            />
+            {filteredPlacements.length > 0 && (
+              <Pagination className="mt-6">
+                <PaginationRowsPerPage
+                  value={rowsPerPage}
+                  onChange={handleRowsPerPageChange}
+                />
+                <PaginationPageLabel
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                />
+                <PaginationContent>
+                  <PaginationFirst
+                    onClick={() => handlePageChange(1)}
+                    className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                  />
+                  <PaginationPrevious
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                  />
+                  <PaginationNext
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                  />
+                  <PaginationLast
+                    onClick={() => handlePageChange(totalPages)}
+                    className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                  />
+                </PaginationContent>
+              </Pagination>
+            )}
           </CardContent>
         </Card>
       )}

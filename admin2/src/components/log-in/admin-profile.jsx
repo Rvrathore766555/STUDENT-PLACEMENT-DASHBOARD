@@ -168,7 +168,7 @@ function AdminProfile({ setIsLoggedIn }) {
             </div>
 
             {/* Settings Card */}
-            <div className="bg-white rounded-lg shadow-sm p-6">
+            {/* <div className="bg-white rounded-lg shadow-sm p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Settings</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <button className="w-full text-center bg-blue-50 text-blue-600 px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-100 transition-colors duration-200">
@@ -181,7 +181,7 @@ function AdminProfile({ setIsLoggedIn }) {
                   Manage Two-Factor Authentication
                 </button>
               </div>
-            </div>
+            </div> */}
           </div>
         </div>
       </main>

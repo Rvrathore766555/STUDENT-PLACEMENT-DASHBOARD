@@ -163,10 +163,9 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   };
 
   const handleSelectAllColumns = () => {
-    const allSelected = optionalColumns.every((col) => visibleColumns[col.key]);
     const newVisibleColumns = {};
     optionalColumns.forEach((col) => {
-      newVisibleColumns[col.key] = !allSelected;
+      newVisibleColumns[col.key] = true;
     });
     setVisibleColumns(newVisibleColumns);
   };
@@ -491,11 +490,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                           className="text-primary-600 hover:text-primary-800"
                           onClick={handleSelectAllColumns}
                         >
-                          {optionalColumns.every(
-                            (col) => visibleColumns[col.key]
-                          )
-                            ? "Deselect All"
-                            : "Select All"}
+                          Select All
                         </Button>
                       </div>
                       {optionalColumns.map((col) => (

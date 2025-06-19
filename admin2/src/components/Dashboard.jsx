@@ -219,7 +219,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                   <li>
                     <Button
                       variant="ghost"
-                      className="w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
+                      className={`w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
+                        selectedView === null ? "bg-primary-700/70 text-white" : ""
+                      }`}
                       onClick={() => {
                         setSelectedView(null);
                         navigate("/dashboard");
@@ -233,7 +235,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <div>
                       <Button
                         variant="ghost"
-                        className="w-full justify-between items-center rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
+                        className={`w-full justify-between items-center rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
+                          isInternshipMenuOpen ? "bg-primary-700/70 text-white" : ""
+                        }`}
                         onClick={() => setIsInternshipMenuOpen(!isInternshipMenuOpen)}
                       >
                         <div className="flex items-center gap-3">
@@ -251,7 +255,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <li>
                             <Button
                               variant="ghost"
-                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
+                              className={`w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
+                                selectedView === "student-details" ? "bg-primary-700/70 text-white" : ""
+                              }`}
                               onClick={handleStudentDetailsClick}
                             >
                               <Users className="h-4 w-4 text-accent-400 mr-2" />
@@ -261,7 +267,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <li>
                             <Button
                               variant="ghost"
-                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
+                              className={`w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
+                                selectedView === "fetch-details" ? "bg-primary-700/70 text-white" : ""
+                              }`}
                               onClick={handleStudentOnboardClick}
                             >
                               <Users className="h-4 w-4 text-accent-400 mr-2" />
@@ -271,7 +279,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <li>
                             <Button
                               variant="ghost"
-                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
+                              className={`w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
+                                selectedView === "performance" ? "bg-primary-700/70 text-white" : ""
+                              }`}
                               onClick={handlePerformanceClick}
                             >
                               <Users className="h-4 w-4 text-accent-400 mr-2" />
@@ -286,7 +296,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <div>
                       <Button
                         variant="ghost"
-                        className="w-full justify-between rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
+                        className={`w-full justify-between rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
+                          isPlacementMenuOpen ? "bg-primary-700/70 text-white" : ""
+                        }`}
                         onClick={() => setIsPlacementMenuOpen(!isPlacementMenuOpen)}
                       >
                         <div className="flex items-center gap-3">
@@ -294,7 +306,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                           Placement
                         </div>
                         <ChevronDown
-                          className={`h-4 w-4 text-accent-400 transition-transform duration-300 ease-in-out-quart ${isPlacementMenuOpen ? "rotate-180" : ""}`}
+                          className={`h-4 w-4 text-accent-400 transition-transform duration-300 ease-in-out-quart ${
+                            isPlacementMenuOpen ? "rotate-180" : ""
+                          }`}
                         />
                       </Button>
                       {isPlacementMenuOpen && (
@@ -302,7 +316,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <li>
                             <Button
                               variant="ghost"
-                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
+                              className={`w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
+                                selectedView === "placement-details" ? "bg-primary-700/70 text-white" : ""
+                              }`}
                               onClick={handlePlacementDetailsClick}
                             >
                               <span className="ml-3">Placement Details</span>
@@ -311,7 +327,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <li>
                             <Button
                               variant="ghost"
-                              className="w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5"
+                              className={`w-full justify-start text-white font-medium hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
+                                selectedView === "final-record" ? "bg-primary-700/70 text-white" : ""
+                              }`}
                               onClick={handleFinalRecordClick}
                             >
                               <span className="ml-3">Final Record</span>
@@ -324,7 +342,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                   <li>
                     <Button
                       variant="ghost"
-                      className="w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md"
+                      className={`w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold hover:bg-primary-700/50 hover:text-white transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
+                        selectedView === "role" ? "bg-primary-700/70 text-white" : ""
+                      }`}
                       onClick={handleRoleClick}
                     >
                       <Users className="h-5 w-5 text-accent-400" />
@@ -338,7 +358,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
+                      className={`hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
+                        selectedView === null ? "bg-primary-700/70 text-white" : ""
+                      }`}
                       onClick={() => {
                         setSelectedView(null);
                         navigate("/dashboard");
@@ -351,7 +373,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
+                      className={`hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
+                        selectedView === "student-details" ? "bg-primary-700/70 text-white" : ""
+                      }`}
                       onClick={handleStudentDetailsClick}
                     >
                       <Users className="h-5 w-5 text-accent-400" />
@@ -361,7 +385,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
+                      className={`hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
+                        selectedView === "placement-details" ? "bg-primary-700/70 text-white" : ""
+                      }`}
                       onClick={handlePlacementDetailsClick}
                     >
                       <Briefcase className="h-5 w-5 text-accent-400" />
@@ -371,7 +397,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm"
+                      className={`hover:bg-primary-700/50 hover:text-white hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
+                        selectedView === "role" ? "bg-primary-700/70 text-white" : ""
+                      }`}
                       onClick={handleRoleClick}
                     >
                       <Users className="h-5 w-5 text-accent-400" />

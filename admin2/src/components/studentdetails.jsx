@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -835,11 +836,14 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
           </div>
         ) : (
           <>
-            <SearchBar
-              searchQuery={searchQuery}
-              setSearchQuery={setSearchQuery}
-              placeholder="Search by name, course, or skills..."
-            />
+            <div className="flex justify-start mb-1 w-[350px]">
+  <SearchBar
+    searchQuery={searchQuery}
+    setSearchQuery={setSearchQuery}
+    placeholder="Search by name, course, or skills..."
+  />
+  
+</div>
             {isLoading && (
               <div className="flex justify-center">
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary-600"></div>

@@ -4,6 +4,7 @@ const fs = require('fs');
 const { body, validationResult } = require('express-validator');
 const sanitizeHtml = require('sanitize-html');
 const pdfParse = require('pdf-parse');
+const axios = require('axios');
 
 const sanitizeInput = (input) => {
   if (typeof input === 'string') {
@@ -29,8 +30,39 @@ const sanitizeObject = (obj) => {
   return sanitized;
 };
 
-const validatePhoneNumber = (phoneNo) => {
-  return /^[6-9]\d{9}$/.test(phoneNo);
+// Fetch country codes and their validation patterns
+const getCountryCodes = async () => {
+  try {
+    const response = await axios.get("https://restcountries.com/v3.1/all?fields=name,idd");
+    return response.data
+      .map((country) => {
+        const code = country.idd.root + (country.idd.suffixes ? country.idd.suffixes[0] : "");
+        return {
+          code: code || "+00",
+          country: country.name.common,
+          phoneLength: code === "+91" ? 10 : code === "+1" ? 10 : code === "+44" ? 10 : code === "+61" ? 9 : code === "+81" ? 10 : code === "+86" ? 11 : code === "+33" ? 9 : code === "+49" ? 10 : code === "+55" ? 11 : 10,
+          pattern: code === "+91" ? /^[6-9]\d{9}$/ : code === "+1" ? /^\d{10}$/ : code === "+44" ? /^\d{10}$/ : code === "+61" ? /^\d{9}$/ : code === "+81" ? /^\d{10}$/ : code === "+86" ? /^\d{11}$/ : code === "+33" ? /^\d{9}$/ : code === "+49" ? /^\d{10}$/ : code === "+55" ? /^\d{11}$/ : /^\d{9,11}$/,
+        };
+      })
+      .filter((c) => c.code !== "+00")
+      .sort((a, b) => a.country.localeCompare(b.country));
+  } catch (error) {
+    console.error("Error fetching countries:", error);
+    return [
+      { code: "+91", country: "India", phoneLength: 10, pattern: /^[6-9]\d{9}$/ },
+      { code: "+1", country: "United States", phoneLength: 10, pattern: /^\d{10}$/ },
+      { code: "+44", country: "United Kingdom", phoneLength: 10, pattern: /^\d{10}$/ },
+    ];
+  }
+};
+
+const validatePhoneNumber = async (phoneNo, countryCode) => {
+  const countryCodes = await getCountryCodes();
+  const selectedCountry = countryCodes.find((c) => c.code === countryCode) || {
+    phoneLength: 10,
+    pattern: /^\d{10}$/,
+  };
+  return phoneNo.length === selectedCountry.phoneLength && selectedCountry.pattern.test(phoneNo);
 };
 
 const validateYear = (year) => {
@@ -90,10 +122,27 @@ exports.createInternship = [
     .trim()
     .notEmpty().withMessage('Email is required')
     .isEmail().withMessage('Invalid email format'),
+  body('phoneCountryCode')
+    .trim()
+    .notEmpty().withMessage('Phone country code is required')
+    .custom(async (value) => {
+      const countryCodes = await getCountryCodes();
+      if (!countryCodes.some(c => c.code === value)) {
+        throw new Error('Invalid phone country code');
+      }
+      return true;
+    }),
   body('phoneNo')
     .trim()
     .notEmpty().withMessage('Phone number is required')
-    .custom(validatePhoneNumber).withMessage('Phone number must be a valid 10-digit Indian number starting with 6-9'),
+    .custom(async (value, { req }) => {
+      if (!await validatePhoneNumber(value, req.body.phoneCountryCode)) {
+        const countryCodes = await getCountryCodes();
+        const selectedCountry = countryCodes.find(c => c.code === req.body.phoneCountryCode) || { phoneLength: 10, country: 'Unknown' };
+        throw new Error(`Phone number must be ${selectedCountry.phoneLength} digits and valid for ${selectedCountry.country}`);
+      }
+      return true;
+    }),
   body('batch')
     .notEmpty().withMessage('Batch year is required')
     .custom(validateYear).withMessage('Batch year must be between 2000 and 2030'),
@@ -148,11 +197,29 @@ exports.createInternship = [
     .notEmpty().withMessage('Domain is required')
     .isLength({ min: 3, max: 64 }).withMessage('Domain must be 3-64 characters long')
     .matches(/^[A-Za-z\s]+$/).withMessage('Domain can only contain letters and spaces'),
+  body('hrCountryCode')
+    .optional({ checkFalsy: true })
+    .trim()
+    .custom(async (value, { req }) => {
+      if (value) {
+        const countryCodes = await getCountryCodes();
+        if (!countryCodes.some(c => c.code === value)) {
+          throw new Error('Invalid HR country code');
+        }
+      }
+      return true;
+    }),
   body('hrContact')
     .optional({ checkFalsy: true })
     .trim()
-    .custom((value) => !value || validatePhoneNumber(value))
-    .withMessage('HR contact must be a valid 10-digit Indian number starting with 6-9'),
+    .custom(async (value, { req }) => {
+      if (value && !await validatePhoneNumber(value, req.body.hrCountryCode)) {
+        const countryCodes = await getCountryCodes();
+        const selectedCountry = countryCodes.find(c => c.code === req.body.hrCountryCode) || { phoneLength: 10, country: 'Unknown' };
+        throw new Error(`HR contact must be ${selectedCountry.phoneLength} digits and valid for ${selectedCountry.country}`);
+      }
+      return true;
+    }),
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -196,6 +263,7 @@ exports.createInternship = [
         name: req.body.name,
         email: req.body.email,
         phoneNo: req.body.phoneNo,
+        phoneCountryCode: req.body.phoneCountryCode,
         batch: parseInt(req.body.batch, 10),
         startYear: parseInt(req.body.startYear, 10),
         endYear: parseInt(req.body.endYear, 10),
@@ -207,6 +275,7 @@ exports.createInternship = [
         companyName: req.body.companyName,
         domain: req.body.domain,
         hrContact: req.body.hrContact || null,
+        hrCountryCode: req.body.hrContact ? req.body.hrCountryCode : null,
         resume: req.file.path,
       });
 
@@ -256,10 +325,27 @@ exports.updateInternship = [
     .trim()
     .notEmpty().withMessage('Email is required')
     .isEmail().withMessage('Invalid email format'),
+  body('phoneCountryCode')
+    .trim()
+    .notEmpty().withMessage('Phone country code is required')
+    .custom(async (value) => {
+      const countryCodes = await getCountryCodes();
+      if (!countryCodes.some(c => c.code === value)) {
+        throw new Error('Invalid phone country code');
+      }
+      return true;
+    }),
   body('phoneNo')
     .trim()
     .notEmpty().withMessage('Phone number is required')
-    .custom(validatePhoneNumber).withMessage('Phone number must be a valid 10-digit Indian number starting with 6-9'),
+    .custom(async (value, { req }) => {
+      if (!await validatePhoneNumber(value, req.body.phoneCountryCode)) {
+        const countryCodes = await getCountryCodes();
+        const selectedCountry = countryCodes.find(c => c.code === req.body.phoneCountryCode) || { phoneLength: 10, country: 'Unknown' };
+        throw new Error(`Phone number must be ${selectedCountry.phoneLength} digits and valid for ${selectedCountry.country}`);
+      }
+      return true;
+    }),
   body('batch')
     .notEmpty().withMessage('Batch year is required')
     .custom(validateYear).withMessage('Batch year must be between 2000 and 2030'),
@@ -314,11 +400,29 @@ exports.updateInternship = [
     .notEmpty().withMessage('Domain is required')
     .isLength({ min: 3, max: 64 }).withMessage('Domain must be 3-64 characters long')
     .matches(/^[A-Za-z\s]+$/).withMessage('Domain can only contain letters and spaces'),
+  body('hrCountryCode')
+    .optional({ checkFalsy: true })
+    .trim()
+    .custom(async (value, { req }) => {
+      if (value) {
+        const countryCodes = await getCountryCodes();
+        if (!countryCodes.some(c => c.code === value)) {
+          throw new Error('Invalid HR country code');
+        }
+      }
+      return true;
+    }),
   body('hrContact')
     .optional({ checkFalsy: true })
     .trim()
-    .custom((value) => !value || validatePhoneNumber(value))
-    .withMessage('HR contact must be a valid 10-digit Indian number starting with 6-9'),
+    .custom(async (value, { req }) => {
+      if (value && !await validatePhoneNumber(value, req.body.hrCountryCode)) {
+        const countryCodes = await getCountryCodes();
+        const selectedCountry = countryCodes.find(c => c.code === req.body.hrCountryCode) || { phoneLength: 10, country: 'Unknown' };
+        throw new Error(`HR contact must be ${selectedCountry.phoneLength} digits and valid for ${selectedCountry.country}`);
+      }
+      return true;
+    }),
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
@@ -375,6 +479,7 @@ exports.updateInternship = [
         name: req.body.name,
         email: req.body.email,
         phoneNo: req.body.phoneNo,
+        phoneCountryCode: req.body.phoneCountryCode,
         batch: parseInt(req.body.batch, 10),
         startYear: parseInt(req.body.startYear, 10),
         endYear: parseInt(req.body.endYear, 10),
@@ -386,6 +491,7 @@ exports.updateInternship = [
         companyName: req.body.companyName,
         domain: req.body.domain,
         hrContact: req.body.hrContact || null,
+        hrCountryCode: req.body.hrContact ? req.body.hrCountryCode : null,
         resume: resumePath,
       });
 

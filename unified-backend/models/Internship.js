@@ -13,10 +13,15 @@ const internshipSchema = new mongoose.Schema({
     required: [true, 'Email is required'],
     match: [/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, 'Invalid email format'],
   },
+  phoneCountryCode: {
+    type: String,
+    required: [true, 'Phone country code is required'],
+    match: [/^\+\d{1,4}$/, 'Invalid phone country code format'],
+  },
   phoneNo: {
     type: String,
     required: [true, 'Phone number is required'],
-    match: [/^[6-9]\d{9}$/, 'Phone number must be a valid 10-digit Indian number starting with 6-9'],
+    match: [/^\d{9,11}$/, 'Phone number must be 9-11 digits'],
   },
   batch: {
     type: Number,
@@ -98,9 +103,14 @@ const internshipSchema = new mongoose.Schema({
     maxlength: [64, 'Domain cannot exceed 64 characters'],
     match: [/^[A-Za-z\s]+$/, 'Domain can only contain letters and spaces'],
   },
+  hrCountryCode: {
+    type: String,
+    match: [/^\+\d{1,4}$/, 'Invalid HR country code format'],
+    default: null,
+  },
   hrContact: {
     type: String,
-    match: [/^[6-9]\d{9}$/, 'HR contact must be a valid 10-digit Indian number starting with 6-9'],
+    match: [/^\d{9,11}$/, 'HR contact must be 9-11 digits'],
     default: null,
   },
   createdAt: {

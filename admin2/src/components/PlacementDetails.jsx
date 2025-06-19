@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -491,13 +491,11 @@ const PlacementDetails = () => {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem>
-                  <BreadcrumbLink
-                    href="#"
-                    onClick={() => navigate("/")}
-                    className="flex items-center gap-2 cursor-pointer"
-                  >
-                    <Book className="h-4 w-4 text-primary-600" />
-                    Dashboard
+                  <BreadcrumbLink asChild>
+                    <Link to="/dashboard" className="flex items-center gap-2">
+                      <Book className="h-4 w-4 text-primary-600" />
+                      Dashboard
+                    </Link>
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
@@ -813,13 +811,11 @@ const PlacementDetails = () => {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem>
-                  <BreadcrumbLink
-                    href="#"
-                    onClick={() => navigate("/")}
-                    className="flex items-center gap-2 cursor-pointer"
-                  >
-                    <Book className="h-4 w-4 text-primary-600" />
-                    Dashboard
+                  <BreadcrumbLink asChild>
+                    <Link to="/dashboard" className="flex items-center gap-2">
+                      <Book className="h-4 w-4 text-primary-600" />
+                      Dashboard
+                    </Link>
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />

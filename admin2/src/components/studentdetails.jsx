@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -66,6 +67,7 @@ import {
 } from "@/components/ui/pagination";
 import DOMPurify from "dompurify";
 import { schema } from "./studentdetailsvalidation";
+import SearchBar from "@/components/SearchBar";
 
 function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen, isLoading, error }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -98,6 +100,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [editFormData, setEditFormData] = useState({});
   const [formErrors, setFormErrors] = useState({});
+  const [searchQuery, setSearchQuery] = useState("");
 
   const API_BASE_URL = "http://localhost:5000/api/internships";
 
@@ -135,7 +138,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   const handleSelectAll = () => {
     const startIndex = (currentPage - 1) * rowsPerPage;
     const endIndex = startIndex + rowsPerPage;
-    const currentPageItems = sortedInternships.slice(startIndex, endIndex);
+    const currentPageItems = filteredInternships.slice(startIndex, endIndex);
 
     const allSelectedOnPage = currentPageItems.every((item) =>
       selectedRows.includes(item._id)
@@ -401,14 +404,21 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
         if (sortDirection === "asc") {
           return fieldA.toString().localeCompare(fieldB.toString());
         } else {
-          return fieldB.toString().localeCompare(fieldA.toString());
+          return fieldB.toString().localeCompare(fieldB.toString());
         }
       })
     : [];
 
+  // Filter internships based on search query
+  const filteredInternships = sortedInternships.filter(item =>
+    (item.name?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
+    (item.courseName?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
+    (Array.isArray(item.skills) ? item.skills.join(", ").toLowerCase().includes(searchQuery.toLowerCase()) : false)
+  );
+
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = startIndex + rowsPerPage;
-  const paginatedInternships = sortedInternships.slice(startIndex, endIndex);
+  const paginatedInternships = filteredInternships.slice(startIndex, endIndex);
 
   return (
     <Card className="card-hover border-primary-100/50 backdrop-blur-md">
@@ -417,13 +427,11 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
           <Breadcrumb>
             <BreadcrumbList>
               <BreadcrumbItem>
-                <BreadcrumbLink
-                  href="#"
-                  onClick={() => setSelectedView(null)}
-                  className="flex items-center gap-2 cursor-pointer"
-                >
-                  <Book className="h-4 w-4 text-primary-600" />
-                  Dashboard
+                <BreadcrumbLink asChild>
+                  <Link to="/dashboard" className="flex items-center gap-2">
+                    <Book className="h-4 w-4 text-primary-600" />
+                    Dashboard
+                  </Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
@@ -827,6 +835,11 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
           </div>
         ) : (
           <>
+            <SearchBar
+              searchQuery={searchQuery}
+              setSearchQuery={setSearchQuery}
+              placeholder="Search by name, course, or skills..."
+            />
             {isLoading && (
               <div className="flex justify-center">
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary-600"></div>
@@ -842,12 +855,12 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 Error: Invalid internship data format
               </p>
             )}
-            {!isLoading && !error && Array.isArray(internships) && internships.length === 0 && (
+            {!isLoading && !error && Array.isArray(internships) && filteredInternships.length === 0 && (
               <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
                 No data available
               </p>
             )}
-            {!isLoading && !error && Array.isArray(internships) && internships.length > 0 && (
+            {!isLoading && !error && Array.isArray(internships) && filteredInternships.length > 0 && (
               <>
                 <div className="overflow-x-auto">
                   <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md">
@@ -989,7 +1002,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                   </Table>
                 </div>
                 <Pagination
-                  totalItems={sortedInternships.length}
+                  totalItems={filteredInternships.length}
                   onPageChange={(page) => setCurrentPage(page)}
                   onRowsPerPageChange={(rows) => {
                     setRowsPerPage(rows);

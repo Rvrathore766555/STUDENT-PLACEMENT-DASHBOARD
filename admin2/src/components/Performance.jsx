@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
@@ -513,16 +514,11 @@ function Performance() {
               <Breadcrumb>
                 <BreadcrumbList>
                   <BreadcrumbItem>
-                    <BreadcrumbLink
-                      onClick={() => {
-                        setView("table");
-                        setSelectedStudentId(null);
-                        setNameSuggestions([]);
-                      }}
-                      className="flex items-center gap-2 cursor-pointer"
-                    >
-                      <Award className="h-4 w-4 text-primary" />
-                      Dashboard
+                    <BreadcrumbLink asChild>
+                      <Link to="/dashboard" className="flex items-center gap-2">
+                        <Award className="h-4 w-4 text-primary" />
+                        Dashboard
+                      </Link>
                     </BreadcrumbLink>
                   </BreadcrumbItem>
                   <BreadcrumbSeparator />
@@ -782,16 +778,11 @@ function Performance() {
               <Breadcrumb>
                 <BreadcrumbList>
                   <BreadcrumbItem>
-                    <BreadcrumbLink
-                      onClick={() => {
-                        setView("table");
-                        setSelectedStudentId(null);
-                        setNameSuggestions([]);
-                      }}
-                      className="flex items-center gap-2 cursor-pointer"
-                    >
-                      <Award className="h-4 w-4 text-primary-600" />
-                      Dashboard
+                    <BreadcrumbLink asChild>
+                      <Link to="/dashboard" className="flex items-center gap-2">
+                        <Award className="h-4 w-4 text-primary-600" />
+                        Dashboard
+                      </Link>
                     </BreadcrumbLink>
                   </BreadcrumbItem>
                   <BreadcrumbSeparator />
@@ -879,7 +870,9 @@ function Performance() {
                         >
                           <FormControl>
                             <SelectTrigger className="bg-white/90 border-primary-200/50 rounded-lg text-gray-900">
-                              <SelectValue placeholder="Select performance" />
+                             
+
+ <SelectValue placeholder="Select performance" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent className="bg-white rounded-lg border-primary-200/50">

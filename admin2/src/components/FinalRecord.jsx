@@ -46,6 +46,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { finialRecordValidationSchema } from "./FinialRecordValidation";
+import { Link } from "react-router-dom";
 
 const API_BASE_URL = "http://localhost:5000/api";
 
@@ -438,13 +439,11 @@ const FinalRecord = () => {
               <Breadcrumb>
                 <BreadcrumbList>
                   <BreadcrumbItem>
-                    <BreadcrumbLink
-                      href="#"
-                      onClick={() => {}}
-                      className="flex items-center gap-2 cursor-pointer"
-                    >
-                      <Book className="h-4 w-4 text-primary-600" />
-                      Dashboard
+                    <BreadcrumbLink asChild>
+                      <Link to="/dashboard" className="flex items-center gap-2">
+                        <Book className="h-4 w-4 text-primary-600" />
+                        Dashboard
+                      </Link>
                     </BreadcrumbLink>
                   </BreadcrumbItem>
                   <BreadcrumbSeparator />

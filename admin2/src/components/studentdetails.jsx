@@ -98,17 +98,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [editFormData, setEditFormData] = useState({});
   const [formErrors, setFormErrors] = useState({});
-  const [user, setUser] = useState(JSON.parse(localStorage.getItem("user") || "{}"));
-
-  // Permission checks (must be outside conditional rendering)
-  const canView = user?.role?.permissions?.["StudentDetail"]?.includes("View") || false;
-  const canCreate = user?.role?.permissions?.["StudentDetail"]?.includes("Create") || false;
-  const canUpdate = user?.role?.permissions?.["StudentDetail"]?.includes("Update") || false;
-  const canDelete = user?.role?.permissions?.["StudentDetail"]?.includes("Delete") || false;
-
-  useEffect(() => {
-    console.log("Internships received in StudentDetails:", internships);
-  }, [internships]);
 
   const API_BASE_URL = "http://localhost:5000/api/internships";
 
@@ -126,9 +115,9 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     { key: "domain", label: "Domain" },
   ];
 
-  if (!canView) {
-    return <div>You do not have permission to view this page.</div>;
-  }
+  useEffect(() => {
+    console.log("Internships received in StudentDetails:", internships);
+  }, [internships]);
 
   const showToast = (message, type = "success") => {
     setToastState({ show: true, message, type });
@@ -182,10 +171,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   };
 
   const handleAddDetails = () => {
-    if (!canCreate) {
-      showToast("You do not have permission to add details", "error");
-      return;
-    }
     setIsAddingDetails(true);
     setIsEditing(false);
     setSelectedInternship(null);
@@ -201,10 +186,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   };
 
   const handleEditClick = (internship) => {
-    if (!canUpdate) {
-      showToast("You do not have permission to edit details", "error");
-      return;
-    }
     setSelectedInternship(internship);
     setEditFormData({
       name: internship.name || "",
@@ -229,20 +210,14 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   };
 
   const handleDeleteClick = (internshipId) => {
-    if (!canDelete) {
-      showToast("You do not have permission to delete details", "error");
-      return;
-    }
     setInternshipToDelete(internshipId);
     setIsDeleteModalOpen(true);
   };
 
   const handleBulkDeleteClick = () => {
-    if (!canDelete || selectedRows.length === 0) {
-      showToast("You do not have permission to delete details or no rows selected", "error");
-      return;
+    if (selectedRows.length > 0) {
+      setIsBulkDeleteModalOpen(true);
     }
-    setIsBulkDeleteModalOpen(true);
   };
 
   const handleConfirmDelete = async () => {
@@ -413,6 +388,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     }
   };
 
+  // Ensure internships is an array before sorting
   const sortedInternships = Array.isArray(internships)
     ? [...internships].sort((a, b) => {
         const fieldA = a[sortField] || "";
@@ -490,8 +466,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 <Button
                   className="btn-primary flex items-center gap-2"
                   onClick={handleAddDetails}
-                  disabled={!canCreate}
-                  title={!canCreate ? "You do not have permission to add details" : ""}
                 >
                   Add Details
                 </Button>
@@ -546,8 +520,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 <Button
                   className="bg-destructive hover:bg-destructive-500 text-white flex items-center gap-2"
                   onClick={handleBulkDeleteClick}
-                  disabled={!canDelete || selectedRows.length === 0}
-                  title={!canDelete ? "You do not have permission to delete details" : selectedRows.length === 0 ? "No rows selected" : ""}
+                  disabled={selectedRows.length === 0}
                 >
                   <Trash2 className="h-4 w-4" />
                   Delete
@@ -837,8 +810,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
               <Button
                 onClick={handleEditSubmit}
                 className="btn-primary"
-                disabled={!canUpdate}
-                title={!canUpdate ? "You do not have permission to save changes" : ""}
               >
                 Save Changes
               </Button>
@@ -996,8 +967,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                                 <DropdownMenuItem
                                   className="flex items-center gap-2 p-2 hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
                                   onClick={() => handleEditClick(item)}
-                                  disabled={!canUpdate}
-                                  title={!canUpdate ? "You do not have permission to edit" : ""}
                                 >
                                   <Edit className="h-4 w-4 text-primary-600" />
                                   Edit
@@ -1007,8 +976,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                                   onClick={() =>
                                     handleDeleteClick(item._id)
                                   }
-                                  disabled={!canDelete}
-                                  title={!canDelete ? "You do not have permission to delete" : ""}
                                 >
                                   <Trash2 className="h-4 w-4 text-destructive" />
                                   Delete

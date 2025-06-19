@@ -9,14 +9,13 @@ const {
     deleteStudent,
     markAsComplete,
 } = require("../controllers/studentController");
-const { restrictTo } = require("../middleware/authMiddleware");
 
-router.get("/", restrictTo("StudentDetail:View"), getAllStudents);
-router.get("/:id", restrictTo("StudentDetail:View"), getStudentById);
-router.post("/", restrictTo("StudentDetail:Create"), createStudent);
-router.put("/:id", restrictTo("StudentDetail:Update"), updateStudent);
-router.patch("/:id", restrictTo("StudentDetail:Update"), updateStudent);
-router.delete("/:id", restrictTo("StudentDetail:Delete"), deleteStudent);
-router.put("/complete/:id", restrictTo("StudentDetail:Update"), markAsComplete);
+router.get("/", getAllStudents);
+router.get("/:id", getStudentById);
+router.post("/", createStudent);
+router.put("/:id", updateStudent);
+router.patch("/:id", updateStudent);
+router.delete("/:id", deleteStudent);
+router.put("/complete/:id", markAsComplete);
 
 module.exports = router;

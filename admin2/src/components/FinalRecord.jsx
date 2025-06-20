@@ -105,6 +105,8 @@ const FinalRecord = () => {
   });
   const [placementData, setPlacementData] = useState({});
   const [searchQuery, setSearchQuery] = useState("");
+  const [startDate, setStartDate] = useState(null);
+  const [endDate, setEndDate] = useState(null);
   const [isCustomCompany, setIsCustomCompany] = useState(false);
 
   // React Hook Form for Create Form
@@ -121,6 +123,17 @@ const FinalRecord = () => {
     resolver: finialRecordValidationSchema,
   });
   const { register, watch, setValue, reset, handleSubmit, formState: { errors } } = createForm;
+
+  // Parse date string in DD/MM/YYYY format
+  const parseDateString = (dateString) => {
+    if (
+      !dateString ||
+      !/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/.test(dateString)
+    )
+      return null;
+    const [day, month, year] = dateString.split("/").map(Number);
+    return new Date(year, month - 1, day);
+  };
 
   // Fetch records from backend
   useEffect(() => {
@@ -148,22 +161,33 @@ const FinalRecord = () => {
     fetchRecords();
   }, []);
 
-  // Filter records based on search query
+  // Filter records based on search query and dates
   const filteredRecords = useMemo(() => {
-    return records.filter(
-      (record) =>
+    return records.filter((record) => {
+      const matchesSearch =
         record.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        false ||
         record.courseName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        false ||
         (Array.isArray(record.skills)
           ? record.skills
               .join(", ")
               .toLowerCase()
               .includes(searchQuery.toLowerCase())
-          : false)
-    );
-  }, [records, searchQuery]);
+          : false);
+
+      const recordStartDate = parseDateString(record.internshipstartdate);
+      const recordCompletionDate = parseDateString(record.internshipCompletionDate);
+
+      let matchesDate = true;
+      if (startDate && recordStartDate) {
+        matchesDate = matchesDate && recordStartDate >= startDate;
+      }
+      if (endDate && recordCompletionDate) {
+        matchesDate = matchesDate && recordCompletionDate <= endDate;
+      }
+
+      return matchesSearch && matchesDate;
+    });
+  }, [records, searchQuery, startDate, endDate]);
 
   // Pagination logic
   const totalItems = filteredRecords.length;
@@ -189,6 +213,14 @@ const FinalRecord = () => {
       setCurrentPage(1);
       setSelectedRows([]);
     }
+  };
+
+  // Reset filters
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setStartDate(null);
+    setEndDate(null);
+    setCurrentPage(1);
   };
 
   // Toggle delete mode
@@ -773,11 +805,16 @@ const FinalRecord = () => {
             )}
             {!isCreateFormOpen && !isAdding && (
               <>
-                <div className="flex justify-start mb-1 w-[350px]">
+                <div className="flex justify-start mb-4 w-[800px]">
                   <SearchBar
                     searchQuery={searchQuery}
                     setSearchQuery={setSearchQuery}
                     placeholder="Search by name, course, or skills..."
+                    startDate={startDate}
+                    setStartDate={setStartDate}
+                    endDate={endDate}
+                    setEndDate={setEndDate}
+                    handleResetFilters={handleResetFilters}
                   />
                 </div>
                 <div className="overflow-x-auto">

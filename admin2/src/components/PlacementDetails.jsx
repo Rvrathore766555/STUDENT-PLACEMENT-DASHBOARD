@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -64,6 +63,8 @@ const PlacementDetails = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [searchQuery, setSearchQuery] = useState("");
+  const [startDate, setStartDate] = useState(null); // NEW: State for start date
+  const [endDate, setEndDate] = useState(null); // NEW: State for end date
   const [visibleColumns, setVisibleColumns] = useState({
     phoneNo: true,
     startYear: true,
@@ -80,6 +81,17 @@ const PlacementDetails = () => {
   });
   const [countryCodes, setCountryCodes] = useState([]);
   const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
+
+  // NEW: Parse date string in DD/MM/YYYY format
+  const parseDateString = (dateString) => {
+    if (
+      !dateString ||
+      !/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/.test(dateString)
+    )
+      return null;
+    const [day, month, year] = dateString.split("/").map(Number);
+    return new Date(year, month - 1, day);
+  };
 
   useEffect(() => {
     const fetchCountryCodes = async () => {
@@ -195,7 +207,7 @@ const PlacementDetails = () => {
         resume: editingPlacement.resume || "",
         hrRound: editingPlacement.hrRound || "",
         techRound: editingPlacement.techRound || "",
-        alignedInternship: editingPlacement.alignedInternship || "",
+        alignedInternship: editingPlacement.alignInternship || "",
         companyName: editingPlacement.companyName || "",
         domain: editingPlacement.domain || "",
         internshipstartdate: editingPlacement.internshipstartdate || "",
@@ -207,9 +219,10 @@ const PlacementDetails = () => {
     }
   }, [editingPlacement, editForm]);
 
+  // NEW: Filter placements with search query and date range
   const filteredPlacements = useMemo(() => {
-    return placements.filter(
-      (placement) =>
+    return placements.filter((placement) => {
+      const matchesSearch =
         placement.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         placement.courseName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (Array.isArray(placement.skills)
@@ -217,9 +230,22 @@ const PlacementDetails = () => {
               .join(", ")
               .toLowerCase()
               .includes(searchQuery.toLowerCase())
-          : false)
-    );
-  }, [placements, searchQuery]);
+          : false);
+
+      const placementStartDate = parseDateString(placement.internshipstartdate);
+      const placementEndDate = parseDateString(placement.internshipenddate);
+
+      let matchesDate = true;
+      if (startDate && placementStartDate) {
+        matchesDate = matchesDate && placementStartDate >= startDate;
+      }
+      if (endDate && placementEndDate) {
+        matchesDate = matchesDate && placementEndDate <= endDate;
+      }
+
+      return matchesSearch && matchesDate;
+    });
+  }, [placements, searchQuery, startDate, endDate]);
 
   const totalItems = filteredPlacements.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / rowsPerPage));
@@ -489,6 +515,14 @@ const PlacementDetails = () => {
       console.error("Error in handleSelectAllColumns:", err);
       toast.error("An error occurred while selecting all columns");
     }
+  };
+
+  // NEW: Reset filters
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setStartDate(null);
+    setEndDate(null);
+    setCurrentPage(1);
   };
 
   const allColumns = [
@@ -956,11 +990,16 @@ const PlacementDetails = () => {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="flex justify-start mb-2 w-[350px]">
+            <div className="flex justify-start mb-2 w-[800px]">
               <SearchBar
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
                 placeholder="Search by name, course, or skills..."
+                startDate={startDate}
+                setStartDate={setStartDate}
+                endDate={endDate}
+                setEndDate={setEndDate}
+                onReset={handleResetFilters}
               />
             </div>
             <div className="overflow-x-auto">

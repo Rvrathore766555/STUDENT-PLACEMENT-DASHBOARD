@@ -1,3 +1,4 @@
+// Role.js
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 
@@ -7,7 +8,7 @@ const roleSchema = new mongoose.Schema({
         required: [true, "Role name is required"],
         unique: true,
         trim: true,
-        lowercase: true, // Ensure name is stored in lowercase
+        lowercase: true,
     },
     email: {
         type: String,
@@ -28,8 +29,9 @@ const roleSchema = new mongoose.Schema({
         default: "active",
     },
     permissions: {
-        type: Object,
-        default: {},
+        type: [mongoose.Schema.Types.ObjectId],
+        ref: 'Permission',
+        default: [],
     },
 }, { timestamps: true });
 
@@ -41,7 +43,7 @@ roleSchema.pre("save", async function(next) {
     if (this.isModified("password")) {
         const salt = await bcrypt.genSalt(10);
         this.password = await bcrypt.hash(this.password, salt);
-        console.log("Hashed password for role:", this.email); // Debugging log
+        console.log("Hashed password for role:", this.email);
     }
     next();
 });
@@ -49,7 +51,7 @@ roleSchema.pre("save", async function(next) {
 // Method to compare passwords
 roleSchema.methods.comparePassword = async function(password) {
     const isMatch = await bcrypt.compare(password, this.password);
-    console.log("Comparing password for email:", this.email, "Match:", isMatch); // Debugging log
+    console.log("Comparing password for email:", this.email, "Match:", isMatch);
     return isMatch;
 };
 

@@ -1,5 +1,6 @@
+// roleController.js
 const Role = require("../models/Role");
-const bcrypt = require("bcryptjs");
+const Permission = require("../models/Permission");
 const asyncHandler = require("express-async-handler");
 
 // Create a new role
@@ -22,12 +23,11 @@ const createRole = asyncHandler(async(req, res) => {
         throw new Error("Role with this email already exists");
     }
 
-    // Check if permissions object has any non-empty arrays
-    let cleanedPermissions = permissions || {};
-    if (permissions) {
-        cleanedPermissions = Object.fromEntries(
-            Object.entries(permissions).filter(([_, perms]) => perms.length > 0)
-        );
+    // Validate permissions exist
+    const validPermissions = await Permission.find({ _id: { $in: permissions } });
+    if (validPermissions.length !== permissions.length) {
+        res.status(400);
+        throw new Error("One or more permission IDs are invalid");
     }
 
     // Create new role
@@ -36,7 +36,7 @@ const createRole = asyncHandler(async(req, res) => {
         email: email.toLowerCase(),
         password,
         status,
-        permissions: cleanedPermissions,
+        permissions: permissions || [],
     });
 
     // Log the created role for debugging
@@ -56,7 +56,7 @@ const createRole = asyncHandler(async(req, res) => {
 
 // Get all roles
 const getAllRoles = asyncHandler(async(req, res) => {
-    const roles = await Role.find().select("-password"); // Exclude password field
+    const roles = await Role.find().select("-password").populate('permissions', 'name');
     res.status(200).json({
         success: true,
         data: roles.map(role => ({
@@ -64,7 +64,7 @@ const getAllRoles = asyncHandler(async(req, res) => {
             name: role.name,
             email: role.email,
             status: role.status,
-            permissions: role.permissions,
+            permissions: role.permissions.map(perm => perm.name),
         })),
     });
 });

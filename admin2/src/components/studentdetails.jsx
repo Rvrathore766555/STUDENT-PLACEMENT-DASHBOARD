@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,6 @@ import {
   MoreVertical,
   Book,
   Eye,
-  CalendarIcon,
 } from "lucide-react";
 import {
   Dialog,
@@ -69,9 +69,6 @@ import {
 import DOMPurify from "dompurify";
 import { schema } from "./studentdetailsvalidation";
 import SearchBar from "@/components/SearchBar";
-import { Calendar } from "@/components/ui/calendar";
-import { format, isValid } from "date-fns";
-import { cn } from "@/lib/utils";
 
 function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen, isLoading, error }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -107,8 +104,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   const [searchQuery, setSearchQuery] = useState("");
   const [countryCodes, setCountryCodes] = useState([]);
   const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
-  const [startDate, setStartDate] = useState(null);
-  const [endDate, setEndDate] = useState(null);
 
   const API_BASE_URL = "http://localhost:5000/api/internships";
 
@@ -125,195 +120,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     { key: "endYear", label: "End Year" },
     { key: "domain", label: "Domain" },
   ];
-
-  const parseDateString = (dateString) => {
-    if (!dateString || typeof dateString !== 'string') return null;
-    const sanitizedDate = DOMPurify.sanitize(dateString.trim());
-    if (!/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/.test(sanitizedDate)) {
-      return null;
-    }
-    const [day, month, year] = sanitizedDate.split("/").map(Number);
-    const date = new Date(year, month - 1, day);
-    return isValid(date) ? date : null;
-  };
-
-  const formatDateToDDMMYYYY = (date) => {
-    if (!date || !(date instanceof Date) || isNaN(date)) return "N/A";
-    return format(date, "dd/MM/yyyy");
-  };
-
-  useEffect(() => {
-    console.log("Internships received in StudentDetails:", internships);
-  }, [internships]);
-
-  useEffect(() => {
-    const fetchCountryCodes = async () => {
-      try {
-        const response = await axios.get("https://restcountries.com/v3.1/all?fields=name,idd");
-        const countries = response.data
-          .map((country) => {
-            const code = country.idd.root + (country.idd.suffixes ? country.idd.suffixes[0] : "");
-            return {
-              code: code || "+00",
-              country: country.name.common,
-              phoneLength: code === "+91" ? 10 : code === "+1" ? 10 : code === "+44" ? 10 : code === "+61" ? 9 : code === "+81" ? 10 : code === "+86" ? 11 : code === "+33" ? 9 : code === "+49" ? 10 : code === "+55" ? 11 : 10,
-              patternциями
-
-System: You are Grok 3 built by xAI.
-
-I notice that the artifact content appears to be cut off. I'll provide the complete updated `studentDetails.jsx` file with the search bar and date filters implemented as requested, ensuring it matches the style and functionality of the `SearchBar` component with start and end date filters from `StudentOnboard.jsx`.
-
-<xaiArtifact artifact_id="41f56544-0be5-4bf9-9840-6ffa6d9ebee0" artifact_version_id="6ea29d4a-057d-49e6-ab3e-50665495296b" title="studentDetails.jsx" contentType="text/jsx">
-import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-} from "@/components/ui/table";
-import {
-  Edit,
-  Trash2,
-  MoreVertical,
-  Book,
-  Eye,
-  CalendarIcon,
-} from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Breadcrumb,
-  BreadcrumbList,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import InternshipForm from "./InternshipForm";
-import axios from "axios";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationFirst,
-  PaginationPrevious,
-  PaginationNext,
-  PaginationLast,
-  PaginationRowsPerPage,
-  PaginationPageLabel,
-} from "@/components/ui/pagination";
-import DOMPurify from "dompurify";
-import { schema } from "./studentdetailsvalidation";
-import SearchBar from "@/components/SearchBar";
-import { Calendar } from "@/components/ui/calendar";
-import { format, isValid } from "date-fns";
-import { cn } from "@/lib/utils";
-
-function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen, isLoading, error }) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [selectedInternship, setSelectedInternship] = useState(null);
-  const [internshipToDelete, setInternshipToDelete] = useState(null);
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
-  const [selectedRows, setSelectedRows] = useState([]);
-  const [toastState, setToastState] = useState({
-    show: false,
-    message: "",
-    type: "success",
-  });
-  const [isAddingDetails, setIsAddingDetails] = useState(false);
-  const [sortField, setSortField] = useState("createdAt");
-  const [sortDirection, setSortDirection] = useState("desc");
-  const [visibleColumns, setVisibleColumns] = useState({
-    batch: true,
-    courseName: true,
-    companyName: true,
-    skills: true,
-    hrRound: true,
-    techRound: true,
-    resume: true,
-    startYear: true,
-    endYear: true,
-    domain: true,
-  });
-  const [currentPage, setCurrentPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [editFormData, setEditFormData] = useState({});
-  const [formErrors, setFormErrors] = useState({});
-  const [searchQuery, setSearchQuery] = useState("");
-  const [countryCodes, setCountryCodes] = useState([]);
-  const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
-  const [startDate, setStartDate] = useState(null);
-  const [endDate, setEndDate] = useState(null);
-
-  const API_BASE_URL = "http://localhost:5000/api/internships";
-
-  const alwaysVisibleColumns = ["name", "email", "phoneNo", "alignedInternship"];
-  const optionalColumns = [
-    { key: "batch", label: "Batch" },
-    { key: "courseName", label: "Course" },
-    { key: "companyName", label: "Company" },
-    { key: "skills", label: "Skills" },
-    { key: "hrRound", label: "HR Round" },
-    { key: "techRound", label: "Tech Round" },
-    { key: "resume", label: "Resume" },
-    { key: "startYear", label: "Start Year" },
-    { key: "endYear", label: "End Year" },
-    { key: "domain", label: "Domain" },
-  ];
-
-  const parseDateString = (dateString) => {
-    if (!dateString || typeof dateString !== 'string') return null;
-    const sanitizedDate = DOMPurify.sanitize(dateString.trim());
-    if (!/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/.test(sanitizedDate)) {
-      return null;
-    }
-    const [day, month, year] = sanitizedDate.split("/").map(Number);
-    const date = new Date(year, month - 1, day);
-    return isValid(date) ? date : null;
-  };
-
-  const formatDateToDDMMYYYY = (date) => {
-    if (!date || !(date instanceof Date) || isNaN(date)) return "N/A";
-    return format(date, "dd/MM/yyyy");
-  };
-
-  const handleResetFilters = () => {
-    setSearchQuery("");
-    setStartDate(null);
-    setEndDate(null);
-    setCurrentPage(1);
-  };
 
   useEffect(() => {
     console.log("Internships received in StudentDetails:", internships);
@@ -676,25 +482,11 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
       })
     : [];
 
-  const filteredInternships = sortedInternships.filter((item) => {
-    const matchesSearch =
-      (item.name?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
-      (item.courseName?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
-      (Array.isArray(item.skills) ? item.skills.join(", ").toLowerCase().includes(searchQuery.toLowerCase()) : false);
-
-    const internshipStartDate = parseDateString(item.startDate);
-    const internshipEndDate = parseDateString(item.endDate);
-
-    let matchesDate = true;
-    if (startDate && internshipStartDate) {
-      matchesDate = matchesDate && internshipStartDate >= startDate;
-    }
-    if (endDate && internshipEndDate) {
-      matchesDate = matchesDate && internshipEndDate <= endDate;
-    }
-
-    return matchesSearch && matchesDate;
-  });
+  const filteredInternships = sortedInternships.filter(item =>
+    (item.name?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
+    (item.courseName?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
+    (Array.isArray(item.skills) ? item.skills.join(", ").toLowerCase().includes(searchQuery.toLowerCase()) : false)
+  );
 
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = startIndex + rowsPerPage;
@@ -1127,18 +919,14 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
           </div>
         ) : (
           <>
-            <div className="flex justify-start mb-1 w-[800px]">
-              <SearchBar
-                searchQuery={searchQuery}
-                setSearchQuery={setSearchQuery}
-                placeholder="Search by name, course, or skills..."
-                startDate={startDate}
-                setStartDate={setStartDate}
-                endDate={endDate}
-                setEndDate={setEndDate}
-                onReset={handleResetFilters}
-              />
-            </div>
+            <div className="flex justify-start mb-1 w-[350px]">
+  <SearchBar
+    searchQuery={searchQuery}
+    setSearchQuery={setSearchQuery}
+    placeholder="Search by name, course, or skills..."
+  />
+  
+</div>
             {isLoading && (
               <div className="flex justify-center">
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary-600"></div>

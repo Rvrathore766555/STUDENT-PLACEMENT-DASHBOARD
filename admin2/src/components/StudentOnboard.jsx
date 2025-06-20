@@ -74,7 +74,7 @@ import {
   PaginationPageLabel,
 } from "@/components/ui/pagination";
 import { onboardSchema } from "./onboardvalidation";
-import SearchBar from "@/components/SearchBar"; // NEW: Import SearchBar component
+import SearchBar from "@/components/SearchBar";
 
 // Sanitize input to prevent XSS
 const sanitizeInput = (input) => {
@@ -115,9 +115,11 @@ const StudentOnboard = () => {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const tableRef = useRef(null);
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState(""); // NEW: State for search query
+  const [searchQuery, setSearchQuery] = useState("");
+  const [startDate, setStartDate] = useState(null);
+  const [endDate, setEndDate] = useState(null);
 
-  // State to manage visible columns, all pre-selected by default
+  // State to manage visible columns
   const [visibleColumns, setVisibleColumns] = useState({
     batch: true,
     courseName: true,
@@ -131,10 +133,7 @@ const StudentOnboard = () => {
     hrContact: true,
   });
 
-  // Core columns that are always visible
   const coreColumns = ["name", "email", "phoneNo", "alignedInternship"];
-
-  // Optional columns for the toggle slider
   const optionalColumns = [
     { key: "batch", label: "Batch" },
     { key: "courseName", label: "Course" },
@@ -148,7 +147,6 @@ const StudentOnboard = () => {
     { key: "hrContact", label: "HR Contact" },
   ];
 
-  // Handle column visibility toggle
   const handleColumnToggle = (columnKey) => {
     setVisibleColumns((prev) => ({
       ...prev,
@@ -156,7 +154,6 @@ const StudentOnboard = () => {
     }));
   };
 
-  // Handle Select All columns
   const handleSelectAllColumns = () => {
     setVisibleColumns({
       batch: true,
@@ -172,7 +169,6 @@ const StudentOnboard = () => {
     });
   };
 
-  // Helper function to format date to DD/MM/YYYY
   const formatDateToDDMMYYYY = (date) => {
     if (!date || !(date instanceof Date) || isNaN(date)) return "N/A";
     const day = String(date.getDate()).padStart(2, "0");
@@ -181,7 +177,17 @@ const StudentOnboard = () => {
     return `${day}/${month}/${year}`;
   };
 
-  // Function to fetch name suggestions for autocomplete
+  const parseDateString = (dateString) => {
+    const sanitizedDate = sanitizeInput(dateString);
+    if (
+      !sanitizedDate ||
+      !/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/.test(sanitizedDate)
+    )
+      return null;
+    const [day, month, year] = sanitizedDate.split("/").map(Number);
+    return new Date(year, month - 1, day);
+  };
+
   const fetchNameSuggestions = async (query) => {
     try {
       const sanitizedQuery = sanitizeInput(query);
@@ -214,7 +220,6 @@ const StudentOnboard = () => {
     }
   };
 
-  // Function to fetch student details based on selected name
   const fetchStudentDetails = async (selectedName) => {
     try {
       const sanitizedName = sanitizeInput(selectedName);
@@ -254,7 +259,6 @@ const StudentOnboard = () => {
     }
   };
 
-  // Function to fetch full student data
   const fetchFullStudentData = async (selectedName) => {
     try {
       const sanitizedName = sanitizeInput(selectedName);
@@ -303,14 +307,12 @@ const StudentOnboard = () => {
     }
   };
 
-  // Handle input changes
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: sanitizeInput(value) });
     setFormErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
-  // Handle name input change for autocomplete
   const handleNameChange = (e) => {
     const value = e.target.value;
     const sanitizedValue = sanitizeInput(value);
@@ -323,7 +325,6 @@ const StudentOnboard = () => {
     }
   };
 
-  // Handle name selection from autocomplete
   const handleNameSelect = (value) => {
     const sanitizedValue = sanitizeInput(value);
     setNameOptions([]);
@@ -339,7 +340,6 @@ const StudentOnboard = () => {
     }
   };
 
-  // Format date to DD/MM/YYYY
   const formatDate = (date) => {
     if (!date || !(date instanceof Date) || isNaN(date)) return "";
     const day = String(date.getDate()).padStart(2, "0");
@@ -348,19 +348,6 @@ const StudentOnboard = () => {
     return `${day}/${month}/${year}`;
   };
 
-  // Parse date string from DD/MM/YYYY
-  const parseDateString = (dateString) => {
-    const sanitizedDate = sanitizeInput(dateString);
-    if (
-      !sanitizedDate ||
-      !/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/.test(sanitizedDate)
-    )
-      return null;
-    const [day, month, year] = sanitizedDate.split("/").map(Number);
-    return new Date(year, month - 1, day);
-  };
-
-  // Fetch all students
   const fetchStudents = async () => {
     try {
       const response = await axios.get("http://localhost:5000/api/students", {
@@ -402,7 +389,6 @@ const StudentOnboard = () => {
     }
   };
 
-  // Handle table scroll to show/hide arrows
   const handleScroll = () => {
     if (tableRef.current) {
       const { scrollTop, scrollHeight, clientHeight } = tableRef.current;
@@ -414,10 +400,8 @@ const StudentOnboard = () => {
     }
   };
 
-  // Validate form data
   const validateForm = async (data, isEditing) => {
     try {
-      // Create schema based on whether it's editing or adding
       const schema = isEditing ? onboardSchema : onboardSchema.omit(['startYear', 'endYear']);
       await schema.validate(data, { abortEarly: false });
       setFormErrors({});
@@ -432,7 +416,6 @@ const StudentOnboard = () => {
     }
   };
 
-  // Handle form submission for onboarding
   const handleSubmit = async (e) => {
     e.preventDefault();
     const submissionData = {
@@ -507,7 +490,6 @@ const StudentOnboard = () => {
     }
   };
 
-  // Handle edit action
   const handleEdit = (student) => {
     setEditStudentId(student._id);
     setFormData({
@@ -523,7 +505,6 @@ const StudentOnboard = () => {
     setIsEditing(true);
   };
 
-  // Handle edit form submission
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     const submissionData = {
@@ -576,7 +557,6 @@ const StudentOnboard = () => {
     }
   };
 
-  // Handle single student deletion
   const handleDelete = (studentId) => {
     if (!/^[0-9a-fA-F]{24}$/.test(studentId)) {
       toast.error("Invalid student ID format.");
@@ -586,7 +566,6 @@ const StudentOnboard = () => {
     setShowDeleteDialog(true);
   };
 
-  // Confirm single deletion
   const confirmDelete = async () => {
     try {
       await axios.delete(
@@ -609,13 +588,11 @@ const StudentOnboard = () => {
     }
   };
 
-  // Cancel single deletion
   const cancelDelete = () => {
     setShowDeleteDialog(false);
     setDeleteStudentId(null);
   };
 
-  // Handle bulk deletion
   const handleBulkDelete = async () => {
     if (selectedRows.length === 0) {
       toast.error("Please select at least one student to delete.");
@@ -624,7 +601,6 @@ const StudentOnboard = () => {
     setShowBulkDeleteDialog(true);
   };
 
-  // Confirm bulk deletion
   const confirmBulkDelete = async () => {
     try {
       const deletePromises = selectedRows.map((studentId) => {
@@ -650,18 +626,15 @@ const StudentOnboard = () => {
     }
   };
 
-  // Cancel bulk deletion
   const cancelBulkDelete = () => {
     setShowBulkDeleteDialog(false);
   };
 
-  // Toggle delete mode
   const handleToggleDeleteMode = () => {
     setShowDeleteMode((prev) => !prev);
     setSelectedRows([]);
   };
 
-  // Handle checkbox selection for bulk delete
   const handleRowSelect = (studentId) => {
     if (!/^[0-9a-fA-F]{24}$/.test(studentId)) {
       toast.error("Invalid student ID format.");
@@ -674,7 +647,6 @@ const StudentOnboard = () => {
     );
   };
 
-  // Handle select all checkboxes
   const handleSelectAll = () => {
     const displayedStudents = getPaginatedStudents();
     if (selectedRows.length === displayedStudents.length) {
@@ -684,7 +656,6 @@ const StudentOnboard = () => {
     }
   };
 
-  // Handle marking internship as complete
   const handleCompleteClick = async (studentId, index, student) => {
     try {
       if (!/^[0-9a-fA-F]{24}$/.test(studentId)) {
@@ -721,7 +692,6 @@ const StudentOnboard = () => {
     }
   };
 
-  // Handle cancel for add/edit
   const handleCancel = () => {
     setIsAdding(false);
     setIsEditing(false);
@@ -739,14 +709,19 @@ const StudentOnboard = () => {
     setNameOptions([]);
   };
 
-  // Fetch students on component mount
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setStartDate(null);
+    setEndDate(null);
+    setCurrentPage(1);
+  };
+
   useEffect(() => {
     fetchStudents();
   }, []);
 
-  // NEW: Filter students based on search query
-  const filteredStudents = students.filter(
-    (student) =>
+  const filteredStudents = students.filter((student) => {
+    const matchesSearch =
       student.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       student.courseName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (Array.isArray(student.skills)
@@ -754,10 +729,22 @@ const StudentOnboard = () => {
             .join(", ")
             .toLowerCase()
             .includes(searchQuery.toLowerCase())
-        : false)
-  );
+        : false);
 
-  // NEW: Update getPaginatedStudents to use filteredStudents
+    const studentStartDate = parseDateString(student.internshipstartdate);
+    const studentEndDate = parseDateString(student.internshipenddate);
+
+    let matchesDate = true;
+    if (startDate && studentStartDate) {
+      matchesDate = matchesDate && studentStartDate >= startDate;
+    }
+    if (endDate && studentEndDate) {
+      matchesDate = matchesDate && studentEndDate <= endDate;
+    }
+
+    return matchesSearch && matchesDate;
+  });
+
   const getPaginatedStudents = () => {
     const startIndex = (currentPage - 1) * rowsPerPage;
     const endIndex = startIndex + rowsPerPage;
@@ -1161,15 +1148,19 @@ const StudentOnboard = () => {
             </div>
           </CardHeader>
           <CardContent>
-            {/* NEW: Add SearchBar above the table */}
-            <div className="flex justify-start mb-1 w-[350px]">
+            <div className="flex justify-between mb-4">
               <SearchBar
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
                 placeholder="Search by name, course, or skills..."
+                startDate={startDate}
+                setStartDate={setStartDate}
+                endDate={endDate}
+                setEndDate={setEndDate}
+                onReset={handleResetFilters}
               />
             </div>
-            {filteredStudents.length === 0 ? ( // NEW: Update to use filteredStudents
+            {filteredStudents.length === 0 ? (
               <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in backdrop-blur-sm">
                 No data available
               </p>
@@ -1415,7 +1406,7 @@ const StudentOnboard = () => {
                   </Table>
                 </div>
                 <Pagination
-                  totalItems={filteredStudents.length} // NEW: Update to use filteredStudents
+                  totalItems={filteredStudents.length}
                   onPageChange={setCurrentPage}
                   onRowsPerPageChange={setRowsPerPage}
                 />
@@ -1425,7 +1416,7 @@ const StudentOnboard = () => {
         </Card>
       )}
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
+        <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-sm">
           <DialogHeader>
             <DialogTitle className="text-primary-900">
               Confirm Deletion
@@ -1456,7 +1447,7 @@ const StudentOnboard = () => {
         open={showBulkDeleteDialog}
         onOpenChange={setShowBulkDeleteDialog}
       >
-        <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
+        <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-sm">
           <DialogHeader>
             <DialogTitle className="text-primary-900">
               Confirm Bulk Deletion

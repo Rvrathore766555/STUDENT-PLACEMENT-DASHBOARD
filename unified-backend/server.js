@@ -9,11 +9,13 @@ const internshipRoutes = require("./routes/internshipRoutes");
 const placementRoutes = require("./routes/placementRoutes");
 const finialRoutes = require("./routes/finialRoutes");
 const adminRoutes = require("./routes/adminRoutes");
-const roleRoutes = require("./routes/roleRoutes"); // Added roleRoutes
+const roleRoutes = require("./routes/roleRoutes");
+const permissionRoutes = require("./routes/permissionRoutes");
 const errorHandler = require("./middleware/errorHandler");
 const helmet = require("helmet");
 const path = require("path");
 const tokenManager = require("./utils/tokenManager");
+const Permission = require("./models/Permission");
 
 dotenv.config();
 
@@ -28,6 +30,32 @@ if (!process.env.MONGO_URI) {
 }
 
 connectDB();
+
+// Seed initial permissions on startup
+const seedPermissions = async () => {
+  const modules = [
+    "StudentDetail",
+    "StudentOnboard",
+    "Performance",
+    "PlacementDetails",
+    "FinalRecord",
+    "Role"
+  ];
+  const actions = ["Create", "Delete", "Update", "View"];
+
+  for (const module of modules) {
+    for (const action of actions) {
+      const name = `${module}:${action}`;
+      const description = `Permission to ${action.toLowerCase()} ${module}`;
+      const existing = await Permission.findOne({ name });
+      if (!existing) {
+        await Permission.create({ name, description, resource: module, action });
+      }
+    }
+  }
+};
+
+seedPermissions().catch(console.error);
 
 const limiter = rateLimit({
     windowMs: process.env.RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000,
@@ -48,14 +76,7 @@ app.use(
 app.use(express.json());
 app.use(helmet());
 
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
-
-// Attach token list to request (optional if needed globally)
-app.use((req, res, next) => {
-    console.log(`Incoming request: ${req.method} ${req.originalUrl}`); // Debugging log
-    req.activeTokens = tokenManager;
-    next();
-});
+app.use("/uploads", express.static(path.join(__dirname, "Uploads")));
 
 // API Routes
 app.use("/api/students", studentRoutes);
@@ -65,6 +86,7 @@ app.use("/api/placements", placementRoutes);
 app.use("/api/finials", finialRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/roles", roleRoutes);
+app.use("/api/permissions", permissionRoutes);
 
 // 404 Handler
 app.use((req, res, next) => {

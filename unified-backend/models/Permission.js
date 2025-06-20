@@ -1,0 +1,33 @@
+const mongoose = require("mongoose");
+
+const permissionSchema = new mongoose.Schema({
+  name: {
+    type: String,
+    required: [true, "Permission name is required"],
+    unique: true,
+    trim: true,
+  },
+  description: {
+    type: String,
+    required: [true, "Description is required"],
+    trim: true,
+  },
+  resource: {
+    type: String,
+    required: [true, "Resource is required"],
+    trim: true,
+    enum: ["StudentDetail", "Role", "StudentOnboard", "Performance", "PlacementDetails", "FinalRecord"],
+  },
+  action: {
+    type: String,
+    required: [true, "Action is required"],
+    enum: ["Create", "Delete", "Update", "View"],
+  },
+  status: {
+    type: String,
+    enum: ["active", "inactive"],
+    default: "active",
+  },
+}, { timestamps: true });
+
+module.exports = mongoose.model("Permission", permissionSchema);

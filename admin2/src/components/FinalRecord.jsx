@@ -200,18 +200,28 @@ const FinalRecord = () => {
 
   // Handle page change
   const handlePageChange = (newPage) => {
-    if (newPage !== currentPage) {
-      setCurrentPage(newPage);
-      setSelectedRows([]);
+    try {
+      if (newPage !== currentPage && newPage >= 1 && newPage <= totalPages) {
+        setCurrentPage(newPage);
+        setSelectedRows([]);
+      }
+    } catch (err) {
+      console.error("Error in handlePageChange:", err);
+      toast.error("An error occurred while changing pages");
     }
   };
 
   // Handle rows per page change
   const handleRowsPerPageChange = (newRowsPerPage) => {
-    if (newRowsPerPage !== rowsPerPage) {
-      setRowsPerPage(newRowsPerPage);
-      setCurrentPage(1);
-      setSelectedRows([]);
+    try {
+      if (newRowsPerPage !== rowsPerPage) {
+        setRowsPerPage(newRowsPerPage);
+        setCurrentPage(1);
+        setSelectedRows([]);
+      }
+    } catch (err) {
+      console.error("Error in handleRowsPerPageChange:", err);
+      toast.error("An error occurred while changing rows per page");
     }
   };
 
@@ -225,30 +235,45 @@ const FinalRecord = () => {
 
   // Toggle delete mode
   const handleToggleDeleteMode = () => {
-    setShowDeleteMode((prev) => !prev);
-    setSelectedRows([]);
+    try {
+      setShowDeleteMode((prev) => !prev);
+      setSelectedRows([]);
+    } catch (err) {
+      console.error("Error in handleToggleDeleteMode:", err);
+      toast.error("An error occurred while toggling delete mode");
+    }
   };
 
   // Handle checkbox selection for bulk delete
   const handleRowSelect = (recordId) => {
-    setSelectedRows((prev) =>
-      prev.includes(recordId)
-        ? prev.filter((id) => id !== recordId)
-        : [...prev, recordId]
-    );
+    try {
+      setSelectedRows((prev) =>
+        prev.includes(recordId)
+          ? prev.filter((id) => id !== recordId)
+          : [...prev, recordId]
+      );
+    } catch (err) {
+      console.error("Error in handleRowSelect:", err);
+      toast.error("An error occurred while selecting rows");
+    }
   };
 
   // Handle select all checkboxes for the current page
   const handleSelectAll = () => {
-    const currentPageIds = currentData.map((record) => record._id);
-    const allSelectedOnPage = currentPageIds.every((id) => selectedRows.includes(id));
-    if (allSelectedOnPage) {
-      setSelectedRows((prev) => prev.filter((id) => !currentPageIds.includes(id)));
-    } else {
-      setSelectedRows((prev) => [
-        ...prev,
-        ...currentPageIds.filter((id) => !prev.includes(id)),
-      ]);
+    try {
+      const currentPageIds = currentData.map((record) => record._id);
+      const allSelectedOnPage = currentPageIds.every((id) => selectedRows.includes(id));
+      if (allSelectedOnPage) {
+        setSelectedRows((prev) => prev.filter((id) => !currentPageIds.includes(id)));
+      } else {
+        setSelectedRows((prev) => [
+          ...prev,
+          ...currentPageIds.filter((id) => !prev.includes(id)),
+        ]);
+      }
+    } catch (err) {
+      console.error("Error in handleSelectAll:", err);
+      toast.error("An error occurred while selecting all rows");
     }
   };
 
@@ -456,23 +481,33 @@ const FinalRecord = () => {
 
   // Handle column visibility toggle
   const handleColumnToggle = (column) => {
-    setVisibleColumns((prev) => ({
-      ...prev,
-      [column]: !prev[column],
-    }));
+    try {
+      setVisibleColumns((prev) => ({
+        ...prev,
+        [column]: !prev[column],
+      }));
+    } catch (err) {
+      console.error("Error in handleColumnToggle:", err);
+      toast.error("An error occurred while toggling column visibility");
+    }
   };
 
   // Handle select all columns
   const handleSelectAllColumns = () => {
-    setVisibleColumns({
-      courseName: true,
-      internshipstartdate: true,
-      internshipCompletionDate: true,
-      company: true,
-      skills: true,
-      hrRound: true,
-      techRound: true,
-    });
+    try {
+      setVisibleColumns({
+        courseName: true,
+        internshipstartdate: true,
+        internshipCompletionDate: true,
+        company: true,
+        skills: true,
+        hrRound: true,
+        techRound: true,
+      });
+    } catch (err) {
+      console.error("Error in handleSelectAllColumns:", err);
+      toast.error("An error occurred while selecting all columns");
+    }
   };
 
   // Define all columns with their display names and keys
@@ -814,7 +849,7 @@ const FinalRecord = () => {
                     setStartDate={setStartDate}
                     endDate={endDate}
                     setEndDate={setEndDate}
-                    handleResetFilters={handleResetFilters}
+                    onReset={handleResetFilters}
                   />
                 </div>
                 <div className="overflow-x-auto">
@@ -896,12 +931,36 @@ const FinalRecord = () => {
                     </TableBody>
                   </Table>
                 </div>
-                <Pagination
-                  totalItems={totalItems}
-                  onPageChange={handlePageChange}
-                  onRowsPerPageChange={handleRowsPerPageChange}
-                  className="mt-6"
-                />
+                {filteredRecords.length > 0 && (
+                  <Pagination className="mt-6">
+                    <PaginationRowsPerPage
+                      value={rowsPerPage}
+                      onChange={handleRowsPerPageChange}
+                    />
+                    <PaginationPageLabel
+                      currentPage={currentPage}
+                      totalPages={totalPages}
+                    />
+                    <PaginationContent>
+                      <PaginationFirst
+                        onClick={() => handlePageChange(1)}
+                        className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                      />
+                      <PaginationPrevious
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                      />
+                      <PaginationNext
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                      />
+                      <PaginationLast
+                        onClick={() => handlePageChange(totalPages)}
+                        className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                      />
+                    </PaginationContent>
+                  </Pagination>
+                )}
               </>
             )}
           </CardContent>

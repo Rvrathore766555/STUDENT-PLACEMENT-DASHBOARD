@@ -24,7 +24,7 @@ const SearchBar = ({
   return (
     <div className="flex flex-col sm:flex-row items-center gap-4 w-full mt-4 mb-8">
       {/* Search Input */}
-      <div className="relative flex-1 w-[400px]">
+      <div className="relative flex-1 w-[300px]">
         <div className="flex items-center rounded-2xl border border-primary-300/20 bg-gradient-to-r from-white/20 to-white/30 backdrop-blur-lg shadow-sm">
           <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-primary-600">
             <Search className="h-5 w-5" />

@@ -1148,7 +1148,7 @@ const StudentOnboard = () => {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="flex justify-between mb-4">
+            <div className="flex justify-start mb-1 w-[800px]">
               <SearchBar
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}

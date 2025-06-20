@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -335,14 +336,14 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
               <div className="flex gap-2">
                 {canCreateRoles ? (
                   <Button
-                    className="btn-primary flex items-center gap-2"
+                    className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                     onClick={handleAddRoleClick}
                   >
                     Add Role
                   </Button>
                 ) : (
                   <Button
-                    className="btn-primary flex items-center gap-2"
+                    className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                     disabled
                     title="You do not have permission to create roles"
                   >
@@ -352,7 +353,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
-                      className="bg-primary-500 hover:bg-primary-600 text-white flex items-center gap-2"
+                      className="btn-primary !text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                     >
                       <Eye className="h-4 w-4" />
                       View
@@ -398,7 +399,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                   </PopoverContent>
                 </Popover>
                 <Button
-                  className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2"
+                  className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                   disabled={!canDeleteRoles}
                   title={canDeleteRoles ? "Delete selected roles" : "You do not have permission to delete roles"}
                 >
@@ -587,7 +588,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
               </Button>
               <Button
                 onClick={handleAddRole}
-                className="btn-primary"
+                className="btn-primary rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
               >
                 Add Role
               </Button>

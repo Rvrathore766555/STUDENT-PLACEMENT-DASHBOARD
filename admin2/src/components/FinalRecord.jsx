@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { finialRecordValidationSchema } from "./FinialRecordValidation";
 import { Link } from "react-router-dom";
-import SearchBar from "@/components/SearchBar"; // Added import
+import SearchBar from "@/components/SearchBar";
 
 const API_BASE_URL = "http://localhost:5000/api";
 
@@ -91,7 +92,7 @@ const FinalRecord = () => {
   const [nameSuggestions, setNameSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [companyNameOptions] = useState(["ASD Academy", "ASD Cyber Security"]);
-  const [batchOptions] = useState(["1-Year Diploma", "Specialization"]);
+  const [batchOptions] = useState(["Super-30 (1-Year Diploma)", "Specialization"]);
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [visibleColumns, setVisibleColumns] = useState({
@@ -104,7 +105,8 @@ const FinalRecord = () => {
     techRound: true,
   });
   const [placementData, setPlacementData] = useState({});
-  const [searchQuery, setSearchQuery] = useState(""); // Added search state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isCustomCompany, setIsCustomCompany] = useState(false);
 
   // React Hook Form for Create Form
   const createForm = useForm({
@@ -165,12 +167,12 @@ const FinalRecord = () => {
   }, [records, searchQuery]);
 
   // Pagination logic
-  const totalItems = filteredRecords.length; // Updated to use filteredRecords
+  const totalItems = filteredRecords.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / rowsPerPage));
   const currentData = useMemo(() => {
     const startIndex = (currentPage - 1) * rowsPerPage;
     const endIndex = Math.min(startIndex + rowsPerPage, totalItems);
-    return filteredRecords.slice(startIndex, endIndex); // Updated to use filteredRecords
+    return filteredRecords.slice(startIndex, endIndex);
   }, [filteredRecords, currentPage, rowsPerPage, totalItems]);
 
   // Handle page change
@@ -273,6 +275,7 @@ const FinalRecord = () => {
     setNameSuggestions([]);
     setShowSuggestions(false);
     setPlacementData({});
+    setIsCustomCompany(false);
   };
 
   // Handle name input change for autocomplete
@@ -329,9 +332,25 @@ const FinalRecord = () => {
     }
   };
 
+  // Handle company field change
+  const handleCompanyChange = (e) => {
+    const value = e.target.value;
+    if (value === "add_company") {
+      setIsCustomCompany(true);
+      setValue("companyName", "");
+    } else {
+      setIsCustomCompany(false);
+      setValue("companyName", value);
+    }
+  };
+
+  // Handle custom company input change
+  const handleCustomCompanyChange = (e) => {
+    setValue("companyName", e.target.value);
+  };
+
   // Handle create form submission
   const handleCreateSubmit = async (data) => {
-    // Construct finalData with all required fields
     const finalData = {
       name: data.name,
       email: data.email,
@@ -374,7 +393,7 @@ const FinalRecord = () => {
       setIsCreateFormOpen(false);
       reset();
       setPlacementData({});
-      // Refresh records
+      setIsCustomCompany(false);
       const fetchRecords = async () => {
         try {
           const response = await fetch(`${API_BASE_URL}/finials`);
@@ -652,18 +671,31 @@ const FinalRecord = () => {
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="companyName">Status 3: Company Name</Label>
-                    <select
-                      id="companyName"
-                      {...register("companyName")}
-                      className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="">Select Company</option>
-                      {companyNameOptions.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
+                    {isCustomCompany ? (
+                      <Input
+                        id="companyName"
+                        {...register("companyName")}
+                        onChange={handleCustomCompanyChange}
+                        className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
+                        placeholder="Enter company name"
+                        autoFocus
+                      />
+                    ) : (
+                      <select
+                        id="companyName"
+                        {...register("companyName")}
+                        onChange={handleCompanyChange}
+                        className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="">Select Company</option>
+                        {companyNameOptions.map((option) => (
+                          <option key={option} value={option}>
+                            {option}
+                          </option>
+                        ))}
+                        <option value="add_company">Add Company</option>
+                      </select>
+                    )}
                     {errors.companyName && <p className="text-red-500 text-sm">{errors.companyName.message}</p>}
                   </div>
                   <div className="grid gap-2">
@@ -688,6 +720,7 @@ const FinalRecord = () => {
                       onClick={() => {
                         setIsCreateFormOpen(false);
                         reset();
+                        setIsCustomCompany(false);
                       }}
                       className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
                     >
@@ -758,7 +791,7 @@ const FinalRecord = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {filteredRecords.length === 0 ? ( // Updated to check filteredRecords
+                      {filteredRecords.length === 0 ? (
                         <TableRow>
                           <TableCell
                             colSpan={showDeleteMode ? displayedColumns.length + 2 : displayedColumns.length + 1}

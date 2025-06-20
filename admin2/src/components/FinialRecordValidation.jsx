@@ -1,3 +1,4 @@
+
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 
@@ -32,9 +33,11 @@ export const finialRecordValidationSchema = yupResolver(
     companyName: yup
       .string()
       .required("Company name is required")
-      .oneOf(
-        ["ASD Academy", "ASD Cyber Security"],
-        "Company must be one of: ASD Academy, ASD Cyber Security"
+      .min(2, "Company name must be at least 2 characters long")
+      .max(50, "Company name cannot exceed 50 characters")
+      .matches(
+        /^[A-Za-z0-9\s&.,'-]+$/,
+        "Company name can only contain letters, numbers, spaces, and &.,'-"
       ),
     batch: yup
       .string()

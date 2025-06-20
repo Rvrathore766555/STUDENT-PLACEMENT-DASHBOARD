@@ -23,7 +23,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { MoreVertical, Trash2, Edit, Eye, Book } from "lucide-react"; // FIXED: Restored Eye import
+import { MoreVertical, Trash2, Edit, Eye, Book } from "lucide-react";
 import { toast, Toaster } from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,7 +52,6 @@ import { placementSchema } from "./PlacementValidation";
 import axios from "axios";
 import SearchBar from "@/components/SearchBar";
 
-// Backend API base URL
 const API_BASE_URL = "http://localhost:5000/api";
 
 const PlacementDetails = () => {
@@ -82,7 +81,6 @@ const PlacementDetails = () => {
   const [countryCodes, setCountryCodes] = useState([]);
   const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
 
-  // Fetch country codes
   useEffect(() => {
     const fetchCountryCodes = async () => {
       try {
@@ -122,7 +120,6 @@ const PlacementDetails = () => {
     fetchCountryCodes();
   }, []);
 
-  // React Hook Form with Zod resolver
   const editForm = useForm({
     resolver: zodResolver(placementSchema),
     defaultValues: {
@@ -149,7 +146,6 @@ const PlacementDetails = () => {
     },
   });
 
-  // Fetch placements data from backend
   const fetchPlacements = async () => {
     try {
       setLoading(true);
@@ -183,7 +179,6 @@ const PlacementDetails = () => {
     fetchPlacements();
   }, []);
 
-  // Update form when editing placement
   useEffect(() => {
     if (editingPlacement) {
       setPhoneCountryCode(editingPlacement.phoneCountryCode || "+91");
@@ -212,7 +207,6 @@ const PlacementDetails = () => {
     }
   }, [editingPlacement, editForm]);
 
-  // Filter placements based on search query
   const filteredPlacements = useMemo(() => {
     return placements.filter(
       (placement) =>
@@ -227,7 +221,6 @@ const PlacementDetails = () => {
     );
   }, [placements, searchQuery]);
 
-  // Pagination logic
   const totalItems = filteredPlacements.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / rowsPerPage));
   const currentData = useMemo(() => {
@@ -236,7 +229,6 @@ const PlacementDetails = () => {
     return filteredPlacements.slice(startIndex, endIndex);
   }, [filteredPlacements, currentPage, rowsPerPage, totalItems]);
 
-  // Handle page change
   const handlePageChange = (newPage) => {
     try {
       if (newPage !== currentPage && newPage >= 1 && newPage <= totalPages) {
@@ -249,7 +241,6 @@ const PlacementDetails = () => {
     }
   };
 
-  // Handle rows per page change
   const handleRowsPerPageChange = (newRowsPerPage) => {
     try {
       if (newRowsPerPage !== rowsPerPage) {
@@ -263,7 +254,6 @@ const PlacementDetails = () => {
     }
   };
 
-  // Toggle delete mode
   const handleToggleDeleteMode = () => {
     try {
       setShowDeleteMode((prev) => !prev);
@@ -274,7 +264,6 @@ const PlacementDetails = () => {
     }
   };
 
-  // Handle checkbox selection for bulk delete
   const handleRowSelect = (placementId) => {
     try {
       setSelectedRows((prevRows) =>
@@ -288,7 +277,6 @@ const PlacementDetails = () => {
     }
   };
 
-  // Handle select all checkboxes for current page
   const handleSelectAll = () => {
     try {
       const currentPageIds = currentData.map((placement) => placement._id);
@@ -307,7 +295,6 @@ const PlacementDetails = () => {
     }
   };
 
-  // Perform bulk deletion
   const performBulkDelete = async () => {
     try {
       const response = await fetch(`${API_BASE_URL}/placements`, {
@@ -328,7 +315,6 @@ const PlacementDetails = () => {
     }
   };
 
-  // Handle bulk deletion with confirmation toast
   const handleBulkDelete = () => {
     try {
       if (selectedRows.length === 0) {
@@ -372,7 +358,6 @@ const PlacementDetails = () => {
     }
   };
 
-  // Perform single row deletion
   const performDelete = async (placementId) => {
     try {
       const response = await fetch(`${API_BASE_URL}/placements/${placementId}`, {
@@ -390,7 +375,6 @@ const PlacementDetails = () => {
     }
   };
 
-  // Handle single row deletion with confirmation toast
   const handleDelete = (placementId) => {
     try {
       toast.custom(
@@ -430,7 +414,6 @@ const PlacementDetails = () => {
     }
   };
 
-  // Handle edit click
   const handleEdit = (placement) => {
     try {
       if (!placement) {
@@ -445,7 +428,6 @@ const PlacementDetails = () => {
     }
   };
 
-  // Handle update placement
   const handleUpdatePlacement = async (data) => {
     console.log("Form data:", data);
     try {
@@ -475,7 +457,6 @@ const PlacementDetails = () => {
     }
   };
 
-  // Handle column visibility toggle
   const handleColumnToggle = (column) => {
     try {
       setVisibleColumns((prev) => ({
@@ -488,7 +469,6 @@ const PlacementDetails = () => {
     }
   };
 
-  // Handle select all columns
   const handleSelectAllColumns = () => {
     try {
       setVisibleColumns({
@@ -511,7 +491,6 @@ const PlacementDetails = () => {
     }
   };
 
-  // Define all possible columns and mandatory columns
   const allColumns = [
     { key: "name", label: "Name", mandatory: true },
     { key: "email", label: "Email ID", mandatory: true },
@@ -533,7 +512,6 @@ const PlacementDetails = () => {
     { key: "projectsDone", label: "Projects Done", mandatory: false },
   ];
 
-  // Filter columns to display based on mandatory status and user selection
   const displayedColumns = allColumns.filter(
     (col) => col.mandatory || visibleColumns[col.key]
   );
@@ -918,13 +896,13 @@ const PlacementDetails = () => {
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
-                      className="bg-blue-500 hover:bg-blue-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                      className="btn-primary !text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                     >
                       <Eye className="h-4 w-4" />
                       View
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-80 p-4 bg-white rounded-xl shadow-lg border border-gray-200">
+                  <PopoverContent className="w-64 bg-white/90 border border-primary-100/50 rounded-xl shadow-xl p-4 backdrop-blur-md">
                     <div className="grid gap-2">
                       <h3 className="text-sm font-semibold text-gray-800">
                         Toggle Columns
@@ -986,7 +964,7 @@ const PlacementDetails = () => {
               />
             </div>
             <div className="overflow-x-auto">
-              <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md table-auto w-full"> {/* FIXED: Corrected className */}
+              <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md table-auto w-full">
                 <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
                   <TableRow className="border-b border-primary-200/50">
                     {showDeleteMode && (

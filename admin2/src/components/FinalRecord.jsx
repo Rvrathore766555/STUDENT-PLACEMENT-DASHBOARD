@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -349,6 +348,12 @@ const FinalRecord = () => {
     setValue("companyName", e.target.value);
   };
 
+  // Handle switching back to dropdown
+  const handleBackToDropdown = () => {
+    setIsCustomCompany(false);
+    setValue("companyName", "");
+  };
+
   // Handle create form submission
   const handleCreateSubmit = async (data) => {
     const finalData = {
@@ -671,31 +676,42 @@ const FinalRecord = () => {
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="companyName">Status 3: Company Name</Label>
-                    {isCustomCompany ? (
-                      <Input
-                        id="companyName"
-                        {...register("companyName")}
-                        onChange={handleCustomCompanyChange}
-                        className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
-                        placeholder="Enter company name"
-                        autoFocus
-                      />
-                    ) : (
-                      <select
-                        id="companyName"
-                        {...register("companyName")}
-                        onChange={handleCompanyChange}
-                        className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
-                      >
-                        <option value="">Select Company</option>
-                        {companyNameOptions.map((option) => (
-                          <option key={option} value={option}>
-                            {option}
-                          </option>
-                        ))}
-                        <option value="add_company">Add Company</option>
-                      </select>
-                    )}
+                    <div className="flex gap-2 items-start">
+                      {isCustomCompany ? (
+                        <>
+                          <Input
+                            id="companyName"
+                            {...register("companyName")}
+                            onChange={handleCustomCompanyChange}
+                            className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
+                            placeholder="Enter company name"
+                            autoFocus
+                          />
+                          <Button
+                            type="button"
+                            onClick={handleBackToDropdown}
+                            className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
+                          >
+                            Back to Dropdown
+                          </Button>
+                        </>
+                      ) : (
+                        <select
+                          id="companyName"
+                          {...register("companyName")}
+                          onChange={handleCompanyChange}
+                          className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
+                        >
+                          <option value="">Select Company</option>
+                          {companyNameOptions.map((option) => (
+                            <option key={option} value={option}>
+                              {option}
+                            </option>
+                          ))}
+                          <option value="add_company">Add Company</option>
+                        </select>
+                      )}
+                    </div>
                     {errors.companyName && <p className="text-red-500 text-sm">{errors.companyName.message}</p>}
                   </div>
                   <div className="grid gap-2">

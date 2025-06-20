@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -23,6 +22,7 @@ import {
   MoreVertical,
   Book,
   Eye,
+  CalendarIcon,
 } from "lucide-react";
 import {
   Dialog,
@@ -69,6 +69,9 @@ import {
 import DOMPurify from "dompurify";
 import { schema } from "./studentdetailsvalidation";
 import SearchBar from "@/components/SearchBar";
+import { Calendar } from "@/components/ui/calendar";
+import { format, isValid } from "date-fns";
+import { cn } from "@/lib/utils";
 
 function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen, isLoading, error }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -104,6 +107,8 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   const [searchQuery, setSearchQuery] = useState("");
   const [countryCodes, setCountryCodes] = useState([]);
   const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
+  const [startDate, setStartDate] = useState(null);
+  const [endDate, setEndDate] = useState(null);
 
   const API_BASE_URL = "http://localhost:5000/api/internships";
 
@@ -120,6 +125,29 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     { key: "endYear", label: "End Year" },
     { key: "domain", label: "Domain" },
   ];
+
+  const parseDateString = (dateString) => {
+    if (!dateString || typeof dateString !== 'string') return null;
+    const sanitizedDate = DOMPurify.sanitize(dateString.trim());
+    if (!/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/.test(sanitizedDate)) {
+      return null;
+    }
+    const [day, month, year] = sanitizedDate.split("/").map(Number);
+    const date = new Date(year, month - 1, day);
+    return isValid(date) ? date : null;
+  };
+
+  const formatDateToDDMMYYYY = (date) => {
+    if (!date || !(date instanceof Date) || isNaN(date)) return "N/A";
+    return format(date, "dd/MM/yyyy");
+  };
+
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setStartDate(null);
+    setEndDate(null);
+    setCurrentPage(1);
+  };
 
   useEffect(() => {
     console.log("Internships received in StudentDetails:", internships);
@@ -482,11 +510,25 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
       })
     : [];
 
-  const filteredInternships = sortedInternships.filter(item =>
-    (item.name?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
-    (item.courseName?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
-    (Array.isArray(item.skills) ? item.skills.join(", ").toLowerCase().includes(searchQuery.toLowerCase()) : false)
-  );
+  const filteredInternships = sortedInternships.filter((item) => {
+    const matchesSearch =
+      (item.name?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
+      (item.courseName?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
+      (Array.isArray(item.skills) ? item.skills.join(", ").toLowerCase().includes(searchQuery.toLowerCase()) : false);
+
+    const internshipStartDate = parseDateString(item.startDate);
+    const internshipEndDate = parseDateString(item.endDate);
+
+    let matchesDate = true;
+    if (startDate && internshipStartDate) {
+      matchesDate = matchesDate && internshipStartDate >= startDate;
+    }
+    if (endDate && internshipEndDate) {
+      matchesDate = matchesDate && internshipEndDate <= endDate;
+    }
+
+    return matchesSearch && matchesDate;
+  });
 
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = startIndex + rowsPerPage;
@@ -919,14 +961,18 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
           </div>
         ) : (
           <>
-            <div className="flex justify-start mb-1 w-[350px]">
-  <SearchBar
-    searchQuery={searchQuery}
-    setSearchQuery={setSearchQuery}
-    placeholder="Search by name, course, or skills..."
-  />
-  
-</div>
+            <div className="flex justify-start mb-1 w-[800px]">
+              <SearchBar
+                searchQuery={searchQuery}
+                setSearchQuery={setSearchQuery}
+                placeholder="Search by name, course, or skills..."
+                startDate={startDate}
+                setStartDate={setStartDate}
+                endDate={endDate}
+                setEndDate={setEndDate}
+                onReset={handleResetFilters}
+              />
+            </div>
             {isLoading && (
               <div className="flex justify-center">
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary-600"></div>

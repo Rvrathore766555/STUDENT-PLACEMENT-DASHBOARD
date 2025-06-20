@@ -35,7 +35,7 @@ import {
   PaginationRowsPerPage,
   PaginationPageLabel,
 } from "@/components/ui/pagination";
-import SearchBar from "@/components/SearchBar"; // NEW: Import SearchBar component
+import SearchBar from "@/components/SearchBar";
 
 // Form validation schema for both create and edit forms
 const formSchema = z.object({
@@ -67,7 +67,9 @@ function Performance() {
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [currentPage, setCurrentPage] = useState(1); // Pagination state
   const [rowsPerPage, setRowsPerPage] = useState(10); // Number of rows per page
-  const [searchQuery, setSearchQuery] = useState(""); // NEW: State for search query
+  const [searchQuery, setSearchQuery] = useState(""); // State for search query
+  const [startDate, setStartDate] = useState(null); // NEW: State for start date
+  const [endDate, setEndDate] = useState(null); // NEW: State for end date
   const [columnVisibility, setColumnVisibility] = useState({
     phoneNo: true,
     startDate: true,
@@ -89,6 +91,17 @@ function Performance() {
       projectsDone: 0,
     },
   });
+
+  // NEW: Parse date string in DD/MM/YYYY format
+  const parseDateString = (dateString) => {
+    if (
+      !dateString ||
+      !/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/.test(dateString)
+    )
+      return null;
+    const [day, month, year] = dateString.split("/").map(Number);
+    return new Date(year, month - 1, day);
+  };
 
   // Fetch students
   const fetchStudents = async () => {
@@ -183,7 +196,7 @@ function Performance() {
 
   // Handle select all
   const handleSelectAll = () => {
-    const currentPageStudents = filteredStudents.slice( // NEW: Use filteredStudents
+    const currentPageStudents = filteredStudents.slice(
       (currentPage - 1) * rowsPerPage,
       currentPage * rowsPerPage
     );
@@ -374,9 +387,17 @@ function Performance() {
     });
   };
 
-  // NEW: Filter students based on search query
-  const filteredStudents = students.filter(
-    (student) =>
+  // NEW: Reset filters
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setStartDate(null);
+    setEndDate(null);
+    setCurrentPage(1);
+  };
+
+  // NEW: Filter students based on search query and dates
+  const filteredStudents = students.filter((student) => {
+    const matchesSearch =
       student.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       student.courseName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (Array.isArray(student.skills)
@@ -384,8 +405,21 @@ function Performance() {
             .join(", ")
             .toLowerCase()
             .includes(searchQuery.toLowerCase())
-        : false)
-  );
+        : false);
+
+    const studentStartDate = parseDateString(student.internshipstartdate);
+    const studentEndDate = parseDateString(student.internshipenddate);
+
+    let matchesDate = true;
+    if (startDate && studentStartDate) {
+      matchesDate = matchesDate && studentStartDate >= startDate;
+    }
+    if (endDate && studentEndDate) {
+      matchesDate = matchesDate && studentEndDate <= endDate;
+    }
+
+    return matchesSearch && matchesDate;
+  });
 
   // NEW: Update pagination calculations to use filteredStudents
   const totalPages = Math.ceil(filteredStudents.length / rowsPerPage);
@@ -618,15 +652,19 @@ function Performance() {
             </div>
           </CardHeader>
           <CardContent>
-            {/* NEW: Add SearchBar above the table */}
-            <div className="flex justify-start mb-1 w-[350px]">
+            <div className="flex justify-start mb-1 w-[800px]">
               <SearchBar
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
                 placeholder="Search by name, course, or skills..."
+                startDate={startDate}
+                setStartDate={setStartDate}
+                endDate={endDate}
+                setEndDate={setEndDate}
+                onReset={handleResetFilters}
               />
             </div>
-            {filteredStudents.length === 0 ? ( // NEW: Update to use filteredStudents
+            {filteredStudents.length === 0 ? (
               <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
                 No data available
               </p>
@@ -760,7 +798,7 @@ function Performance() {
                     </TableBody>
                   </Table>
                 </div>
-                {filteredStudents.length > 0 && ( // NEW: Update to use filteredStudents
+                {filteredStudents.length > 0 && (
                   <Pagination className="mt-4">
                     <PaginationRowsPerPage
                       value={rowsPerPage}

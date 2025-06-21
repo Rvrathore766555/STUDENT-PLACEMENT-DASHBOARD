@@ -108,8 +108,6 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [roles, setRoles] = useState([]);
   const [allPermissions, setAllPermissions] = useState([]);
-  const [userPermissions, setUserPermissions] = useState([]);
-  const [token, setToken] = useState(localStorage.getItem("token"));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -118,37 +116,20 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
       setLoading(true);
       setError(null);
       try {
-        const [permissionsRes, rolesRes, userRes] = await Promise.all([
-          axios.get(`${import.meta.env.VITE_API_URL}/api/permissions`, {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
-          axios.get(`${import.meta.env.VITE_API_URL}/api/roles`, {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
-          axios.get(`${import.meta.env.VITE_API_URL}/api/admin/profile`, {
-            headers: { Authorization: `Bearer ${token}` },
-          }),
+        const [permissionsRes, rolesRes] = await Promise.all([
+          axios.get(`${import.meta.env.VITE_API_URL}/api/permissions`),
+          axios.get(`${import.meta.env.VITE_API_URL}/api/roles`),
         ]);
         setAllPermissions(permissionsRes.data.data || []);
         setRoles(rolesRes.data.data || []);
-        setUserPermissions(userRes.data.data.role.permissions || []);
       } catch (error) {
-        if (error.response?.status === 403) {
-          setError("You do not have permission to view roles.");
-        } else {
-          setError(error.response?.data?.message || "Failed to fetch data");
-        }
+        setError(error.response?.data?.message || "Failed to fetch data");
       } finally {
         setLoading(false);
       }
     };
-    if (token) {
-      fetchData();
-    } else {
-      setLoading(false);
-      setError("Please log in to access this page.");
-    }
-  }, [token]);
+    fetchData();
+  }, []);
 
   const alwaysVisibleColumns = ["role"];
   const optionalColumns = [
@@ -277,11 +258,6 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   };
 
   const handleAddRole = async () => {
-    if (!token) {
-      setError("No authentication token found. Please log in.");
-      return;
-    }
-
     const selectedPermissionNames = addFormData.permissions.flatMap((perm) =>
       perm.actions.map((action) => `${perm.category}:${action}`)
     );
@@ -295,9 +271,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
     };
 
     try {
-      const response = await axios.post(`${import.meta.env.VITE_API_URL}/api/roles`, roleData, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await axios.post(`${import.meta.env.VITE_API_URL}/api/roles`, roleData);
       if (response.data.success) {
         setRoles((prev) => [...prev, response.data.data]);
         setAddFormData({
@@ -318,11 +292,6 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   };
 
   const handleUpdateRole = async () => {
-    if (!token) {
-      setError("No authentication token found. Please log in.");
-      return;
-    }
-
     const selectedPermissionNames = addFormData.permissions.flatMap((perm) =>
       perm.actions.map((action) => `${perm.category}:${action}`)
     );
@@ -338,9 +307,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
     }
 
     try {
-      const response = await axios.put(`${import.meta.env.VITE_API_URL}/api/roles/${isEditingRole}`, roleData, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await axios.put(`${import.meta.env.VITE_API_URL}/api/roles/${isEditingRole}`, roleData);
       if (response.data.success) {
         setRoles((prev) =>
           prev.map((role) =>
@@ -365,15 +332,8 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   };
 
   const handleDeleteRole = async (roleId) => {
-    if (!token) {
-      setError("No authentication token found. Please log in.");
-      return;
-    }
-
     try {
-      const response = await axios.delete(`${import.meta.env.VITE_API_URL}/api/roles/${roleId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await axios.delete(`${import.meta.env.VITE_API_URL}/api/roles/${roleId}`);
       if (response.data.success) {
         setRoles((prev) => prev.filter((role) => role.id !== roleId));
       } else {
@@ -393,19 +353,6 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = startIndex + rowsPerPage;
   const paginatedRoles = roles.slice(startIndex, endIndex);
-
-  const hasViewPermission = userPermissions.includes("Role:View");
-  const hasCreatePermission = userPermissions.includes("Role:Create");
-  const hasUpdatePermission = userPermissions.includes("Role:Update");
-  const hasDeletePermission = userPermissions.includes("Role:Delete");
-
-  if (!hasViewPermission) {
-    return (
-      <div className="p-4 text-red-600">
-        You do not have permission to view this page.
-      </div>
-    );
-  }
 
   return (
     <ErrorBoundary>
@@ -459,14 +406,12 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
               </CardTitle>
               {!(isAddingRole || isEditingRole) && (
                 <div className="flex gap-2">
-                  {hasCreatePermission && (
-                    <Button
-                      className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                      onClick={handleAddRoleClick}
-                    >
-                      Add Role
-                    </Button>
-                  )}
+                  <Button
+                    className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                    onClick={handleAddRoleClick}
+                  >
+                    Add Role
+                  </Button>
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
@@ -515,15 +460,13 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                       </div>
                     </PopoverContent>
                   </Popover>
-                  {hasDeletePermission && (
-                    <Button
-                      className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                      onClick={() => alert("Select roles to delete (not implemented yet)")}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      Delete
-                    </Button>
-                  )}
+                  <Button
+                    className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                    onClick={() => alert("Select roles to delete (not implemented yet)")}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Delete
+                  </Button>
                 </div>
               )}
             </div>
@@ -797,20 +740,16 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                                     </Button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="end">
-                                    {hasUpdatePermission && (
-                                      <DropdownMenuItem
-                                        onClick={() => handleEditRoleClick(role)}
-                                      >
-                                        Edit
-                                      </DropdownMenuItem>
-                                    )}
-                                    {hasDeletePermission && (
-                                      <DropdownMenuItem
-                                        onClick={() => handleDeleteRole(role.id)}
-                                      >
-                                        Delete
-                                      </DropdownMenuItem>
-                                    )}
+                                    <DropdownMenuItem
+                                      onClick={() => handleEditRoleClick(role)}
+                                    >
+                                      Edit
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      onClick={() => handleDeleteRole(role.id)}
+                                    >
+                                      Delete
+                                    </DropdownMenuItem>
                                   </DropdownMenuContent>
                                 </DropdownMenu>
                               </TableCell>

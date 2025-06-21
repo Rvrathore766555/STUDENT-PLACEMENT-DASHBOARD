@@ -1,4 +1,3 @@
-// unified-backend/controllers/roleController.js
 const Role = require("../models/Role");
 const Permission = require("../models/Permission");
 const asyncHandler = require("express-async-handler");

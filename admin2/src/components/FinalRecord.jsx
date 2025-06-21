@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -23,7 +22,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { MoreVertical, Trash2, Eye, Book } from "lucide-react";
+import { MoreVertical, Trash2, Eye, Book, Edit } from "lucide-react";
 import { Toaster, toast } from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,6 +47,8 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Link } from "react-router-dom";
 import SearchBar from "@/components/SearchBar";
+import axios from "axios";
+import { finialRecordValidationSchema } from "./FinialRecordValidation";
 
 const API_BASE_URL = "http://localhost:5000/api";
 
@@ -96,10 +97,11 @@ const FinalRecord = () => {
   const [selectedRows, setSelectedRows] = useState([]);
   const [isAdding, setIsAdding] = useState(false);
   const [isCreateFormOpen, setIsCreateFormOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(null);
   const [nameSuggestions, setNameSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [companyNameOptions] = useState(["ASD Academy", "ASD Cyber Security"]);
-  const [batchOptions] = useState(["Super-30 (1-Year Diploma)", "Specialization"]);
+  const [batchOptions] = useState(["1-Year Diploma", "Specialization"]);
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [visibleColumns, setVisibleColumns] = useState({
@@ -117,9 +119,12 @@ const FinalRecord = () => {
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
   const [isCustomCompany, setIsCustomCompany] = useState(false);
+  const [userPermissions, setUserPermissions] = useState([]);
+  const [loadingPermissions, setLoadingPermissions] = useState(true);
 
-  // React Hook Form for Create Form
-  const createForm = useForm({
+  // React Hook Form for Create/Edit Form
+  const { register, watch, setValue, reset, handleSubmit, formState: { errors } } = useForm({
+    resolver: finialRecordValidationSchema,
     defaultValues: {
       name: "",
       email: "",
@@ -131,7 +136,30 @@ const FinalRecord = () => {
       remark: "",
     },
   });
-  const { register, watch, setValue, reset, handleSubmit, formState: { errors } } = createForm;
+
+  // Fetch user permissions
+  useEffect(() => {
+    const fetchUserPermissions = async () => {
+      try {
+        const response = await axios.get(`${API_BASE_URL}/roles/me`, {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        });
+        if (response.data.success) {
+          setUserPermissions(response.data.data.permissions.map(perm => perm.name));
+        } else {
+          toast.error("Failed to fetch user permissions");
+        }
+      } catch (error) {
+        toast.error("Error fetching user permissions");
+        console.error("Error fetching user permissions:", error);
+      } finally {
+        setLoadingPermissions(false);
+      }
+    };
+    fetchUserPermissions();
+  }, []);
 
   // Parse date string in DD/MM/YYYY format
   const parseDateString = (dateString) => {
@@ -147,7 +175,7 @@ const FinalRecord = () => {
   // Define all columns with their display names and keys
   const allColumns = [
     { key: "name", label: "Name", mandatory: true },
-    { key: "date", label: "Date", mandatory: true }, // Fixed syntax error
+    { key: "date", label: "Date", mandatory: true },
     { key: "time", label: "Time", mandatory: true },
     { key: "batchname", label: "Batch", mandatory: true },
     { key: "courseName", label: "Course", mandatory: false },
@@ -170,30 +198,29 @@ const FinalRecord = () => {
 
   // Fetch records from backend
   useEffect(() => {
+    if (!userPermissions.includes("FinalRecord:View") || loadingPermissions) return;
     const fetchRecords = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/finials`);
-        if (!response.ok) throw new Error("Failed to fetch records");
-        const data = await response.json();
-        if (data.success) {
-          const sortedRecords = data.data.sort(
-            (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
-          );
-          if (sortedRecords.length > 0) {
-            console.log("Sample record:", sortedRecords[0]);
-          }
-          setRecords(sortedRecords);
-        } else {
-          toast.error(data.error || "Failed to fetch records");
+        const response = await axios.get(`${API_BASE_URL}/finials`, {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        });
+        if (!response.data.success) throw new Error(response.data.error || "Failed to fetch records");
+        const sortedRecords = response.data.data.sort(
+          (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+        );
+        if (sortedRecords.length > 0) {
+          console.log("Sample record:", sortedRecords[0]);
         }
+        setRecords(sortedRecords);
       } catch (error) {
         toast.error("Error fetching records");
         console.error("Error fetching records:", error);
       }
     };
-
     fetchRecords();
-  }, []);
+  }, [userPermissions, loadingPermissions]);
 
   // Filter records based on search query and dates
   const filteredRecords = useMemo(() => {
@@ -314,24 +341,18 @@ const FinalRecord = () => {
   // Handle bulk deletion
   const handleBulkDelete = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/finials/bulk`, {
-        method: "DELETE",
+      const response = await axios.delete(`${API_BASE_URL}/finials`, {
         headers: {
-          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
-        body: JSON.stringify({ ids: selectedRows }),
+        data: { ids: selectedRows },
       });
-      if (!response.ok) throw new Error("Failed to delete records");
-      const data = await response.json();
-      if (data.success) {
-        setRecords(records.filter((record) => !selectedRows.includes(record._id)));
-        setSelectedRows([]);
-        setShowDeleteMode(false);
-        setCurrentPage(1);
-        toast.success(data.message);
-      } else {
-        toast.error(data.error);
-      }
+      if (!response.data.success) throw new Error(response.data.error || "Failed to delete records");
+      setRecords(records.filter((record) => !selectedRows.includes(record._id)));
+      setSelectedRows([]);
+      setShowDeleteMode(false);
+      setCurrentPage(1);
+      toast.success(response.data.message);
     } catch (error) {
       toast.error("Error deleting records");
       console.error("Error deleting records:", error);
@@ -341,28 +362,59 @@ const FinalRecord = () => {
   // Handle delete
   const handleDelete = async (recordId) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/finials/${recordId}`, {
-        method: "DELETE",
+      const response = await axios.delete(`${API_BASE_URL}/finials/${recordId}`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
       });
-      if (!response.ok) throw new Error("Failed to delete record");
-      const data = await response.json();
-      if (data.success) {
-        setRecords(records.filter((record) => record._id !== recordId));
-        setCurrentPage(1);
-        toast.success(data.message);
-      } else {
-        toast.error(data.error);
-      }
+      if (!response.data.success) throw new Error(response.data.error || "Failed to delete record");
+      setRecords(records.filter((record) => record._id !== recordId));
+      setCurrentPage(1);
+      toast.success(response.data.message);
     } catch (error) {
       toast.error("Error deleting record");
       console.error("Error deleting record:", error);
     }
   };
 
+  // Handle edit click
+  const handleEditClick = (record) => {
+    setIsEditing(record._id);
+    setIsCreateFormOpen(true);
+    setValue("name", record.name);
+    setValue("email", record.email);
+    setValue("phoneNo", record.phoneNo);
+    setValue("callResponse", record.callResponse);
+    setValue("interviewCount", record.interviewCount);
+    setValue("companyName", record.companyName);
+    setValue("batch", record.batchname);
+    setValue("remark", record.remark);
+    setPlacementData({
+      batch: record.batch,
+      startYear: record.startYear,
+      endYear: record.endYear,
+      courseName: record.courseName,
+      skills: record.skills,
+      resume: record.resume,
+      hrRound: record.hrRound,
+      techRound: record.techRound,
+      alignedInternship: record.alignedInternship,
+      domain: record.domain,
+      hrContact: record.hrContact,
+      internshipstartdate: record.internshipstartdate,
+      internshipenddate: record.internshipenddate,
+      internshipCompletionDate: record.internshipCompletionDate,
+      performance: record.performance,
+      projectsDone: record.projectsDone,
+    });
+    setIsCustomCompany(!companyNameOptions.includes(record.companyName));
+  };
+
   // Handle create status click
   const handleCreateStatus = () => {
     setIsCreateFormOpen(true);
     setIsAdding(false);
+    setIsEditing(null);
     reset();
     setNameSuggestions([]);
     setShowSuggestions(false);
@@ -378,19 +430,17 @@ const FinalRecord = () => {
     setValue("phoneNo", "");
     if (value) {
       try {
-        const response = await fetch(`${API_BASE_URL}/placements`);
-        if (!response.ok) throw new Error("Failed to fetch placements");
-        const data = await response.json();
-        if (data.success && Array.isArray(data.data)) {
-          const filteredSuggestions = data.data
-            .filter((placement) => placement.name.toLowerCase().includes(value.toLowerCase()))
-            .map((placement) => placement.name);
-          setNameSuggestions(filteredSuggestions);
-          setShowSuggestions(true);
-        } else {
-          setNameSuggestions([]);
-          setShowSuggestions(false);
-        }
+        const response = await axios.get(`${API_BASE_URL}/placements`, {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        });
+        if (!response.data.success) throw new Error("Failed to fetch placements");
+        const filteredSuggestions = response.data.data
+          .filter((placement) => placement.name.toLowerCase().includes(value.toLowerCase()))
+          .map((placement) => placement.name);
+        setNameSuggestions(filteredSuggestions);
+        setShowSuggestions(true);
       } catch (error) {
         console.error("Error fetching name suggestions:", error);
         setNameSuggestions([]);
@@ -405,19 +455,20 @@ const FinalRecord = () => {
   // Handle name selection from suggestions
   const handleNameSelect = async (selectedName) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/placements`);
-      if (!response.ok) throw new Error("Failed to fetch placement details");
-      const data = await response.json();
-      if (data.success && Array.isArray(data.data)) {
-        const selectedPlacement = data.data.find(
-          (placement) => placement.name === selectedName
-        );
-        if (selectedPlacement) {
-          setValue("name", selectedName);
-          setValue("email", selectedPlacement.email);
-          setValue("phoneNo", selectedPlacement.phoneNo);
-          setPlacementData(selectedPlacement);
-        }
+      const response = await axios.get(`${API_BASE_URL}/placements`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+      });
+      if (!response.data.success) throw new Error("Failed to fetch placement details");
+      const selectedPlacement = response.data.data.find(
+        (placement) => placement.name === selectedName
+      );
+      if (selectedPlacement) {
+        setValue("name", selectedName);
+        setValue("email", selectedPlacement.email);
+        setValue("phoneNo", selectedPlacement.phoneNo);
+        setPlacementData(selectedPlacement);
       }
       setShowSuggestions(false);
     } catch (error) {
@@ -443,25 +494,24 @@ const FinalRecord = () => {
     setValue("companyName", e.target.value);
   };
 
-  // Handle switching back to dropdown
+  // Handle back to dropdown
   const handleBackToDropdown = () => {
     setIsCustomCompany(false);
     setValue("companyName", "");
   };
 
-  // Handle create form submission
-  const handleCreateSubmit = async (data) => {
-    // Get current system date and time
+  // Handle create/edit form submission
+  const handleFormSubmit = async (data) => {
     const now = new Date();
     const day = String(now.getDate()).padStart(2, "0");
     const month = String(now.getMonth() + 1).padStart(2, "0");
     const year = now.getFullYear();
-    const date = `${day}-${month}-${year}`; // Format: DD-MM-YYYY
+    const date = `${day}-${month}-${year}`;
     const hours = now.getHours();
     const minutes = String(now.getMinutes()).padStart(2, "0");
     const ampm = hours >= 12 ? "PM" : "AM";
     const hours12 = hours % 12 || 12;
-    const time = `${hours12}:${minutes} ${ampm}`; // Format: HH:MM AM/PM
+    const time = `${hours12}:${minutes} ${ampm}`;
 
     const finalData = {
       name: data.name,
@@ -494,34 +544,37 @@ const FinalRecord = () => {
     };
 
     try {
-      const response = await fetch(`${API_BASE_URL}/finials`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(finalData),
-      });
-      if (!response.ok) {
-        const result = await response.json();
-        throw new Error(result.errors ? result.errors.map(e => e.msg).join(", ") : "Failed to create finial record");
+      const config = {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+          "Content-Type": "application/json",
+        },
+      };
+      let response;
+      if (isEditing) {
+        response = await axios.put(`${API_BASE_URL}/finials/${isEditing}`, finalData, config);
+      } else {
+        response = await axios.post(`${API_BASE_URL}/finials`, finalData, config);
       }
-      const result = await response.json();
-      toast.success(result.message || "Finial record created successfully");
+      if (!response.data.success) {
+        throw new Error(response.data.errors ? response.data.errors.map(e => e.msg).join(", ") : "Failed to save finial record");
+      }
+      toast.success(response.data.message || `Finial record ${isEditing ? "updated" : "created"} successfully`);
       setIsCreateFormOpen(false);
       reset();
       setPlacementData({});
       setIsCustomCompany(false);
+      setIsEditing(null);
       const fetchRecords = async () => {
         try {
-          const response = await fetch(`${API_BASE_URL}/finials`);
-          if (!response.ok) throw new Error("Failed to fetch records");
-          const data = await response.json();
-          if (data.success) {
-            const sortedRecords = data.data.sort(
-              (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
-            );
-            setRecords(sortedRecords);
-            setCurrentPage(1);
-            setSelectedRows([]);
-          }
+          const response = await axios.get(`${API_BASE_URL}/finials`, config);
+          if (!response.data.success) throw new Error("Failed to fetch records");
+          const sortedRecords = response.data.data.sort(
+            (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+          );
+          setRecords(sortedRecords);
+          setCurrentPage(1);
+          setSelectedRows([]);
         } catch (error) {
           console.error("Error fetching records:", error);
         }
@@ -529,7 +582,7 @@ const FinalRecord = () => {
       await fetchRecords();
     } catch (err) {
       toast.error(err.message);
-      console.error("Create Finial Error:", err.message);
+      console.error("Save Finial Error:", err.message);
     }
   };
 
@@ -565,6 +618,16 @@ const FinalRecord = () => {
     }
   };
 
+  // Render no permission message if user has no permissions
+  if (!loadingPermissions && userPermissions.length === 0) {
+    return (
+      <div className="p-6 text-center">
+        <h2 className="text-xl font-bold text-red-600">Access Denied</h2>
+        <p className="text-gray-600 mt-2">You do not have any permissions to access the Final Record page.</p>
+      </div>
+    );
+  }
+
   return (
     <ErrorBoundary>
       <main className="flex-1 p-4 bg-transparent overflow-auto relative">
@@ -596,6 +659,7 @@ const FinalRecord = () => {
                         onClick={() => {
                           setIsCreateFormOpen(false);
                           setIsAdding(false);
+                          setIsEditing(null);
                           reset();
                         }}
                         className="cursor-pointer"
@@ -613,7 +677,7 @@ const FinalRecord = () => {
                       <BreadcrumbSeparator />
                       <BreadcrumbItem>
                         <BreadcrumbPage>
-                          {isCreateFormOpen ? "Create Status" : "Create Onboard"}
+                          {isEditing ? "Edit Status" : isCreateFormOpen ? "Create Status" : "Create Onboard"}
                         </BreadcrumbPage>
                       </BreadcrumbItem>
                     </>
@@ -624,84 +688,92 @@ const FinalRecord = () => {
                 <h2 className="text-2xl font-bold text-primary-900 animate-in fade-in">
                   Final Record
                 </h2>
-                <div className="flex gap-2">
-                  <Button
-                    onClick={handleCreateStatus}
-                    className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                  >
-                    Create Status
-                  </Button>
-                  <Popover>
-                    <PopoverTrigger asChild>
+                {userPermissions.includes("FinalRecord:View") && (
+                  <div className="flex gap-2">
+                    {userPermissions.includes("FinalRecord:Create") && (
                       <Button
+                        onClick={handleCreateStatus}
                         className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                       >
-                        <Eye className="h-4 w-4" />
-                        View
+                        Create Status
                       </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-64 p-4 bg-white border border-gray-200 rounded-lg shadow-lg">
-                      <div className="grid gap-2">
-                        <h4 className="font-medium text-primary-900">Toggle Columns</h4>
-                        <div className="flex items-center gap-2">
-                          <Checkbox
-                            id="selectAll"
-                            checked={Object.values(visibleColumns).every((value) => value)}
-                            onCheckedChange={handleSelectAllColumns}
-                            className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                          />
-                          <Label htmlFor="selectAll" className="text-sm text-primary-700">
-                            Select All
-                          </Label>
-                        </div>
-                        <hr className="my-2 border-gray-200" />
-                        {allColumns
-                          .filter((col) => !col.mandatory)
-                          .map((col) => (
-                            <div key={col.key} className="flex items-center gap-2">
+                    )}
+                    {userPermissions.includes("FinalRecord:View") && (
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                          >
+                            <Eye className="h-4 w-4" />
+                            View
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-64 p-4 bg-white border border-gray-200 rounded-lg shadow-lg">
+                          <div className="grid gap-2">
+                            <h4 className="font-medium text-primary-900">Toggle Columns</h4>
+                            <div className="flex items-center gap-2">
                               <Checkbox
-                                id={col.key}
-                                checked={visibleColumns[col.key]}
-                                onCheckedChange={() => handleColumnToggle(col.key)}
+                                id="selectAll"
+                                checked={Object.values(visibleColumns).every((value) => value)}
+                                onCheckedChange={handleSelectAllColumns}
                                 className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                               />
-                              <Label htmlFor={col.key} className="text-sm text-primary-700">
-                                {col.label}
+                              <Label htmlFor="selectAll" className="text-sm text-primary-700">
+                                Select All
                               </Label>
                             </div>
-                          ))}
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-                  <Button
-                    onClick={handleToggleDeleteMode}
-                    className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
-                      showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
-                    }`}
-                  >
-                    {showDeleteMode ? "Cancel Delete" : "Delete"}
-                  </Button>
-                  {showDeleteMode && (
-                    <Button
-                      onClick={handleBulkDelete}
-                      className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                      disabled={selectedRows.length === 0}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      Confirm Delete
-                    </Button>
-                  )}
-                </div>
+                            <hr className="my-2 border-gray-200" />
+                            {allColumns
+                              .filter((col) => !col.mandatory)
+                              .map((col) => (
+                                <div key={col.key} className="flex items-center gap-2">
+                                  <Checkbox
+                                    id={col.key}
+                                    checked={visibleColumns[col.key]}
+                                    onCheckedChange={() => handleColumnToggle(col.key)}
+                                    className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                                  />
+                                  <Label htmlFor={col.key} className="text-sm text-primary-700">
+                                    {col.label}
+                                  </Label>
+                                </div>
+                              ))}
+                          </div>
+                        </PopoverContent>
+                      </Popover>
+                    )}
+                    {userPermissions.includes("FinalRecord:Delete") && (
+                      <Button
+                        onClick={handleToggleDeleteMode}
+                        className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                          showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
+                        }`}
+                      >
+                        {showDeleteMode ? "Cancel Delete" : "Delete"}
+                      </Button>
+                    )}
+                    {showDeleteMode && userPermissions.includes("FinalRecord:Delete") && (
+                      <Button
+                        onClick={handleBulkDelete}
+                        className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                        disabled={selectedRows.length === 0}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Confirm Delete
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           </CardHeader>
           <CardContent>
-            {isCreateFormOpen && (
+            {isCreateFormOpen && (userPermissions.includes("FinalRecord:Create") || (isEditing && userPermissions.includes("FinalRecord:Update"))) && (
               <div className="grid gap-6 py-4 max-w-[1200px] mx-auto">
                 <h2 className="text-xl font-bold text-primary-900 mb-4">
-                  Create Placement Status
+                  {isEditing ? "Edit Placement Status" : "Create Placement Status"}
                 </h2>
-                <form onSubmit={handleSubmit(handleCreateSubmit)} className="grid gap-4">
+                <form onSubmit={handleSubmit(handleFormSubmit)} className="grid gap-4">
                   <div className="grid gap-2 relative">
                     <Label htmlFor="name">Name</Label>
                     <Input
@@ -844,6 +916,7 @@ const FinalRecord = () => {
                       type="button"
                       onClick={() => {
                         setIsCreateFormOpen(false);
+                        setIsEditing(null);
                         reset();
                         setIsCustomCompany(false);
                       }}
@@ -855,13 +928,13 @@ const FinalRecord = () => {
                       type="submit"
                       className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
                     >
-                      Submit
+                      {isEditing ? "Update" : "Submit"}
                     </Button>
                   </div>
                 </form>
               </div>
             )}
-            {isAdding && (
+            {isAdding && userPermissions.includes("FinalRecord:Create") && (
               <div className="grid gap-6 py-4 max-w-[1200px] mx-auto">
                 <h2 className="text-xl font-bold text-primary-900 mb-4">
                   Create Final Record
@@ -880,7 +953,7 @@ const FinalRecord = () => {
                 </div>
               </div>
             )}
-            {!isCreateFormOpen && !isAdding && (
+            {!isCreateFormOpen && !isAdding && userPermissions.includes("FinalRecord:View") && (
               <>
                 <div className="flex justify-start mb-4 w-[800px]">
                   <SearchBar
@@ -898,7 +971,7 @@ const FinalRecord = () => {
                   <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md content-table-auto w-full">
                     <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
                       <TableRow className="border-b border-primary-200/50">
-                        {showDeleteMode && (
+                        {showDeleteMode && userPermissions.includes("FinalRecord:Delete") && (
                           <TableHead className="p-4 text-base font-bold text-primary-900 text-left w-[50px]">
                             <Checkbox
                               checked={currentData.every((record) => selectedRows.includes(record._id))}
@@ -924,7 +997,11 @@ const FinalRecord = () => {
                       {filteredRecords.length === 0 ? (
                         <TableRow>
                           <TableCell
-                            colSpan={showDeleteMode ? filteredColumns.length + 2 : filteredColumns.length + 1}
+                            colSpan={
+                              showDeleteMode && userPermissions.includes("FinalRecord:Delete")
+                                ? filteredColumns.length + 2
+                                : filteredColumns.length + 1
+                            }
                             className="p-4 text-left text-primary-600 font-medium"
                           >
                             No data available
@@ -933,7 +1010,7 @@ const FinalRecord = () => {
                       ) : (
                         currentData.map((record) => (
                           <TableRow key={record._id}>
-                            {showDeleteMode && (
+                            {showDeleteMode && userPermissions.includes("FinalRecord:Delete") && (
                               <TableCell className="p-4 text-left">
                                 <Checkbox
                                   checked={selectedRows.includes(record._id)}
@@ -960,10 +1037,18 @@ const FinalRecord = () => {
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent>
-                                  <DropdownMenuItem onClick={() => handleDelete(record._id)}>
-                                    <Trash2 className="h-4 w-4 mr-2" />
-                                    Delete
-                                  </DropdownMenuItem>
+                                  {userPermissions.includes("FinalRecord:Update") && (
+                                    <DropdownMenuItem onClick={() => handleEditClick(record)}>
+                                      <Edit className="h-4 w-4 mr-2" />
+                                      Edit
+                                    </DropdownMenuItem>
+                                  )}
+                                  {userPermissions.includes("FinalRecord:Delete") && (
+                                    <DropdownMenuItem onClick={() => handleDelete(record._id)}>
+                                      <Trash2 className="h-4 w-4 mr-2" />
+                                      Delete
+                                    </DropdownMenuItem>
+                                  )}
                                 </DropdownMenuContent>
                               </DropdownMenu>
                             </TableCell>
@@ -1004,6 +1089,12 @@ const FinalRecord = () => {
                   </Pagination>
                 )}
               </>
+            )}
+            {!isCreateFormOpen && !isAdding && !userPermissions.includes("FinalRecord:View") && !loadingPermissions && (
+              <div className="p-6 text-center">
+                <h2 className="text-xl font-bold text-red-600">Access Denied</h2>
+                <p className="text-gray-600 mt-2">You do not have permission to view the Final Record page.</p>
+              </div>
             )}
           </CardContent>
         </Card>

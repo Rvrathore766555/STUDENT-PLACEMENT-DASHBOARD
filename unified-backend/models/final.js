@@ -1,4 +1,3 @@
-// final.js
 const mongoose = require("mongoose");
 
 const placementSchema = new mongoose.Schema({
@@ -174,6 +173,14 @@ const placementSchema = new mongoose.Schema({
         type: Number,
         required: [true, 'Interview count is required'],
         min: [0, 'Interview count must be a non-negative integer'],
+    },
+    date: {
+        type: String,
+        match: [/^(0[1-9]|[12][0-9]|3[01])-(0[1-9]|1[0-2])-[0-9]{4}$/, 'Date must be in DD-MM-YYYY format'],
+    },
+    time: {
+        type: String,
+        match: [/^([1-9]|1[0-2]):[0-5][0-9] (AM|PM)$/, 'Time must be in HH:MM AM/PM format'],
     },
 }, { timestamps: true });
 

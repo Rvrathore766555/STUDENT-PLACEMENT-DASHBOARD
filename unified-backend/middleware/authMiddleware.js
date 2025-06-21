@@ -2,7 +2,6 @@ const jwt = require("jsonwebtoken");
 const Role = require("../models/Role");
 const tokenManager = require("../utils/tokenManager");
 
-// Main Authentication Middleware
 const authMiddleware = async (req, res, next) => {
     const authHeader = req.headers.authorization;
 
@@ -21,20 +20,18 @@ const authMiddleware = async (req, res, next) => {
             return res.status(401).json({ message: "Session expired. Please login again." });
         }
 
-        // Fetch role and populate permissions
         const role = await Role.findById(decoded.id).populate('permissions', 'name');
         if (!role) {
             return res.status(404).json({ message: "Role not found" });
         }
 
-        // Attach role info with permissions as an array of names
         req.user = {
             id: role._id,
             email: role.email,
             role: {
                 id: role._id,
                 name: role.name,
-                permissions: role.permissions.map(perm => perm.name), // e.g., ["Role:View", "Role:Create"]
+                permissions: role.permissions.map(perm => perm.name),
             },
         };
         console.log("Authenticated user:", req.user);
@@ -46,7 +43,6 @@ const authMiddleware = async (req, res, next) => {
     }
 };
 
-// Restrict Access Based on Permissions
 const restrictTo = (...requiredPermissions) => {
     return (req, res, next) => {
         const userPermissions = req.user.role.permissions || [];

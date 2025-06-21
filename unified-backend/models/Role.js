@@ -1,4 +1,3 @@
-// Role.js
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 
@@ -35,7 +34,6 @@ const roleSchema = new mongoose.Schema({
     },
 }, { timestamps: true });
 
-// Password hashing before saving
 roleSchema.pre("save", async function(next) {
     if (!this.password) {
         return next(new Error("Password is required"));
@@ -48,7 +46,6 @@ roleSchema.pre("save", async function(next) {
     next();
 });
 
-// Method to compare passwords
 roleSchema.methods.comparePassword = async function(password) {
     const isMatch = await bcrypt.compare(password, this.password);
     console.log("Comparing password for email:", this.email, "Match:", isMatch);

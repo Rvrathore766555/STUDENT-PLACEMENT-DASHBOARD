@@ -1,46 +1,36 @@
-// roleController.js
+// unified-backend/controllers/roleController.js
 const Role = require("../models/Role");
 const Permission = require("../models/Permission");
 const asyncHandler = require("express-async-handler");
 
-// Create a new role
-const createRole = asyncHandler(async(req, res) => {
+const createRole = asyncHandler(async (req, res) => {
     const { name, email, password, status, permissions } = req.body;
 
-    // Log incoming data for debugging
-    console.log("Incoming request body:", req.body);
-
-    // Validate input
     if (!name || !email || !password) {
         res.status(400);
         throw new Error("Name, email, and password are required");
     }
 
-    // Check if role with the same email already exists
     const existingRole = await Role.findOne({ email: email.toLowerCase() });
     if (existingRole) {
         res.status(400);
         throw new Error("Role with this email already exists");
     }
 
-    // Validate permissions exist
-    const validPermissions = await Permission.find({ _id: { $in: permissions } });
+    const validPermissions = await Permission.find({ name: { $in: permissions } });
     if (validPermissions.length !== permissions.length) {
         res.status(400);
-        throw new Error("One or more permission IDs are invalid");
+        throw new Error("One or more permission names are invalid");
     }
+    const permissionIds = validPermissions.map(perm => perm._id);
 
-    // Create new role
     const role = await Role.create({
         name: name.toLowerCase(),
         email: email.toLowerCase(),
         password,
-        status,
-        permissions: permissions || [],
+        status: status || "active",
+        permissions: permissionIds,
     });
-
-    // Log the created role for debugging
-    console.log("Created role:", role);
 
     res.status(201).json({
         success: true,
@@ -49,13 +39,12 @@ const createRole = asyncHandler(async(req, res) => {
             name: role.name,
             email: role.email,
             status: role.status,
-            permissions: role.permissions,
+            permissions: validPermissions.map(perm => perm.name),
         },
     });
 });
 
-// Get all roles
-const getAllRoles = asyncHandler(async(req, res) => {
+const getAllRoles = asyncHandler(async (req, res) => {
     const roles = await Role.find().select("-password").populate('permissions', 'name');
     res.status(200).json({
         success: true,
@@ -69,4 +58,62 @@ const getAllRoles = asyncHandler(async(req, res) => {
     });
 });
 
-module.exports = { createRole, getAllRoles };
+const updateRole = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const { name, email, password, status, permissions } = req.body;
+
+    const role = await Role.findById(id);
+    if (!role) {
+        res.status(404);
+        throw new Error("Role not found");
+    }
+
+    let permissionIds = role.permissions;
+    if (permissions) {
+        const validPermissions = await Permission.find({ name: { $in: permissions } });
+        if (validPermissions.length !== permissions.length) {
+            res.status(400);
+            throw new Error("One or more permission names are invalid");
+        }
+        permissionIds = validPermissions.map(perm => perm._id);
+    }
+
+    role.name = name ? name.toLowerCase() : role.name;
+    role.email = email ? email.toLowerCase() : role.email;
+    role.status = status || role.status;
+    role.permissions = permissionIds;
+
+    if (password) {
+        role.password = password;
+    }
+
+    await role.save();
+
+    const updatedRole = await Role.findById(id).populate('permissions', 'name');
+    res.status(200).json({
+        success: true,
+        data: {
+            id: updatedRole._id,
+            name: updatedRole.name,
+            email: updatedRole.email,
+            status: updatedRole.status,
+            permissions: updatedRole.permissions.map(perm => perm.name),
+        },
+    });
+});
+
+const deleteRole = asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const role = await Role.findById(id);
+    if (!role) {
+        res.status(404);
+        throw new Error("Role not found");
+    }
+    await role.deleteOne();
+    res.status(200).json({
+        success: true,
+        message: "Role deleted successfully",
+    });
+});
+
+module.exports = { createRole, getAllRoles, updateRole, deleteRole };

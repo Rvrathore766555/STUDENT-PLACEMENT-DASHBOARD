@@ -1,3 +1,4 @@
+// admin2/src/components/Role.jsx
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,14 +65,11 @@ import {
 import { Link } from "react-router-dom";
 import axios from "axios";
 
-// Error Boundary Component
 class ErrorBoundary extends React.Component {
   state = { hasError: false, error: null };
-
   static getDerivedStateFromError(error) {
     return { hasError: true, error };
   }
-
   render() {
     if (this.state.hasError) {
       return (
@@ -91,38 +89,13 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-const initialRoles = [
-  {
-    name: "Admin",
-    permissions: [
-      { category: "Role", actions: ["Create", "Delete", "Update", "View"] },
-      { category: "StudentDetail", actions: ["View"] },
-    ],
-    status: "active",
-  },
-  {
-    name: "Editor",
-    permissions: [
-      { category: "Role", actions: ["View"] },
-      { category: "StudentDetail", actions: ["Create", "Update"] },
-    ],
-    status: "active",
-  },
-  {
-    name: "Viewer",
-    permissions: [
-      { category: "Role", actions: ["View"] },
-    ],
-    status: "inactive",
-  },
-];
-
 function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const [visibleColumns, setVisibleColumns] = useState({
     permission: true,
     status: true,
   });
   const [isAddingRole, setIsAddingRole] = useState(false);
+  const [isEditingRole, setIsEditingRole] = useState(null);
   const [addFormData, setAddFormData] = useState({
     name: "",
     email: "",
@@ -133,47 +106,47 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const [openCategories, setOpenCategories] = useState({});
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [roles, setRoles] = useState([]); // Default to empty array
+  const [roles, setRoles] = useState([]);
   const [allPermissions, setAllPermissions] = useState([]);
+  const [userPermissions, setUserPermissions] = useState([]);
   const [token, setToken] = useState(localStorage.getItem("token"));
-  const [loading, setLoading] = useState(true); // Add loading state
-  const [error, setError] = useState(null); // Add error state
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    const fetchPermissions = async () => {
-      try {
-        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/permissions`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (response.data.success) setAllPermissions(response.data.data);
-      } catch (error) {
-        console.error("Error fetching permissions:", error);
-        setError(error.response?.data?.message || "Failed to fetch permissions");
-      }
-    };
-    const fetchRoles = async () => {
+    const fetchData = async () => {
       setLoading(true);
       setError(null);
       try {
-        const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/roles`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setRoles(response.data.data || []);
+        const [permissionsRes, rolesRes, userRes] = await Promise.all([
+          axios.get(`${import.meta.env.VITE_API_URL}/api/permissions`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          axios.get(`${import.meta.env.VITE_API_URL}/api/roles`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          axios.get(`${import.meta.env.VITE_API_URL}/api/admin/profile`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+        ]);
+        setAllPermissions(permissionsRes.data.data || []);
+        setRoles(rolesRes.data.data || []);
+        setUserPermissions(userRes.data.data.role.permissions || []);
       } catch (error) {
-        if (error.response && error.response.status === 403) {
+        if (error.response?.status === 403) {
           setError("You do not have permission to view roles.");
         } else {
-          setError(error.response?.data?.message || "Failed to fetch roles");
+          setError(error.response?.data?.message || "Failed to fetch data");
         }
       } finally {
         setLoading(false);
       }
     };
     if (token) {
-      fetchPermissions();
-      fetchRoles();
+      fetchData();
     } else {
       setLoading(false);
+      setError("Please log in to access this page.");
     }
   }, [token]);
 
@@ -209,11 +182,39 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
 
   const handleAddRoleClick = () => {
     setIsAddingRole(true);
+    setAddFormData({
+      name: "",
+      email: "",
+      password: "",
+      status: "active",
+      permissions: [],
+    });
+  };
+
+  const handleEditRoleClick = (role) => {
+    setIsEditingRole(role.id);
+    setAddFormData({
+      name: role.name,
+      email: role.email,
+      password: "",
+      status: role.status,
+      permissions: role.permissions.map(perm => ({
+        category: perm.split(':')[0],
+        actions: [perm.split(':')[1]],
+      })),
+    });
   };
 
   const handleAddCancel = () => {
     setIsAddingRole(false);
-    setAddFormData({ name: "", email: "", password: "", status: "active", permissions: [] });
+    setIsEditingRole(null);
+    setAddFormData({
+      name: "",
+      email: "",
+      password: "",
+      status: "active",
+      permissions: [],
+    });
     setOpenCategories({});
   };
 
@@ -277,28 +278,20 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
 
   const handleAddRole = async () => {
     if (!token) {
-      alert("No authentication token found. Please log in.");
+      setError("No authentication token found. Please log in.");
       return;
     }
 
     const selectedPermissionNames = addFormData.permissions.flatMap((perm) =>
       perm.actions.map((action) => `${perm.category}:${action}`)
     );
-    const selectedPermissionIds = selectedPermissionNames
-      .map((name) => allPermissions.find((perm) => perm.name === name)?._id)
-      .filter((id) => id);
-
-    if (selectedPermissionIds.length !== selectedPermissionNames.length) {
-      alert("Some permissions are invalid or not fetched.");
-      return;
-    }
 
     const roleData = {
       name: addFormData.name,
       email: addFormData.email,
       password: addFormData.password,
       status: addFormData.status,
-      permissions: selectedPermissionIds,
+      permissions: selectedPermissionNames,
     };
 
     try {
@@ -306,33 +299,113 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (response.data.success) {
-        setRoles((prev) => [...prev, { ...addFormData, permissions: selectedPermissionNames.map(name => ({ category: name.split(':')[0], actions: [name.split(':')[1]] })) }]);
-        setAddFormData({ name: "", email: "", password: "", status: "active", permissions: [] });
+        setRoles((prev) => [...prev, response.data.data]);
+        setAddFormData({
+          name: "",
+          email: "",
+          password: "",
+          status: "active",
+          permissions: [],
+        });
         setIsAddingRole(false);
         setOpenCategories({});
       } else {
-        alert(response.data.message || "Failed to create role");
+        setError(response.data.message || "Failed to create role");
       }
     } catch (error) {
-      if (error.response && error.response.status === 403) {
-        alert("You do not have permission to create roles.");
+      setError(error.response?.data?.message || "An error occurred while creating the role.");
+    }
+  };
+
+  const handleUpdateRole = async () => {
+    if (!token) {
+      setError("No authentication token found. Please log in.");
+      return;
+    }
+
+    const selectedPermissionNames = addFormData.permissions.flatMap((perm) =>
+      perm.actions.map((action) => `${perm.category}:${action}`)
+    );
+
+    const roleData = {
+      name: addFormData.name,
+      email: addFormData.email,
+      status: addFormData.status,
+      permissions: selectedPermissionNames,
+    };
+    if (addFormData.password) {
+      roleData.password = addFormData.password;
+    }
+
+    try {
+      const response = await axios.put(`${import.meta.env.VITE_API_URL}/api/roles/${isEditingRole}`, roleData, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.data.success) {
+        setRoles((prev) =>
+          prev.map((role) =>
+            role.id === isEditingRole ? response.data.data : role
+          )
+        );
+        setAddFormData({
+          name: "",
+          email: "",
+          password: "",
+          status: "active",
+          permissions: [],
+        });
+        setIsEditingRole(null);
+        setOpenCategories({});
       } else {
-        alert(error.response?.data?.message || "An error occurred while creating the role. Please check the console for details.");
+        setError(response.data.message || "Failed to update role");
       }
+    } catch (error) {
+      setError(error.response?.data?.message || "An error occurred while updating the role.");
+    }
+  };
+
+  const handleDeleteRole = async (roleId) => {
+    if (!token) {
+      setError("No authentication token found. Please log in.");
+      return;
+    }
+
+    try {
+      const response = await axios.delete(`${import.meta.env.VITE_API_URL}/api/roles/${roleId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.data.success) {
+        setRoles((prev) => prev.filter((role) => role.id !== roleId));
+      } else {
+        setError(response.data.message || "Failed to delete role");
+      }
+    } catch (error) {
+      setError(error.response?.data?.message || "An error occurred while deleting the role.");
     }
   };
 
   const formatPermissions = (permissions) => {
     if (!permissions || permissions.length === 0) return "N/A";
-    return permissions
-      .map((perm) => `${perm.category}: ${perm.actions.join(", ")}`)
-      .join("; ") || "N/A";
+    return permissions.join("; ") || "N/A";
   };
 
   const totalItems = roles.length;
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = startIndex + rowsPerPage;
-  const paginatedRoles = roles ? roles.slice(startIndex, endIndex) : [];
+  const paginatedRoles = roles.slice(startIndex, endIndex);
+
+  const hasViewPermission = userPermissions.includes("Role:View");
+  const hasCreatePermission = userPermissions.includes("Role:Create");
+  const hasUpdatePermission = userPermissions.includes("Role:Update");
+  const hasDeletePermission = userPermissions.includes("Role:Delete");
+
+  if (!hasViewPermission) {
+    return (
+      <div className="p-4 text-red-600">
+        You do not have permission to view this page.
+      </div>
+    );
+  }
 
   return (
     <ErrorBoundary>
@@ -351,10 +424,13 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
-                  {isAddingRole ? (
+                  {(isAddingRole || isEditingRole) ? (
                     <BreadcrumbLink
                       href="#"
-                      onClick={() => setIsAddingRole(false)}
+                      onClick={() => {
+                        setIsAddingRole(false);
+                        setIsEditingRole(null);
+                      }}
                       className="cursor-pointer"
                     >
                       Role Management
@@ -365,12 +441,12 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                     </BreadcrumbPage>
                   )}
                 </BreadcrumbItem>
-                {isAddingRole && (
+                {(isAddingRole || isEditingRole) && (
                   <>
                     <BreadcrumbSeparator />
                     <BreadcrumbItem>
                       <BreadcrumbPage>
-                        Add Role
+                        {isEditingRole ? "Edit Role" : "Add Role"}
                       </BreadcrumbPage>
                     </BreadcrumbItem>
                   </>
@@ -381,14 +457,16 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
               <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
                 Role Management
               </CardTitle>
-              {!isAddingRole && (
+              {!(isAddingRole || isEditingRole) && (
                 <div className="flex gap-2">
-                  <Button
-                    className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                    onClick={handleAddRoleClick}
-                  >
-                    Add Role
-                  </Button>
+                  {hasCreatePermission && (
+                    <Button
+                      className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                      onClick={handleAddRoleClick}
+                    >
+                      Add Role
+                    </Button>
+                  )}
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
@@ -437,22 +515,25 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                       </div>
                     </PopoverContent>
                   </Popover>
-                  <Button
-                    className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    Delete
-                  </Button>
+                  {hasDeletePermission && (
+                    <Button
+                      className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                      onClick={() => alert("Select roles to delete (not implemented yet)")}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Delete
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          {isAddingRole ? (
+          {(isAddingRole || isEditingRole) ? (
             <div className="space-y-6 py-4 max-w-[1200px] mx-auto">
               <h2 className="text-xl font-bold text-primary-900">
-                Create Role
+                {isEditingRole ? "Edit Role" : "Create Role"}
               </h2>
               <div className="space-y-6">
                 <div className="flex flex-col gap-4 md:flex-row md:gap-6">
@@ -491,7 +572,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                       htmlFor="password"
                       className="font-bold text-primary-700"
                     >
-                      Password
+                      Password {isEditingRole && "(Leave blank to keep unchanged)"}
                     </Label>
                     <Input
                       id="password"
@@ -625,10 +706,10 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                   Cancel
                 </Button>
                 <Button
-                  onClick={handleAddRole}
+                  onClick={isEditingRole ? handleUpdateRole : handleAddRole}
                   className="btn-primary rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                 >
-                  Add Role
+                  {isEditingRole ? "Update Role" : "Add Role"}
                 </Button>
               </div>
             </div>
@@ -684,8 +765,8 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                             </TableCell>
                           </TableRow>
                         ) : (
-                          paginatedRoles.map((role, index) => (
-                            <TableRow key={index}>
+                          paginatedRoles.map((role) => (
+                            <TableRow key={role.id}>
                               <TableCell className="p-4 text-left">
                                 <Checkbox
                                   disabled
@@ -716,16 +797,20 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                                     </Button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="end">
-                                    <DropdownMenuItem
-                                      onClick={() => alert("Edit functionality not implemented yet")}
-                                    >
-                                      Edit
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                      onClick={() => alert("Delete functionality not implemented yet")}
-                                    >
-                                      Delete
-                                    </DropdownMenuItem>
+                                    {hasUpdatePermission && (
+                                      <DropdownMenuItem
+                                        onClick={() => handleEditRoleClick(role)}
+                                      >
+                                        Edit
+                                      </DropdownMenuItem>
+                                    )}
+                                    {hasDeletePermission && (
+                                      <DropdownMenuItem
+                                        onClick={() => handleDeleteRole(role.id)}
+                                      >
+                                        Delete
+                                      </DropdownMenuItem>
+                                    )}
                                   </DropdownMenuContent>
                                 </DropdownMenu>
                               </TableCell>

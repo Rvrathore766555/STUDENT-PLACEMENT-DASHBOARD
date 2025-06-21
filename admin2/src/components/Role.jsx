@@ -1,5 +1,4 @@
-
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -62,11 +61,36 @@ import {
   PaginationRowsPerPage,
   PaginationPageLabel,
 } from "@/components/ui/pagination";
-import { Navigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
+
+// Static sample data for roles (since no API authentication)
+const initialRoles = [
+  {
+    name: "Admin",
+    permissions: {
+      Role: ["Create", "Delete", "Update", "View"],
+      StudentDetail: ["View"],
+    },
+    status: "active",
+  },
+  {
+    name: "Editor",
+    permissions: {
+      Role: ["View"],
+      StudentDetail: ["Create", "Update"],
+    },
+    status: "active",
+  },
+  {
+    name: "Viewer",
+    permissions: {
+      Role: ["View"],
+    },
+    status: "inactive",
+  },
+];
 
 function Role({ setSelectedView, setIsInternshipMenuOpen }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [visibleColumns, setVisibleColumns] = useState({
     permission: true,
     status: true,
@@ -82,53 +106,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const [openCategories, setOpenCategories] = useState({});
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [roles, setRoles] = useState([]);
-
-  // Fetch user data from localStorage
-  useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
-    setLoading(false);
-  }, []);
-
-  // Check if user has permission to view roles
-  const canViewRoles = user?.role?.permissions?.["Role"]?.includes("View");
-  const canCreateRoles = user?.role?.permissions?.["Role"]?.includes("Create");
-  const canUpdateRoles = user?.role?.permissions?.["Role"]?.includes("Update");
-  const canDeleteRoles = user?.role?.permissions?.["Role"]?.includes("Delete");
-
-  // Fetch roles on component mount
-  useEffect(() => {
-    const fetchRoles = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        const response = await fetch("http://localhost:5000/api/roles", {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        const result = await response.json();
-
-        if (!response.ok) {
-          throw new Error(result.message || "Failed to fetch roles");
-        }
-
-        setRoles(result.data);
-      } catch (error) {
-        console.error("Error fetching roles:", error.message);
-        alert(error.message);
-      }
-    };
-
-    if (canViewRoles) {
-      fetchRoles();
-    }
-  }, [canViewRoles]);
+  const [roles, setRoles] = useState(initialRoles);
 
   const alwaysVisibleColumns = ["role"];
   const optionalColumns = [
@@ -161,10 +139,6 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   };
 
   const handleAddRoleClick = () => {
-    if (!canCreateRoles) {
-      alert("You do not have permission to create roles");
-      return;
-    }
     setIsAddingRole(true);
   };
 
@@ -230,32 +204,11 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
     setCurrentPage(1);
   };
 
-  const handleAddRole = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      const response = await fetch("http://localhost:5000/api/roles", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(addFormData),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.message || "Failed to create role");
-      }
-
-      setRoles((prev) => [...prev, result.data]);
-      setAddFormData({ name: "", email: "", password: "", status: "active", permissions: {} });
-      setIsAddingRole(false);
-      setOpenCategories({});
-    } catch (error) {
-      console.error("Error creating role:", error.message);
-      alert(error.message);
-    }
+  const handleAddRole = () => {
+    setRoles((prev) => [...prev, addFormData]);
+    setAddFormData({ name: "", email: "", password: "", status: "active", permissions: {} });
+    setIsAddingRole(false);
+    setOpenCategories({});
   };
 
   const formatPermissions = (permissions) => {
@@ -273,18 +226,6 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = startIndex + rowsPerPage;
   const paginatedRoles = roles.slice(startIndex, endIndex);
-
-  if (loading) {
-    return <div>Loading...</div>;
-  }
-
-  if (!user) {
-    return <Navigate to="/login" />;
-  }
-
-  if (!canViewRoles) {
-    return <div>You do not have permission to view this page.</div>;
-  }
 
   return (
     <Card className="card-hover border-primary-100/50 backdrop-blur-md">
@@ -334,22 +275,12 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
             </CardTitle>
             {!isAddingRole && (
               <div className="flex gap-2">
-                {canCreateRoles ? (
-                  <Button
-                    className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                    onClick={handleAddRoleClick}
-                  >
-                    Add Role
-                  </Button>
-                ) : (
-                  <Button
-                    className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                    disabled
-                    title="You do not have permission to create roles"
-                  >
-                    Add Role
-                  </Button>
-                )}
+                <Button
+                  className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                  onClick={handleAddRoleClick}
+                >
+                  Add Role
+                </Button>
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
@@ -400,8 +331,6 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                 </Popover>
                 <Button
                   className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                  disabled={!canDeleteRoles}
-                  title={canDeleteRoles ? "Delete selected roles" : "You do not have permission to delete roles"}
                 >
                   <Trash2 className="h-4 w-4" />
                   Delete
@@ -673,13 +602,11 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem
-                                disabled={!canUpdateRoles}
                                 onClick={() => alert("Edit functionality not implemented yet")}
                               >
                                 Edit
                               </DropdownMenuItem>
                               <DropdownMenuItem
-                                disabled={!canDeleteRoles}
                                 onClick={() => alert("Delete functionality not implemented yet")}
                               >
                                 Delete

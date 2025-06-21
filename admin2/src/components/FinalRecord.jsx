@@ -413,6 +413,15 @@ const FinalRecord = () => {
 
   // Handle create form submission
   const handleCreateSubmit = async (data) => {
+    // Get current date and time
+    const now = new Date();
+    const date = now.toLocaleDateString("en-GB").split("/").join("/"); // DD/MM/YYYY
+    const time = now.toLocaleTimeString("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    }); // HH:MM AM/PM
+
     const finalData = {
       name: data.name,
       email: data.email,
@@ -438,6 +447,8 @@ const FinalRecord = () => {
       internshipCompletionDate: placementData.internshipCompletionDate || "31/01/2023",
       performance: placementData.performance || "Good",
       projectsDone: parseInt(placementData.projectsDone || 0),
+      date: date, // Add current date
+      time: time, // Add current time
     };
 
     try {
@@ -513,6 +524,8 @@ const FinalRecord = () => {
   // Define all columns with their display names and keys
   const allColumns = [
     { key: "name", label: "Name", mandatory: true },
+    { key: "date", label: "DATE", mandatory: true }, // New DATE column
+    { key: "time", label: "TIME", mandatory: true }, // New TIME column
     { key: "batchname", label: "Batch", mandatory: true },
     { key: "courseName", label: "Course", mandatory: false },
     { key: "alignedInternship", label: "Internship", mandatory: true },
@@ -643,7 +656,7 @@ const FinalRecord = () => {
                   </Popover>
                   <Button
                     onClick={handleToggleDeleteMode}
-                    className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                    className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300&#39; + &#39;duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
                       showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
                     }`}
                   >

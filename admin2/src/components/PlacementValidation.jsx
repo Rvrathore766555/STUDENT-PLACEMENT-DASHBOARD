@@ -28,7 +28,7 @@ const placementSchema = z.object({
   companyName: z.string().min(3, "Company name must be at least 3 characters long").max(30, "Company name cannot exceed 30 characters").regex(/^[A-Za-z\s]+$/, "Company name can only contain letters and spaces"),
   domain: z.string().min(3, "Domain must be at least 3 characters long").max(64, "Domain cannot exceed 64 characters").regex(/^[A-Za-z\s]+$/, "Domain can only contain letters and spaces"),
   hrContact: z.string().regex(/^[6-9]\d{9}$/, "HR contact must be a valid 10-digit Indian number starting with 6-9").optional(),
-  internshipstartdate: z.string().regex(/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/, "Start date must be in DD/MM/YYYY format"),
+  internshipstartdate: z.string().regex(/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{ 4}$/, "Start date must be in DD/MM/YYYY format"),
   internshipenddate: z.string().regex(/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/, "End date must be in DD/MM/YYYY format"),
   internshipCompletionDate: z.string().regex(/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/, "Completion date must be in DD/MM/YYYY format"),
   performance: z.enum(["Good", "Excellent"], { errorMap: () => ({ message: "Performance rating must be Good or Excellent" }) }),

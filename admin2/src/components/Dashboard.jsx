@@ -40,18 +40,19 @@ function Dashboard({ setIsLoggedIn, children }) {
   const [isInternshipMenuOpen, setIsInternshipMenuOpen] = useState(false);
   const [isPlacementMenuOpen, setIsPlacementMenuOpen] = useState(false);
   const [internships, setInternships] = useState([]);
+  const [students, setStudents] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
   const navigate = useNavigate();
   const location = useLocation();
-  const API_BASE_URL = "http://localhost:5000/api/internships";
+  const API_BASE_URL = "http://localhost:5000/api";
 
   const fetchInternships = async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(API_BASE_URL, {
+      const response = await axios.get(`${API_BASE_URL}/internships`, {
         headers: { "Content-Type": "application/json" },
       });
       if (response.status !== 200) {
@@ -59,9 +60,29 @@ function Dashboard({ setIsLoggedIn, children }) {
       }
       setInternships(Array.isArray(response.data) ? response.data : []);
     } catch (err) {
-      console.error("Fetch error:", err.message);
+      console.error("Fetch internships error:", err.message);
       setError(err.message);
       setInternships([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchStudents = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await axios.get(`${API_BASE_URL}/students`, {
+        headers: { "Content-Type": "application/json" },
+      });
+      if (response.status !== 200) {
+        throw new Error(`Error: ${response.status} - ${response.data.message || "Failed to fetch students"}`);
+      }
+      setStudents(Array.isArray(response.data.data) ? response.data.data : []);
+    } catch (err) {
+      console.error("Fetch students error:", err.message);
+      setError(err.message);
+      setStudents([]);
     } finally {
       setIsLoading(false);
     }
@@ -109,11 +130,14 @@ function Dashboard({ setIsLoggedIn, children }) {
 
   useEffect(() => {
     fetchInternships();
+    fetchStudents();
   }, []);
 
   useEffect(() => {
     if (selectedView === "student-details") {
       fetchInternships();
+    } else if (selectedView === "fetch-details") {
+      fetchStudents();
     }
   }, [selectedView]);
 
@@ -469,7 +493,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                 </CardHeader>
                 <CardContent>
                   <p className="text-3xl font-bold text-primary-600 animate-pulse">
-                    {internships.filter((i) => i.alignedInternship).length}
+                    {students.filter((s) => !s.isCompleted).length}
                   </p>
                 </CardContent>
               </Card>
@@ -482,7 +506,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                 </CardHeader>
                 <CardContent>
                   <p className="text-3xl font-bold text-primary-600 animate-pulse">
-                    {internships.filter((i) => i.hrRound === "Yes" && i.techRound === "Yes").length}
+                    {students.filter((s) => s.isCompleted).length}
                   </p>
                 </CardContent>
               </Card>

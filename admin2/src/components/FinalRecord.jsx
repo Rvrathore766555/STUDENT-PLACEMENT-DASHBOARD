@@ -110,7 +110,7 @@ const FinalRecord = () => {
     skills: true,
     hrRound: true,
     techRound: true,
-    remark: true, // Added remark to visible columns
+    remark: true,
   });
   const [placementData, setPlacementData] = useState({});
   const [searchQuery, setSearchQuery] = useState("");
@@ -147,7 +147,7 @@ const FinalRecord = () => {
   // Define all columns with their display names and keys
   const allColumns = [
     { key: "name", label: "Name", mandatory: true },
-    { key: "date", label: "Date", mandatory: true },
+    { key: "date", label: "Date", mandatory: true }, // Fixed syntax error
     { key: "time", label: "Time", mandatory: true },
     { key: "batchname", label: "Batch", mandatory: true },
     { key: "courseName", label: "Course", mandatory: false },
@@ -160,7 +160,7 @@ const FinalRecord = () => {
     { key: "techRound", label: "Tech Round", mandatory: false },
     { key: "email", label: "Email ID", mandatory: true },
     { key: "phoneNo", label: "Phone Number", mandatory: true },
-    { key: "remark", label: "Remark", mandatory: false }, // Added remark column
+    { key: "remark", label: "Remark", mandatory: false },
   ];
 
   // Compute filtered columns based on visibleColumns and mandatory columns

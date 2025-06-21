@@ -1313,9 +1313,10 @@ const StudentOnboard = () => {
                                     handleCompleteClick(student._id, index, student)
                                   }
                                   disabled={student.isCompleted}
-                                  className="px-2 py-1 bg-green-500 hover:bg-green-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                                  className="px-2 py-1 bg-green-500 hover:bg-green-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm flex flex-col items-center gap-0"
                                 >
-                                  Complete
+                                  <span>Complete</span>
+                                  <span className="text-sm">{student.internshipenddate || "N/A"}</span>
                                 </Button>
                               )}
                             </TableCell>
@@ -1416,7 +1417,7 @@ const StudentOnboard = () => {
         </Card>
       )}
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-sm">
+        <DialogContent className="sm-max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-sm">
           <DialogHeader>
             <DialogTitle className="text-primary-900">
               Confirm Deletion
@@ -1447,7 +1448,7 @@ const StudentOnboard = () => {
         open={showBulkDeleteDialog}
         onOpenChange={setShowBulkDeleteDialog}
       >
-        <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-sm">
+        <DialogContent className="sm-max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-sm">
           <DialogHeader>
             <DialogTitle className="text-primary-900">
               Confirm Bulk Deletion

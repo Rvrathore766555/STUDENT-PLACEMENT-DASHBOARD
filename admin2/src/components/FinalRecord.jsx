@@ -1,7 +1,8 @@
+
 import React, { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Table,
   TableHeader,
@@ -45,7 +46,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { finialRecordValidationSchema } from "./FinialRecordValidation";
 import { Link } from "react-router-dom";
 import SearchBar from "@/components/SearchBar";
 
@@ -69,12 +69,20 @@ class ErrorBoundary extends React.Component {
         <div className="p-6 text-center">
           <h2 className="text-xl font-bold text-red-600">Something went wrong.</h2>
           <p className="text-gray-600 mt-2">{this.state.error?.message || "An unexpected error occurred."}</p>
-          <Button
-            onClick={() => this.setState({ hasError: false, error: null })}
-            className="mt-4 bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
-          >
-            Try Again
-          </Button>
+          <div className="mt-4 flex gap-2 justify-center">
+            <Button
+              onClick={() => this.setState({ hasError: false, error: null })}
+              className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+            >
+              Try Again
+            </Button>
+            <Button
+              onClick={() => window.location.reload()}
+              className="bg-gray-500 hover:bg-gray-600 text-white rounded-xl"
+            >
+              Reload Page
+            </Button>
+          </div>
         </div>
       );
     }
@@ -102,6 +110,7 @@ const FinalRecord = () => {
     skills: true,
     hrRound: true,
     techRound: true,
+    remark: true, // Added remark to visible columns
   });
   const [placementData, setPlacementData] = useState({});
   const [searchQuery, setSearchQuery] = useState("");
@@ -119,8 +128,8 @@ const FinalRecord = () => {
       interviewCount: 0,
       companyName: "",
       batch: "",
+      remark: "",
     },
-    resolver: finialRecordValidationSchema,
   });
   const { register, watch, setValue, reset, handleSubmit, formState: { errors } } = createForm;
 
@@ -135,11 +144,36 @@ const FinalRecord = () => {
     return new Date(year, month - 1, day);
   };
 
+  // Define all columns with their display names and keys
+  const allColumns = [
+    { key: "name", label: "Name", mandatory: true },
+    { key: "date", label: "Date", mandatory: true },
+    { key: "time", label: "Time", mandatory: true },
+    { key: "batchname", label: "Batch", mandatory: true },
+    { key: "courseName", label: "Course", mandatory: false },
+    { key: "alignedInternship", label: "Internship", mandatory: true },
+    { key: "internshipstartdate", label: "Internship Start Date", mandatory: false },
+    { key: "internshipCompletionDate", label: "Internship Completion", mandatory: false },
+    { key: "company", label: "Company", mandatory: false },
+    { key: "skills", label: "Skills", mandatory: false },
+    { key: "hrRound", label: "HR Round", mandatory: false },
+    { key: "techRound", label: "Tech Round", mandatory: false },
+    { key: "email", label: "Email ID", mandatory: true },
+    { key: "phoneNo", label: "Phone Number", mandatory: true },
+    { key: "remark", label: "Remark", mandatory: false }, // Added remark column
+  ];
+
+  // Compute filtered columns based on visibleColumns and mandatory columns
+  const filteredColumns = useMemo(() => {
+    return allColumns.filter((col) => col.mandatory || visibleColumns[col.key]);
+  }, [visibleColumns]);
+
   // Fetch records from backend
   useEffect(() => {
     const fetchRecords = async () => {
       try {
         const response = await fetch(`${API_BASE_URL}/finials`);
+        if (!response.ok) throw new Error("Failed to fetch records");
         const data = await response.json();
         if (data.success) {
           const sortedRecords = data.data.sort(
@@ -150,7 +184,7 @@ const FinalRecord = () => {
           }
           setRecords(sortedRecords);
         } else {
-          toast.error("Failed to fetch records");
+          toast.error(data.error || "Failed to fetch records");
         }
       } catch (error) {
         toast.error("Error fetching records");
@@ -280,13 +314,14 @@ const FinalRecord = () => {
   // Handle bulk deletion
   const handleBulkDelete = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/finials`, {
+      const response = await fetch(`${API_BASE_URL}/finials/bulk`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ ids: selectedRows }),
       });
+      if (!response.ok) throw new Error("Failed to delete records");
       const data = await response.json();
       if (data.success) {
         setRecords(records.filter((record) => !selectedRows.includes(record._id)));
@@ -309,6 +344,7 @@ const FinalRecord = () => {
       const response = await fetch(`${API_BASE_URL}/finials/${recordId}`, {
         method: "DELETE",
       });
+      if (!response.ok) throw new Error("Failed to delete record");
       const data = await response.json();
       if (data.success) {
         setRecords(records.filter((record) => record._id !== recordId));
@@ -343,6 +379,7 @@ const FinalRecord = () => {
     if (value) {
       try {
         const response = await fetch(`${API_BASE_URL}/placements`);
+        if (!response.ok) throw new Error("Failed to fetch placements");
         const data = await response.json();
         if (data.success && Array.isArray(data.data)) {
           const filteredSuggestions = data.data
@@ -369,6 +406,7 @@ const FinalRecord = () => {
   const handleNameSelect = async (selectedName) => {
     try {
       const response = await fetch(`${API_BASE_URL}/placements`);
+      if (!response.ok) throw new Error("Failed to fetch placement details");
       const data = await response.json();
       if (data.success && Array.isArray(data.data)) {
         const selectedPlacement = data.data.find(
@@ -450,8 +488,9 @@ const FinalRecord = () => {
       internshipCompletionDate: placementData.internshipCompletionDate || "31/01/2023",
       performance: placementData.performance || "Good",
       projectsDone: parseInt(placementData.projectsDone || 0),
-      date: date, // Add current date
-      time: time, // Add current time
+      date: date,
+      time: time,
+      remark: data.remark,
     };
 
     try {
@@ -460,11 +499,11 @@ const FinalRecord = () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(finalData),
       });
-      const result = await response.json();
       if (!response.ok) {
-        console.error("Server response:", result.errors || result);
+        const result = await response.json();
         throw new Error(result.errors ? result.errors.map(e => e.msg).join(", ") : "Failed to create finial record");
       }
+      const result = await response.json();
       toast.success(result.message || "Finial record created successfully");
       setIsCreateFormOpen(false);
       reset();
@@ -473,6 +512,7 @@ const FinalRecord = () => {
       const fetchRecords = async () => {
         try {
           const response = await fetch(`${API_BASE_URL}/finials`);
+          if (!response.ok) throw new Error("Failed to fetch records");
           const data = await response.json();
           if (data.success) {
             const sortedRecords = data.data.sort(
@@ -517,37 +557,13 @@ const FinalRecord = () => {
         skills: true,
         hrRound: true,
         techRound: true,
+        remark: true,
       });
     } catch (err) {
       console.error("Error in handleSelectAllColumns:", err);
       toast.error("An error occurred while selecting all columns");
     }
   };
-
-  // Define all columns with their display names and keys
-  const allColumns = [
-    { key: "name", label: "Name", mandatory: true },
-    { key: "date", label: "DATE", mandatory: true },
-    { key: "time", label: "TIME", mandatory: true },
-    { key: "batchname", label: "Batch", mandatory: true },
-    { key: "courseName", label: "Course", mandatory: false },
-    { key: "alignedInternship", label: "Internship", mandatory: true },
-    { key: "internshipstartdate", label: "Internship Start Date", mandatory: false },
-    { key: "internshipCompletionDate", label: "Internship Completion", mandatory: false },
-    { key: "company", label: "Company", mandatory: false },
-    { key: "skills", label: "Skills", mandatory: false },
-    { key: "hrRound", label: "HR Round", mandatory: false },
-    { key: "techRound", label: "Tech Round", mandatory: false },
-    { key: "email", label: "Email ID", mandatory: true },
-    { key: "phoneNo", label: "Phone Number", mandatory: true },
-  ];
-
-  // Filter columns for display based on visibility state
-  const displayedColumns = useMemo(() => {
-    return allColumns.filter(
-      (col) => col.mandatory || visibleColumns[col.key]
-    );
-  }, [allColumns, visibleColumns]);
 
   return (
     <ErrorBoundary>
@@ -605,9 +621,9 @@ const FinalRecord = () => {
                 </BreadcrumbList>
               </Breadcrumb>
               <div className="flex justify-between items-center">
-                <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
+                <h2 className="text-2xl font-bold text-primary-900 animate-in fade-in">
                   Final Record
-                </CardTitle>
+                </h2>
                 <div className="flex gap-2">
                   <Button
                     onClick={handleCreateStatus}
@@ -813,6 +829,16 @@ const FinalRecord = () => {
                     </select>
                     {errors.batch && <p className="text-red-500 text-sm">{errors.batch.message}</p>}
                   </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="remark">Remark</Label>
+                    <textarea
+                      id="remark"
+                      {...register("remark")}
+                      className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500 min-h-[100px]"
+                      placeholder="Enter any remarks..."
+                    />
+                    {errors.remark && <p className="text-red-500 text-sm">{errors.remark.message}</p>}
+                  </div>
                   <div className="flex justify-end gap-2 mt-4">
                     <Button
                       type="button"
@@ -881,7 +907,7 @@ const FinalRecord = () => {
                             />
                           </TableHead>
                         )}
-                        {displayedColumns.map((col) => (
+                        {filteredColumns.map((col) => (
                           <TableHead
                             key={col.key}
                             className="p-4 text-base font-bold text-primary-900 text-left min-w-[80px]"
@@ -898,7 +924,7 @@ const FinalRecord = () => {
                       {filteredRecords.length === 0 ? (
                         <TableRow>
                           <TableCell
-                            colSpan={showDeleteMode ? displayedColumns.length + 2 : displayedColumns.length + 1}
+                            colSpan={showDeleteMode ? filteredColumns.length + 2 : filteredColumns.length + 1}
                             className="p-4 text-left text-primary-600 font-medium"
                           >
                             No data available
@@ -916,7 +942,7 @@ const FinalRecord = () => {
                                 />
                               </TableCell>
                             )}
-                            {displayedColumns.map((col) => (
+                            {filteredColumns.map((col) => (
                               <TableCell key={col.key} className="p-4 text-left">
                                 {col.key === "skills"
                                   ? record[col.key]?.join(", ") || ""

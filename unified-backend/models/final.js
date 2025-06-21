@@ -182,6 +182,10 @@ const placementSchema = new mongoose.Schema({
         type: String,
         match: [/^([1-9]|1[0-2]):[0-5][0-9] (AM|PM)$/, 'Time must be in HH:MM AM/PM format'],
     },
+    remark: {
+        type: String,
+        trim: true,
+    },
 }, { timestamps: true });
 
 // Pre-save validation for dates

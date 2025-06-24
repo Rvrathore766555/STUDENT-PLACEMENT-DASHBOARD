@@ -2,7 +2,8 @@ const Role = require("../models/Role");
 const Permission = require("../models/Permission");
 const asyncHandler = require("express-async-handler");
 
-const createRole = asyncHandler(async (req, res) => {
+// Create Role
+const createRole = asyncHandler(async(req, res) => {
     const { name, email, password, status, permissions } = req.body;
 
     if (!name || !email || !password) {
@@ -16,18 +17,28 @@ const createRole = asyncHandler(async (req, res) => {
         throw new Error("Role with this email already exists");
     }
 
-    const validPermissions = await Permission.find({ name: { $in: permissions } });
-    if (validPermissions.length !== permissions.length) {
-        res.status(400);
-        throw new Error("One or more permission names are invalid");
+    let permissionIds = [];
+
+    if (permissions && permissions.length > 0) {
+        console.log("Received permission IDs:", permissions);
+
+        const validPermissions = await Permission.find({ _id: { $in: permissions } });
+
+        console.log("Found permissions:", validPermissions.map(p => p._id));
+
+        if (validPermissions.length !== permissions.length) {
+            res.status(400);
+            throw new Error("One or more permission IDs are invalid or not found in the database");
+        }
+
+        permissionIds = validPermissions.map(perm => perm._id);
     }
-    const permissionIds = validPermissions.map(perm => perm._id);
 
     const role = await Role.create({
         name: name.toLowerCase(),
         email: email.toLowerCase(),
         password,
-        status: status || "active",
+        status: status ? status.toLowerCase() : "active",
         permissions: permissionIds,
     });
 
@@ -38,12 +49,13 @@ const createRole = asyncHandler(async (req, res) => {
             name: role.name,
             email: role.email,
             status: role.status,
-            permissions: validPermissions.map(perm => perm.name),
+            permissions: permissionIds, // or send names if needed
         },
     });
 });
 
-const getAllRoles = asyncHandler(async (req, res) => {
+// Get All Roles
+const getAllRoles = asyncHandler(async(req, res) => {
     const roles = await Role.find().select("-password").populate('permissions', 'name');
     res.status(200).json({
         success: true,
@@ -57,7 +69,8 @@ const getAllRoles = asyncHandler(async (req, res) => {
     });
 });
 
-const updateRole = asyncHandler(async (req, res) => {
+// Update Role
+const updateRole = asyncHandler(async(req, res) => {
     const { id } = req.params;
     const { name, email, password, status, permissions } = req.body;
 
@@ -68,18 +81,25 @@ const updateRole = asyncHandler(async (req, res) => {
     }
 
     let permissionIds = role.permissions;
-    if (permissions) {
-        const validPermissions = await Permission.find({ name: { $in: permissions } });
+
+    if (permissions && permissions.length > 0) {
+        console.log("Received permission IDs for update:", permissions);
+
+        const validPermissions = await Permission.find({ _id: { $in: permissions } });
+
+        console.log("Found permissions for update:", validPermissions.map(p => p._id));
+
         if (validPermissions.length !== permissions.length) {
             res.status(400);
-            throw new Error("One or more permission names are invalid");
+            throw new Error("One or more permission IDs are invalid or not found in the database");
         }
+
         permissionIds = validPermissions.map(perm => perm._id);
     }
 
     role.name = name ? name.toLowerCase() : role.name;
     role.email = email ? email.toLowerCase() : role.email;
-    role.status = status || role.status;
+    role.status = status ? status.toLowerCase() : role.status;
     role.permissions = permissionIds;
 
     if (password) {
@@ -101,7 +121,8 @@ const updateRole = asyncHandler(async (req, res) => {
     });
 });
 
-const deleteRole = asyncHandler(async (req, res) => {
+// Delete Role
+const deleteRole = asyncHandler(async(req, res) => {
     const { id } = req.params;
     const role = await Role.findById(id);
     if (!role) {

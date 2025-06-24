@@ -4,8 +4,8 @@ const { createPermission, getAllPermissions } = require("../controllers/permissi
 const { authMiddleware, restrictTo } = require("../middleware/authMiddleware");
 
 router
-  .route("/")
-  .post(authMiddleware, restrictTo(["StudentDetail:Create", "Role:Create", "StudentOnboard:Create", "Performance:Create", "PlacementDetails:Create", "FinalRecord:Create"]), createPermission)
-  .get(authMiddleware, restrictTo(["StudentDetail:View", "Role:View", "StudentOnboard:View", "Performance:View", "PlacementDetails:View", "FinalRecord:View"]), getAllPermissions);
+    .route("/")
+    .post(authMiddleware, restrictTo(["StudentDetail:Create", "Role:Create", "StudentOnboard:Create", "Performance:Create", "PlacementDetails:Create", "FinalRecord:Create"]), createPermission)
+    .get(authMiddleware, restrictTo(["StudentDetail:View", "Role:View", "StudentOnboard:View", "Performance:View", "PlacementDetails:View", "FinalRecord:View"]), getAllPermissions);
 
 module.exports = router;

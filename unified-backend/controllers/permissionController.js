@@ -50,4 +50,25 @@ const getAllPermissions = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { createPermission, getAllPermissions };
+// Get permission by ID
+const getPermissionById = asyncHandler(async (req, res) => {
+  const permission = await Permission.findById(req.params.id).select("-__v");
+
+  if (!permission) {
+    res.status(404);
+    throw new Error("Permission not found");
+  }
+
+  res.status(200).json({
+    success: true,
+    data: {
+      id: permission._id,
+      name: permission.name,
+      description: permission.description,
+      resource: permission.resource,
+      action: permission.action,
+    },
+  });
+});
+
+module.exports = { createPermission, getAllPermissions, getPermissionById };

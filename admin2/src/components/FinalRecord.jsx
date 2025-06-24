@@ -119,8 +119,6 @@ const FinalRecord = () => {
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
   const [isCustomCompany, setIsCustomCompany] = useState(false);
-  const [userPermissions, setUserPermissions] = useState([]);
-  const [loadingPermissions, setLoadingPermissions] = useState(true);
 
   // React Hook Form for Create/Edit Form
   const { register, watch, setValue, reset, handleSubmit, formState: { errors } } = useForm({
@@ -136,30 +134,6 @@ const FinalRecord = () => {
       remark: "",
     },
   });
-
-  // Fetch user permissions
-  useEffect(() => {
-    const fetchUserPermissions = async () => {
-      try {
-        const response = await axios.get(`${API_BASE_URL}/roles/me`, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        });
-        if (response.data.success) {
-          setUserPermissions(response.data.data.permissions.map(perm => perm.name));
-        } else {
-          toast.error("Failed to fetch user permissions");
-        }
-      } catch (error) {
-        toast.error("Error fetching user permissions");
-        console.error("Error fetching user permissions:", error);
-      } finally {
-        setLoadingPermissions(false);
-      }
-    };
-    fetchUserPermissions();
-  }, []);
 
   // Parse date string in DD/MM/YYYY format
   const parseDateString = (dateString) => {
@@ -198,7 +172,6 @@ const FinalRecord = () => {
 
   // Fetch records from backend
   useEffect(() => {
-    if (!userPermissions.includes("FinalRecord:View") || loadingPermissions) return;
     const fetchRecords = async () => {
       try {
         const response = await axios.get(`${API_BASE_URL}/finials`, {
@@ -220,7 +193,7 @@ const FinalRecord = () => {
       }
     };
     fetchRecords();
-  }, [userPermissions, loadingPermissions]);
+  }, []);
 
   // Filter records based on search query and dates
   const filteredRecords = useMemo(() => {
@@ -618,16 +591,6 @@ const FinalRecord = () => {
     }
   };
 
-  // Render no permission message if user has no permissions
-  if (!loadingPermissions && userPermissions.length === 0) {
-    return (
-      <div className="p-6 text-center">
-        <h2 className="text-xl font-bold text-red-600">Access Denied</h2>
-        <p className="text-gray-600 mt-2">You do not have any permissions to access the Final Record page.</p>
-      </div>
-    );
-  }
-
   return (
     <ErrorBoundary>
       <main className="flex-1 p-4 bg-transparent overflow-auto relative">
@@ -688,87 +651,79 @@ const FinalRecord = () => {
                 <h2 className="text-2xl font-bold text-primary-900 animate-in fade-in">
                   Final Record
                 </h2>
-                {userPermissions.includes("FinalRecord:View") && (
-                  <div className="flex gap-2">
-                    {userPermissions.includes("FinalRecord:Create") && (
+                <div className="flex gap-2">
+                  <Button
+                    onClick={handleCreateStatus}
+                    className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                  >
+                    Create Status
+                  </Button>
+                  <Popover>
+                    <PopoverTrigger asChild>
                       <Button
-                        onClick={handleCreateStatus}
                         className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                       >
-                        Create Status
+                        <Eye className="h-4 w-4" />
+                        View
                       </Button>
-                    )}
-                    {userPermissions.includes("FinalRecord:View") && (
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                          >
-                            <Eye className="h-4 w-4" />
-                            View
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-64 p-4 bg-white border border-gray-200 rounded-lg shadow-lg">
-                          <div className="grid gap-2">
-                            <h4 className="font-medium text-primary-900">Toggle Columns</h4>
-                            <div className="flex items-center gap-2">
+                    </PopoverTrigger>
+                    <PopoverContent className="w-64 p-4 bg-white border border-gray-200 rounded-lg shadow-lg">
+                      <div className="grid gap-2">
+                        <h4 className="font-medium text-primary-900">Toggle Columns</h4>
+                        <div className="flex items-center gap-2">
+                          <Checkbox
+                            id="selectAll"
+                            checked={Object.values(visibleColumns).every((value) => value)}
+                            onCheckedChange={handleSelectAllColumns}
+                            className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                          />
+                          <Label htmlFor="selectAll" className="text-sm text-primary-700">
+                            Select All
+                          </Label>
+                        </div>
+                        <hr className="my-2 border-gray-200" />
+                        {allColumns
+                          .filter((col) => !col.mandatory)
+                          .map((col) => (
+                            <div key={col.key} className="flex items-center gap-2">
                               <Checkbox
-                                id="selectAll"
-                                checked={Object.values(visibleColumns).every((value) => value)}
-                                onCheckedChange={handleSelectAllColumns}
+                                id={col.key}
+                                checked={visibleColumns[col.key]}
+                                onCheckedChange={() => handleColumnToggle(col.key)}
                                 className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                               />
-                              <Label htmlFor="selectAll" className="text-sm text-primary-700">
-                                Select All
+                              <Label htmlFor={col.key} className="text-sm text-primary-700">
+                                {col.label}
                               </Label>
                             </div>
-                            <hr className="my-2 border-gray-200" />
-                            {allColumns
-                              .filter((col) => !col.mandatory)
-                              .map((col) => (
-                                <div key={col.key} className="flex items-center gap-2">
-                                  <Checkbox
-                                    id={col.key}
-                                    checked={visibleColumns[col.key]}
-                                    onCheckedChange={() => handleColumnToggle(col.key)}
-                                    className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                                  />
-                                  <Label htmlFor={col.key} className="text-sm text-primary-700">
-                                    {col.label}
-                                  </Label>
-                                </div>
-                              ))}
-                          </div>
-                        </PopoverContent>
-                      </Popover>
-                    )}
-                    {userPermissions.includes("FinalRecord:Delete") && (
-                      <Button
-                        onClick={handleToggleDeleteMode}
-                        className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
-                          showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
-                        }`}
-                      >
-                        {showDeleteMode ? "Cancel Delete" : "Delete"}
-                      </Button>
-                    )}
-                    {showDeleteMode && userPermissions.includes("FinalRecord:Delete") && (
-                      <Button
-                        onClick={handleBulkDelete}
-                        className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                        disabled={selectedRows.length === 0}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        Confirm Delete
-                      </Button>
-                    )}
-                  </div>
-                )}
+                          ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                  <Button
+                    onClick={handleToggleDeleteMode}
+                    className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                      showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
+                    }`}
+                  >
+                    {showDeleteMode ? "Cancel Delete" : "Delete"}
+                  </Button>
+                  {showDeleteMode && (
+                    <Button
+                      onClick={handleBulkDelete}
+                      className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                      disabled={selectedRows.length === 0}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Confirm Delete
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           </CardHeader>
           <CardContent>
-            {isCreateFormOpen && (userPermissions.includes("FinalRecord:Create") || (isEditing && userPermissions.includes("FinalRecord:Update"))) && (
+            {isCreateFormOpen && (
               <div className="grid gap-6 py-4 max-w-[1200px] mx-auto">
                 <h2 className="text-xl font-bold text-primary-900 mb-4">
                   {isEditing ? "Edit Placement Status" : "Create Placement Status"}
@@ -934,7 +889,7 @@ const FinalRecord = () => {
                 </form>
               </div>
             )}
-            {isAdding && userPermissions.includes("FinalRecord:Create") && (
+            {isAdding && (
               <div className="grid gap-6 py-4 max-w-[1200px] mx-auto">
                 <h2 className="text-xl font-bold text-primary-900 mb-4">
                   Create Final Record
@@ -953,7 +908,7 @@ const FinalRecord = () => {
                 </div>
               </div>
             )}
-            {!isCreateFormOpen && !isAdding && userPermissions.includes("FinalRecord:View") && (
+            {!isCreateFormOpen && !isAdding && (
               <>
                 <div className="flex justify-start mb-4 w-[800px]">
                   <SearchBar
@@ -971,7 +926,7 @@ const FinalRecord = () => {
                   <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md content-table-auto w-full">
                     <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
                       <TableRow className="border-b border-primary-200/50">
-                        {showDeleteMode && userPermissions.includes("FinalRecord:Delete") && (
+                        {showDeleteMode && (
                           <TableHead className="p-4 text-base font-bold text-primary-900 text-left w-[50px]">
                             <Checkbox
                               checked={currentData.every((record) => selectedRows.includes(record._id))}
@@ -997,11 +952,7 @@ const FinalRecord = () => {
                       {filteredRecords.length === 0 ? (
                         <TableRow>
                           <TableCell
-                            colSpan={
-                              showDeleteMode && userPermissions.includes("FinalRecord:Delete")
-                                ? filteredColumns.length + 2
-                                : filteredColumns.length + 1
-                            }
+                            colSpan={showDeleteMode ? filteredColumns.length + 2 : filteredColumns.length + 1}
                             className="p-4 text-left text-primary-600 font-medium"
                           >
                             No data available
@@ -1010,7 +961,7 @@ const FinalRecord = () => {
                       ) : (
                         currentData.map((record) => (
                           <TableRow key={record._id}>
-                            {showDeleteMode && userPermissions.includes("FinalRecord:Delete") && (
+                            {showDeleteMode && (
                               <TableCell className="p-4 text-left">
                                 <Checkbox
                                   checked={selectedRows.includes(record._id)}
@@ -1037,18 +988,14 @@ const FinalRecord = () => {
                                   </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent>
-                                  {userPermissions.includes("FinalRecord:Update") && (
-                                    <DropdownMenuItem onClick={() => handleEditClick(record)}>
-                                      <Edit className="h-4 w-4 mr-2" />
-                                      Edit
-                                    </DropdownMenuItem>
-                                  )}
-                                  {userPermissions.includes("FinalRecord:Delete") && (
-                                    <DropdownMenuItem onClick={() => handleDelete(record._id)}>
-                                      <Trash2 className="h-4 w-4 mr-2" />
-                                      Delete
-                                    </DropdownMenuItem>
-                                  )}
+                                  <DropdownMenuItem onClick={() => handleEditClick(record)}>
+                                    <Edit className="h-4 w-4 mr-2" />
+                                    Edit
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => handleDelete(record._id)}>
+                                    <Trash2 className="h-4 w-4 mr-2" />
+                                    Delete
+                                  </DropdownMenuItem>
                                 </DropdownMenuContent>
                               </DropdownMenu>
                             </TableCell>
@@ -1089,12 +1036,6 @@ const FinalRecord = () => {
                   </Pagination>
                 )}
               </>
-            )}
-            {!isCreateFormOpen && !isAdding && !userPermissions.includes("FinalRecord:View") && !loadingPermissions && (
-              <div className="p-6 text-center">
-                <h2 className="text-xl font-bold text-red-600">Access Denied</h2>
-                <p className="text-gray-600 mt-2">You do not have permission to view the Final Record page.</p>
-              </div>
             )}
           </CardContent>
         </Card>

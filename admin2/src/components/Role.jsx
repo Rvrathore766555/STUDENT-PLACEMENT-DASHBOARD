@@ -1,4 +1,4 @@
-// admin2/src/components/Role.jsx
+
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -140,7 +140,6 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const permissionCategories = {
     Role: ["Create", "Delete", "Update", "View"],
     StudentDetail: ["Create", "Delete", "Update", "View"],
-    Placement: ["Create", "Delete", "Update", "View"],
     StudentOnboard: ["Create", "Delete", "Update", "View"],
     Performance: ["Create", "Delete", "Update", "View"],
     PlacementDetails: ["Create", "Delete", "Update", "View"],

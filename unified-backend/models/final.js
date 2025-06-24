@@ -167,7 +167,6 @@ const placementSchema = new mongoose.Schema({
         minlength: [3, 'Company must be at least 3 characters long'],
         maxlength: [30, 'Company cannot exceed 30 characters'],
         match: [/^[A-Za-z\s]+$/, 'Company can only contain letters and spaces'],
-        enum: ['ASD Academy', 'ASD Cyber Security'],
     },
     interviewCount: {
         type: Number,

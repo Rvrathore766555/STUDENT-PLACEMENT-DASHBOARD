@@ -99,18 +99,24 @@ const FinalRecord = () => {
   const [nameSuggestions, setNameSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [companyNameOptions] = useState(["ASD Academy", "ASD Cyber Security"]);
-  const [batchOptions] = useState(["Super-30 (1-Year Diploma)", "Specialization"]);
+  const [batchOptions] = useState(["1-Year Diploma", "Specialization"]);
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [visibleColumns, setVisibleColumns] = useState({
-    courseName: true,
-    internshipstartdate: true,
-    internshipCompletionDate: true,
-    company: true,
-    skills: true,
-    hrRound: true,
-    techRound: true,
+    callResponse: true,
+    interviewCount: true,
+    companyName: true,
+    batchname: true,
     remark: true,
+    courseName: false,
+    alignedInternship: false,
+    internshipstartdate: false,
+    internshipCompletionDate: false,
+    skills: false,
+    hrRound: false,
+    techRound: false,
+    email: false,
+    phoneNo: false,
   });
   const [placementData, setPlacementData] = useState({});
   const [searchQuery, setSearchQuery] = useState("");
@@ -145,23 +151,27 @@ const FinalRecord = () => {
   };
 
   // Define all columns with their display names and keys
-  const allColumns = [
-    { key: "name", label: "Name", mandatory: true },
-    { key: "date", label: "Date", mandatory: true }, // Fixed syntax error
-    { key: "time", label: "Time", mandatory: true },
-    { key: "batchname", label: "Batch", mandatory: true },
-    { key: "courseName", label: "Course", mandatory: false },
-    { key: "alignedInternship", label: "Internship", mandatory: true },
-    { key: "internshipstartdate", label: "Internship Start Date", mandatory: false },
-    { key: "internshipCompletionDate", label: "Internship Completion", mandatory: false },
-    { key: "company", label: "Company", mandatory: false },
-    { key: "skills", label: "Skills", mandatory: false },
-    { key: "hrRound", label: "HR Round", mandatory: false },
-    { key: "techRound", label: "Tech Round", mandatory: false },
-    { key: "email", label: "Email ID", mandatory: true },
-    { key: "phoneNo", label: "Phone Number", mandatory: true },
-    { key: "remark", label: "Remark", mandatory: false },
-  ];
+  // Define all columns with their display names and keys
+const allColumns = [
+  { key: "name", label: "Name", mandatory: true },
+  { key: "date", label: "Date", mandatory: true },
+  { key: "time", label: "Time", mandatory: true },
+  { key: "callResponse", label: "Call Response", mandatory: true },
+  { key: "interviewCount", label: "Interview Count", mandatory: true },
+  { key: "companyName", label: "Company Name", mandatory: true },
+  { key: "batchname", label: "Batch", mandatory: true },
+  { key: "remark", label: "Remark", mandatory: true },
+  { key: "courseName", label: "Course", mandatory: false },
+  { key: "alignedInternship", label: "Internship", mandatory: false },
+  { key: "internshipstartdate", label: "Internship Start Date", mandatory: false },
+  { key: "internshipCompletionDate", label: "Internship Completion", mandatory: false },
+  { key: "skills", label: "Company Skills", mandatory: false },
+  { key: "hrRound", label: "HR Round", mandatory: false },
+  { key: "techRound", label: "Tech Round", mandatory: false },
+  { key: "email", label: "Email ID", mandatory: false },
+  { key: "phoneNo", label: "Phone Number", mandatory: false },
+  { key: "action", label: "Action", mandatory: true }, // Moved to last
+];
 
   // Compute filtered columns based on visibleColumns and mandatory columns
   const filteredColumns = useMemo(() => {
@@ -440,10 +450,11 @@ const FinalRecord = () => {
 
   // Handle custom company input change
   const handleCustomCompanyChange = (e) => {
-    setValue("companyName", e.target.value);
+    const value = e.target.value;
+    setValue("companyName", value);
   };
 
-  // Handle switching back to dropdown
+  // Handle back to dropdown
   const handleBackToDropdown = () => {
     setIsCustomCompany(false);
     setValue("companyName", "");
@@ -463,6 +474,12 @@ const FinalRecord = () => {
     const hours12 = hours % 12 || 12;
     const time = `${hours12}:${minutes} ${ampm}`; // Format: HH:MM AM/PM
 
+    // Validate custom company name client-side
+    if (isCustomCompany && !/^[A-Za-z\s]{3,30}$/.test(data.companyName)) {
+      toast.error("Company name must be 3-30 characters long and contain only letters and spaces");
+      return;
+    }
+
     const finalData = {
       name: data.name,
       email: data.email,
@@ -470,9 +487,9 @@ const FinalRecord = () => {
       callResponse: data.callResponse,
       interviewCount: parseInt(data.interviewCount),
       companyName: data.companyName,
+      company: data.companyName, // Ensure company matches companyName
       batch: parseInt(placementData.batch || 2023),
       batchname: data.batch,
-      company: data.companyName,
       startYear: parseInt(placementData.startYear || 2022),
       endYear: parseInt(placementData.endYear || 2023),
       courseName: placementData.courseName || "Cyber Security",
@@ -549,19 +566,32 @@ const FinalRecord = () => {
   // Handle select all columns
   const handleSelectAllColumns = () => {
     try {
-      setVisibleColumns({
-        courseName: true,
-        internshipstartdate: true,
-        internshipCompletionDate: true,
-        company: true,
-        skills: true,
-        hrRound: true,
-        techRound: true,
-        remark: true,
-      });
+      const nonMandatoryColumns = allColumns
+        .filter((col) => !col.mandatory)
+        .reduce((acc, col) => ({ ...acc, [col.key]: true }), {});
+      setVisibleColumns((prev) => ({
+        ...prev,
+        ...nonMandatoryColumns,
+      }));
     } catch (err) {
       console.error("Error in handleSelectAllColumns:", err);
       toast.error("An error occurred while selecting all columns");
+    }
+  };
+
+  // Handle deselect all columns
+  const handleDeselectAllColumns = () => {
+    try {
+      const nonMandatoryColumns = allColumns
+        .filter((col) => !col.mandatory)
+        .reduce((acc, col) => ({ ...acc, [col.key]: false }), {});
+      setVisibleColumns((prev) => ({
+        ...prev,
+        ...nonMandatoryColumns,
+      }));
+    } catch (err) {
+      console.error("Error in handleDeselectAllColumns:", err);
+      toast.error("An error occurred while deselecting all columns");
     }
   };
 
@@ -646,8 +676,12 @@ const FinalRecord = () => {
                         <div className="flex items-center gap-2">
                           <Checkbox
                             id="selectAll"
-                            checked={Object.values(visibleColumns).every((value) => value)}
-                            onCheckedChange={handleSelectAllColumns}
+                            checked={allColumns
+                              .filter((col) => !col.mandatory)
+                              .every((col) => visibleColumns[col.key])}
+                            onCheckedChange={(checked) =>
+                              checked ? handleSelectAllColumns() : handleDeselectAllColumns()
+                            }
                             className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                           />
                           <Label htmlFor="selectAll" className="text-sm text-primary-700">
@@ -706,7 +740,7 @@ const FinalRecord = () => {
                     <Label htmlFor="name">Name</Label>
                     <Input
                       id="name"
-                      {...register("name")}
+                      {...register("name", { required: "Name is required" })}
                       onChange={handleNameInputChange}
                       className="border border-gray-300 rounded-md p-2 focus:ring-2 focus:ring-blue-500"
                       placeholder="Type to search names..."
@@ -751,7 +785,7 @@ const FinalRecord = () => {
                     <Label htmlFor="callResponse">Status 1: Call Response</Label>
                     <select
                       id="callResponse"
-                      {...register("callResponse")}
+                      {...register("callResponse", { required: "Call Response is required" })}
                       className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
                     >
                       <option value="">Select Response</option>
@@ -768,7 +802,10 @@ const FinalRecord = () => {
                       id="interviewCount"
                       type="number"
                       min="0"
-                      {...register("interviewCount")}
+                      {...register("interviewCount", {
+                        required: "Interview Count is required",
+                        min: { value: 0, message: "Interview Count cannot be negative" },
+                      })}
                       className="border border-gray-300 rounded-md p-2 focus:ring-2 focus:ring-blue-500"
                     />
                     {errors.interviewCount && <p className="text-red-500 text-sm">{errors.interviewCount.message}</p>}
@@ -780,7 +817,13 @@ const FinalRecord = () => {
                         <>
                           <Input
                             id="companyName"
-                            {...register("companyName")}
+                            {...register("companyName", {
+                              required: "Company name is required",
+                              pattern: {
+                                value: /^[A-Za-z\s]{3,30}$/,
+                                message: "Company name must be 3-30 characters long and contain only letters and spaces",
+                              },
+                            })}
                             onChange={handleCustomCompanyChange}
                             className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
                             placeholder="Enter company name"
@@ -797,7 +840,9 @@ const FinalRecord = () => {
                       ) : (
                         <select
                           id="companyName"
-                          {...register("companyName")}
+                          {...register("companyName", {
+                            required: "Company name is required",
+                          })}
                           onChange={handleCompanyChange}
                           className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
                         >
@@ -817,7 +862,7 @@ const FinalRecord = () => {
                     <Label htmlFor="batch">Batch</Label>
                     <select
                       id="batch"
-                      {...register("batch")}
+                      {...register("batch", { required: "Batch is required" })}
                       className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
                     >
                       <option value="">Select Batch</option>
@@ -915,16 +960,13 @@ const FinalRecord = () => {
                             {col.label}
                           </TableHead>
                         ))}
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-left w-[80px]">
-                          Actions
-                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {filteredRecords.length === 0 ? (
                         <TableRow>
                           <TableCell
-                            colSpan={showDeleteMode ? filteredColumns.length + 2 : filteredColumns.length + 1}
+                            colSpan={showDeleteMode ? filteredColumns.length + 1 : filteredColumns.length}
                             className="p-4 text-left text-primary-600 font-medium"
                           >
                             No data available
@@ -946,27 +988,28 @@ const FinalRecord = () => {
                               <TableCell key={col.key} className="p-4 text-left">
                                 {col.key === "skills"
                                   ? record[col.key]?.join(", ") || ""
+                                  : col.key === "action"
+                                  ? (
+                                      <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                          <Button
+                                            variant="ghost"
+                                            className="hover:bg-primary-50/50 rounded-full p-2"
+                                          >
+                                            <MoreVertical className="h-4 w-4 text-primary-600" />
+                                          </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent>
+                                          <DropdownMenuItem onClick={() => handleDelete(record._id)}>
+                                            <Trash2 className="h-4 w-4 mr-2" />
+                                            Delete
+                                          </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                      </DropdownMenu>
+                                    )
                                   : record[col.key] || ""}
                               </TableCell>
                             ))}
-                            <TableCell className="p-4 text-left">
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    className="hover:bg-primary-50/50 rounded-full p-2"
-                                  >
-                                    <MoreVertical className="h-4 w-4 text-primary-600" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent>
-                                  <DropdownMenuItem onClick={() => handleDelete(record._id)}>
-                                    <Trash2 className="h-4 w-4 mr-2" />
-                                    Delete
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </TableCell>
                           </TableRow>
                         ))
                       )}

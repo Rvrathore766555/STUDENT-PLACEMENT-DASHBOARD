@@ -218,6 +218,9 @@ exports.createPlacement = [
   body('projectsDone')
     .notEmpty().withMessage('Projects done is required')
     .isInt({ min: 0, max: 50 }).withMessage('Projects done must be an integer between 0 and 50'),
+  body('placementStatus')
+    .optional()
+    .isIn(['Placed', 'Not Placed']).withMessage('Placement status must be Placed or Not Placed'),
 
   async (req, res, next) => {
     const errors = validationResult(req);
@@ -248,6 +251,7 @@ exports.createPlacement = [
         internshipCompletionDate: req.body.internshipCompletionDate,
         performance: req.body.performance,
         projectsDone: parseInt(req.body.projectsDone, 10),
+        placementStatus: req.body.placementStatus || "Not Placed",
       });
 
       const placement = await Placement.create(sanitizedData);
@@ -352,13 +356,13 @@ exports.updatePlacement = async (req, res, next) => {
             name, email, phoneNo, batch, startYear, endYear, courseName, skills,
             resume, hrRound, techRound, alignedInternship, companyName, domain,
             hrContact, internshipstartdate, internshipenddate, internshipCompletionDate,
-            performance, projectsDone
+            performance, projectsDone, placementStatus
         } = req.body;
 
         if (!name || !email || !phoneNo || !batch || !startYear || !endYear || !courseName ||
             !skills || !resume || !hrRound || !techRound || !alignedInternship || !companyName ||
             !domain || !internshipstartdate || !internshipenddate || !internshipCompletionDate ||
-            !performance || projectsDone === undefined) {
+            !performance || projectsDone === undefined || !placementStatus) {
             console.warn("Update placement: Missing required fields");
             return res.status(400).json({
                 success: false,
@@ -383,6 +387,15 @@ exports.updatePlacement = async (req, res, next) => {
             });
         }
 
+        const validPlacementStatuses = ["Placed", "Not Placed"];
+        if (!validPlacementStatuses.includes(placementStatus)) {
+            console.warn(`Invalid placementStatus value: ${placementStatus}`);
+            return res.status(400).json({
+                success: false,
+                error: "Placement status must be Placed or Not Placed",
+            });
+        }
+
         const sanitizedData = sanitizeObject({
             name, email, phoneNo,
             batch: parseInt(batch, 10),
@@ -391,7 +404,8 @@ exports.updatePlacement = async (req, res, next) => {
             courseName, skills, resume, hrRound, techRound, alignedInternship,
             companyName, domain, hrContact: hrContact || null,
             internshipstartdate, internshipenddate, internshipCompletionDate,
-            performance, projectsDone: parseInt(projectsDone, 10)
+            performance, projectsDone: parseInt(projectsDone, 10),
+            placementStatus
         });
 
         const placement = await Placement.findByIdAndUpdate(id, sanitizedData, {
@@ -436,6 +450,8 @@ exports.patchPlacement = async (req, res, next) => {
         }
 
         const updates = {};
+
+        // Validate performance
         if (req.body.performance) {
             const validPerformances = ["Good", "Excellent"];
             if (!validPerformances.includes(req.body.performance)) {
@@ -445,9 +461,10 @@ exports.patchPlacement = async (req, res, next) => {
                     error: "Performance rating must be Good or Excellent",
                 });
             }
-            updates.performance = req.body.performance;
+            updates.performance = sanitizeInput(req.body.performance);
         }
 
+        // Validate projectsDone
         if (req.body.projectsDone !== undefined) {
             const projectsDone = parseInt(req.body.projectsDone, 10);
             if (!Number.isInteger(projectsDone) || projectsDone < 0 || projectsDone > 50) {
@@ -460,6 +477,21 @@ exports.patchPlacement = async (req, res, next) => {
             updates.projectsDone = projectsDone;
         }
 
+        // Validate placementStatus (bypass sanitization as it's a controlled enum)
+        if (req.body.placementStatus) {
+            const validPlacementStatuses = ["Placed", "Not Placed"];
+            if (!validPlacementStatuses.includes(req.body.placementStatus)) {
+                console.warn(`Invalid placementStatus value: ${req.body.placementStatus}`);
+                return res.status(400).json({
+                    success: false,
+                    error: "Placement status must be Placed or Not Placed",
+                });
+            }
+            updates.placementStatus = req.body.placementStatus;
+            console.log(`Adding placementStatus to updates: ${req.body.placementStatus}`);
+        }
+
+        // Check if there are any valid fields to update
         if (Object.keys(updates).length === 0) {
             console.warn("Patch placement: No valid fields to update");
             return res.status(400).json({
@@ -468,8 +500,12 @@ exports.patchPlacement = async (req, res, next) => {
             });
         }
 
+        console.log(`Applying updates: ${JSON.stringify(updates)}`);
+
         const updatedPlacement = await Placement.findByIdAndUpdate(
-            id, updates, { new: true, runValidators: true }
+            id,
+            { $set: updates },
+            { new: true, runValidators: true }
         );
 
         if (!updatedPlacement) {

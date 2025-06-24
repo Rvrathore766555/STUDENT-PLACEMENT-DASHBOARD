@@ -1,4 +1,3 @@
-// Placement.js
 const mongoose = require("mongoose");
 
 const placementSchema = new mongoose.Schema({
@@ -35,19 +34,19 @@ const placementSchema = new mongoose.Schema({
         max: [2030, 'Start year cannot be later than 2030'],
     },
     endYear: {
-  type: Number,
-  required: true,
-  min: [2000, 'Year must be 2000 or later'],
-  max: [2030, 'Year cannot be later than 2030'],
-  validate: {
-    validator: function(value) {
-      const update = this.getUpdate();
-      const newStartYear = update.$set && update.$set.startYear;
-      return newStartYear ? value > newStartYear : true;
+        type: Number,
+        required: true,
+        min: [2000, 'Year must be 2000 or later'],
+        max: [2030, 'Year cannot be later than 2030'],
+        validate: {
+            validator: function(value) {
+                const update = this.getUpdate();
+                const newStartYear = update.$set && update.$set.startYear;
+                return newStartYear ? value > newStartYear : true;
+            },
+            message: 'End year must be after start year',
+        },
     },
-    message: 'End year must be after start year',
-  },
-},
     courseName: {
         type: String,
         required: [true, 'Course name is required'],
@@ -148,6 +147,11 @@ const placementSchema = new mongoose.Schema({
         required: [true, 'Projects done is required'],
         min: [0, 'Projects done must be at least 0'],
         max: [50, 'Projects done cannot exceed 50'],
+    },
+    placementStatus: {
+        type: String,
+        enum: ["Placed", "Not Placed"],
+        default: "Not Placed",
     },
 }, { timestamps: true });
 

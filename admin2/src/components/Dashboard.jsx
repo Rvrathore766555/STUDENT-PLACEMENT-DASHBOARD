@@ -41,6 +41,7 @@ function Dashboard({ setIsLoggedIn, children }) {
   const [isPlacementMenuOpen, setIsPlacementMenuOpen] = useState(false);
   const [internships, setInternships] = useState([]);
   const [students, setStudents] = useState([]);
+  const [placements, setPlacements] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -83,6 +84,38 @@ function Dashboard({ setIsLoggedIn, children }) {
       console.error("Fetch students error:", err.message);
       setError(err.message);
       setStudents([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const fetchPlacements = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await axios.get(`${API_BASE_URL}/placements`, {
+        headers: { "Content-Type": "application/json" },
+      });
+      if (response.status !== 200) {
+        const contentType = response.headers.get("content-type");
+        if (contentType && contentType.includes("application/json")) {
+          const errorData = await response.json();
+          throw new Error(`Failed to fetch placement data: ${errorData.error}`);
+        } else {
+          const text = await response.text();
+          throw new Error(`Non-JSON response: ${text}`);
+        }
+      }
+      const data = await response.data;
+      if (data.success && Array.isArray(data.data)) {
+        setPlacements(data.data);
+      } else {
+        throw new Error("Invalid data format from API");
+      }
+    } catch (err) {
+      console.error("Fetch placements error:", err.message);
+      setError(err.message);
+      setPlacements([]);
     } finally {
       setIsLoading(false);
     }
@@ -131,6 +164,7 @@ function Dashboard({ setIsLoggedIn, children }) {
   useEffect(() => {
     fetchInternships();
     fetchStudents();
+    fetchPlacements();
   }, []);
 
   useEffect(() => {
@@ -138,6 +172,8 @@ function Dashboard({ setIsLoggedIn, children }) {
       fetchInternships();
     } else if (selectedView === "fetch-details") {
       fetchStudents();
+    } else if (selectedView === "placement-details") {
+      fetchPlacements();
     }
   }, [selectedView]);
 
@@ -176,6 +212,11 @@ function Dashboard({ setIsLoggedIn, children }) {
     setIsLoggedIn(false);
     navigate("/login");
   };
+
+  // Calculate placement summary
+  const totalStudents = placements.length;
+  const placedStudents = placements.filter((p) => p.placementStatus === "Placed").length;
+  const notPlacedStudents = placements.filter((p) => p.placementStatus === "Not Placed").length;
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-background to-secondary/50 font-sans">
@@ -342,10 +383,8 @@ function Dashboard({ setIsLoggedIn, children }) {
                         }`}
                         onClick={() => setIsPlacementMenuOpen(!isPlacementMenuOpen)}
                       >
-                        <div className="flex items-center gap-2"
-                        >
-                          <Briefcase className="h-5 w-5 text-teal-400"
-                          />
+                        <div className="flex items-center gap-2">
+                          <Briefcase className="h-5 w-5 text-teal-400" />
                           Placement
                         </div>
                         <ChevronDown
@@ -470,46 +509,89 @@ function Dashboard({ setIsLoggedIn, children }) {
 
         <main className="flex-1 p-6 bg-transparent overflow-auto relative">
           {!selectedView && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Card className="card-hover border-primary-100/50 backdrop-blur-md">
-                <CardHeader>
-                  <CardTitle className="text-lg font-semibold text-primary-900 flex items-center gap-2">
-                    <Users className="h-5 w-5 text-teal-400 animate-bounce" />
-                    Total Students
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-3xl font-bold text-primary-600 animate-pulse">
-                    {internships.length}
-                  </p>
-                </CardContent>
-              </Card>
-              <Card className="card-hover border-primary-100/50 backdrop-blur-md">
-                <CardHeader>
-                  <CardTitle className="text-lg font-semibold text-primary-900 flex items-center gap-2">
-                    <Briefcase className="h-5 w-5 text-teal-400 animate-bounce" />
-                    Active Internships
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-3xl font-bold text-primary-600 animate-pulse">
-                    {students.filter((s) => !s.isCompleted).length}
-                  </p>
-                </CardContent>
-              </Card>
-              <Card className="card-hover border-primary-100/50 backdrop-blur-md">
-                <CardHeader>
-                  <CardTitle className="text-lg font-semibold text-primary-900 flex items-center gap-2">
-                    <Award className="h-5 w-5 text-teal-400 animate-bounce" />
-                    Completed Internships
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-3xl font-bold text-primary-600 animate-pulse">
-                    {students.filter((s) => s.isCompleted).length}
-                  </p>
-                </CardContent>
-              </Card>
+            <div className="space-y-8">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-semibold text-primary-900 flex items-center gap-2">
+                      <Users className="h-5 w-5 text-teal-400 animate-bounce" />
+                      Total Students
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-3xl font-bold text-primary-600 animate-pulse">
+                      {internships.length}
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-semibold text-primary-900 flex items-center gap-2">
+                      <Briefcase className="h-5 w-5 text-teal-400 animate-bounce" />
+                      Active Internships
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-3xl font-bold text-primary-600 animate-pulse">
+                      {students.filter((s) => !s.isCompleted).length}
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-semibold text-primary-900 flex items-center gap-2">
+                      <Award className="h-5 w-5 text-teal-400 animate-bounce" />
+                      Completed Internships
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-3xl font-bold text-primary-600 animate-pulse">
+                      {students.filter((s) => s.isCompleted).length}
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-semibold text-primary-900 flex items-center gap-2">
+                      <Users className="h-5 w-5 text-teal-400 animate-bounce" />
+                      Total Placement Students
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-3xl font-bold text-primary-600 animate-pulse">
+                      {totalStudents}
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-semibold text-primary-900 flex items-center gap-2">
+                      <CheckCircle className="h-5 w-5 text-green-400 animate-bounce" />
+                      Placed Students
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-3xl font-bold text-green-600 animate-pulse">
+                      {placedStudents}
+                    </p>
+                  </CardContent>
+                </Card>
+                <Card className="card-hover border-primary-100/50 backdrop-blur-md">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-semibold text-primary-900 flex items-center gap-2">
+                      <Briefcase className="h-5 w-5 text-red-400 animate-bounce" />
+                      Not Placed Students
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-3xl font-bold text-red-600 animate-pulse">
+                      {notPlacedStudents}
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           )}
           {selectedView === "student-details" && (

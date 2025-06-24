@@ -63,8 +63,8 @@ const PlacementDetails = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [searchQuery, setSearchQuery] = useState("");
-  const [startDate, setStartDate] = useState(null); // NEW: State for start date
-  const [endDate, setEndDate] = useState(null); // NEW: State for end date
+  const [startDate, setStartDate] = useState(null);
+  const [endDate, setEndDate] = useState(null);
   const [visibleColumns, setVisibleColumns] = useState({
     phoneNo: true,
     startYear: true,
@@ -82,7 +82,6 @@ const PlacementDetails = () => {
   const [countryCodes, setCountryCodes] = useState([]);
   const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
 
-  // NEW: Parse date string in DD/MM/YYYY format
   const parseDateString = (dateString) => {
     if (
       !dateString ||
@@ -92,6 +91,34 @@ const PlacementDetails = () => {
     const [day, month, year] = dateString.split("/").map(Number);
     return new Date(year, month - 1, day);
   };
+
+  // In PlacementDetails.jsx, update handlePlacementStatusChange
+const handlePlacementStatusChange = async (placementId, status) => {
+  try {
+    console.log(`Sending PATCH request for placementId: ${placementId}, status: ${status}`);
+    const response = await axios.patch(`${API_BASE_URL}/placements/${placementId}`, {
+      placementStatus: status,
+    }, {
+      headers: { "Content-Type": "application/json" },
+    });
+    if (response.status !== 200) {
+      throw new Error(`Request failed with status code ${response.status}`);
+    }
+    setPlacements((prevPlacements) =>
+      prevPlacements.map((p) =>
+        p._id === placementId ? { ...p, placementStatus: status } : p
+      )
+    );
+    toast.success("Placement status updated successfully");
+  } catch (err) {
+    console.error("Update placement status error:", {
+      message: err.message,
+      response: err.response?.data,
+      status: err.response?.status,
+    });
+    toast.error(`Failed to update placement status: ${err.response?.data?.error || err.message}`);
+  }
+};
 
   useEffect(() => {
     const fetchCountryCodes = async () => {
@@ -104,7 +131,7 @@ const PlacementDetails = () => {
               code: code || "+00",
               country: country.name.common,
               phoneLength: code === "+91" ? 10 : code === "+1" ? 10 : code === "+44" ? 10 : code === "+61" ? 9 : code === "+81" ? 10 : code === "+86" ? 11 : code === "+33" ? 9 : code === "+49" ? 10 : code === "+55" ? 11 : 10,
-              pattern: code === "+91" ? /^[6-9]\d{9}$/ : code === "+1" ? /^\d{10}$/ : code === "+44" ? /^\d{10}$/ : code === "+61" ? /^\d{9}$/ : code === "+81" ? /^\d{10}$/ : code === "+86" ? /^\d{11}$/ : code === "+33" ? /^\d{9}$/ : code === "+49" ? /^\d{10}$/ : code === "+55" ? /^\d{11}$/ : /^\d{9,11}$/,
+              pattern: code === "+91" ? /^[6-9]\d{9}$/ : code === "+1" ? /^\d{10}$/ : code === "+44" ? /^\d{10}$/ : code === "+61" ? /^d{9}$/ : code === "+81" ? /^\d{10}$/ : code === "+86" ? /^\d{11}$/ : code === "+33" ? /^\d{9}$/ : code === "+49" ? /^\d{10}$/ : code === "+55" ? /^\d{11}$/ : /^\d{9,11}$/,
             };
           })
           .filter((c) => c.code !== "+00")
@@ -155,6 +182,7 @@ const PlacementDetails = () => {
       internshipCompletionDate: "",
       performance: "",
       projectsDone: "",
+      placementStatus: "Not Placed",
     },
   });
 
@@ -162,23 +190,11 @@ const PlacementDetails = () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch(`${API_BASE_URL}/placements`);
-      if (!response.ok) {
-        const contentType = response.headers.get("content-type");
-        if (contentType && contentType.includes("application/json")) {
-          const errorData = await response.json();
-          throw new Error(`Failed to fetch placement data: ${errorData.error}`);
-        } else {
-          const text = await response.text();
-          throw new Error(`Non-JSON response: ${text}`);
-        }
+      const response = await axios.get(`${API_BASE_URL}/placements`);
+      if (response.status !== 200) {
+        throw new Error(`Error: ${response.status} - ${response.data.message || "Failed to fetch placements"}`);
       }
-      const data = await response.json();
-      if (data.success && Array.isArray(data.data)) {
-        setPlacements(data.data);
-      } else {
-        throw new Error("Invalid data format from API");
-      }
+      setPlacements(Array.isArray(response.data.data) ? response.data.data : []);
     } catch (err) {
       setError(err.message);
       console.error("Fetch Error:", err.message);
@@ -215,11 +231,11 @@ const PlacementDetails = () => {
         internshipCompletionDate: editingPlacement.internshipCompletionDate || "",
         performance: editingPlacement.performance || "",
         projectsDone: editingPlacement.projectsDone?.toString() || "",
+        placementStatus: editingPlacement.placementStatus || "Not Placed",
       });
     }
   }, [editingPlacement, editForm]);
 
-  // NEW: Filter placements with search query and date range
   const filteredPlacements = useMemo(() => {
     return placements.filter((placement) => {
       const matchesSearch =
@@ -323,14 +339,14 @@ const PlacementDetails = () => {
 
   const performBulkDelete = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/placements`, {
-        method: "DELETE",
+      const response = await axios.delete(`${API_BASE_URL}/placements`, {
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: selectedRows }),
+        data: { ids: selectedRows },
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Failed to delete placements");
-      toast.success(data.message || "Placements deleted successfully");
+      if (response.status !== 200) {
+        throw new Error(response.data.error || "Failed to delete placements");
+      }
+      toast.success(response.data.message || "Placements deleted successfully");
       setShowDeleteMode(false);
       setSelectedRows([]);
       setCurrentPage(1);
@@ -356,7 +372,6 @@ const PlacementDetails = () => {
             <div className="flex gap-2 justify-end">
               <Button
                 onClick={() => {
-                  console.log("Confirm bulk delete clicked");
                   toast.dismiss(t.id);
                   performBulkDelete();
                 }}
@@ -365,10 +380,7 @@ const PlacementDetails = () => {
                 Confirm
               </Button>
               <Button
-                onClick={() => {
-                  console.log("Cancel bulk delete clicked");
-                  toast.dismiss(t.id);
-                }}
+                onClick={() => toast.dismiss(t.id)}
                 className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
               >
                 Cancel
@@ -386,13 +398,11 @@ const PlacementDetails = () => {
 
   const performDelete = async (placementId) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/placements/${placementId}`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Failed to delete placement");
-      toast.success(data.message || "Placement deleted successfully");
+      const response = await axios.delete(`${API_BASE_URL}/placements/${placementId}`);
+      if (response.status !== 200) {
+        throw new Error(response.data.error || "Failed to delete placement");
+      }
+      toast.success(response.data.message || "Placement deleted successfully");
       setCurrentPage(1);
       fetchPlacements();
     } catch (err) {
@@ -412,7 +422,6 @@ const PlacementDetails = () => {
             <div className="flex gap-2 justify-end">
               <Button
                 onClick={() => {
-                  console.log("Confirm single delete clicked");
                   toast.dismiss(t.id);
                   performDelete(placementId);
                 }}
@@ -421,10 +430,7 @@ const PlacementDetails = () => {
                 Confirm
               </Button>
               <Button
-                onClick={() => {
-                  console.log("Cancel single delete clicked");
-                  toast.dismiss(t.id);
-                }}
+                onClick={() => toast.dismiss(t.id)}
                 className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
               >
                 Cancel
@@ -455,7 +461,6 @@ const PlacementDetails = () => {
   };
 
   const handleUpdatePlacement = async (data) => {
-    console.log("Form data:", data);
     try {
       const transformedData = {
         ...data,
@@ -464,15 +469,13 @@ const PlacementDetails = () => {
         startYear: parseInt(data.startYear, 10),
         endYear: parseInt(data.endYear, 10),
         projectsDone: parseInt(data.projectsDone, 10),
+        placementStatus: data.placementStatus,
       };
-      const response = await fetch(`${API_BASE_URL}/placements/${editingPlacement._id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(transformedData),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Failed to update placement");
-      toast.success(result.message || "Placement updated successfully");
+      const response = await axios.put(`${API_BASE_URL}/placements/${editingPlacement._id}`, transformedData);
+      if (response.status !== 200) {
+        throw new Error(response.data.error || "Failed to update placement");
+      }
+      toast.success(response.data.message || "Placement updated successfully");
       setEditingPlacement(null);
       setCurrentPage(1);
       fetchPlacements();
@@ -517,7 +520,6 @@ const PlacementDetails = () => {
     }
   };
 
-  // NEW: Reset filters
   const handleResetFilters = () => {
     setSearchQuery("");
     setStartDate(null);
@@ -529,6 +531,7 @@ const PlacementDetails = () => {
     { key: "name", label: "Name", mandatory: true },
     { key: "email", label: "Email ID", mandatory: true },
     { key: "phoneNo", label: "Phone Number", mandatory: false },
+    { key: "placementStatus", label: "Placement Status", mandatory: true },
     { key: "batch", label: "Batch", mandatory: true },
     { key: "startYear", label: "Start Year", mandatory: false },
     { key: "endYear", label: "End Year", mandatory: false },
@@ -884,6 +887,22 @@ const PlacementDetails = () => {
                   </p>
                 )}
               </div>
+              <div>
+                <Label htmlFor="placementStatus">Placement Status</Label>
+                <select
+                  id="placementStatus"
+                  {...editForm.register("placementStatus")}
+                  className="mt-1 block w-full border border-primary-300 rounded-md p-2 focus:ring-primary-500 focus:border-primary-500"
+                >
+                  <option value="Placed">Placed</option>
+                  <option value="Not Placed">Not Placed</option>
+                </select>
+                {editForm.formState.errors.placementStatus && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {editForm.formState.errors.placementStatus.message}
+                  </p>
+                )}
+              </div>
               <div className="col-span-2 flex justify-end gap-2 mt-4">
                 <Button
                   type="submit"
@@ -958,7 +977,7 @@ const PlacementDetails = () => {
                               onCheckedChange={() => handleColumnToggle(col.key)}
                               className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                             />
-                            <Label htmlFor={col.key} className="text-sm text-gray-700">
+                            <Label htmlFor={col.key} className="text-sm text-gray-600">
                               {col.label}
                             </Label>
                           </div>
@@ -1035,7 +1054,7 @@ const PlacementDetails = () => {
                     <TableRow>
                       <TableCell
                         colSpan={displayedColumns.length + (showDeleteMode ? 2 : 1)}
-                        className="p-4 text-left text-primary-600 font-medium"
+                        className="p-4 text-left text-primary-600 font-semibold"
                       >
                         Loading...
                       </TableCell>
@@ -1044,7 +1063,7 @@ const PlacementDetails = () => {
                     <TableRow>
                       <TableCell
                         colSpan={displayedColumns.length + (showDeleteMode ? 2 : 1)}
-                        className="p-4 text-left text-red-500 font-medium"
+                        className="p-4 text-left text-red-500 font-semibold"
                       >
                         {error}
                         <Button
@@ -1059,7 +1078,7 @@ const PlacementDetails = () => {
                     <TableRow>
                       <TableCell
                         colSpan={displayedColumns.length + (showDeleteMode ? 2 : 1)}
-                        className="p-4 text-left text-primary-600 font-medium"
+                        className="p-4 text-left text-primary-600 font-semibold"
                       >
                         No placement records available
                       </TableCell>
@@ -1081,7 +1100,22 @@ const PlacementDetails = () => {
                         )}
                         {displayedColumns.map((col) => (
                           <TableCell key={col.key} className="p-4 text-left">
-                            {col.key === "skills" ? (
+                            {col.key === "placementStatus" ? (
+                              <select
+                                value={placement.placementStatus || "Not Placed"}
+                                onChange={(e) =>
+                                  handlePlacementStatusChange(placement._id, e.target.value)
+                                }
+                                className={`border border-primary-300 rounded-md p-1 focus:ring-blue-500 focus:border-blue-500 ${
+                                  placement.placementStatus === "Placed"
+                                    ? "bg-green-100 text-green-800"
+                                    : "bg-red-100 text-red-800"
+                                }`}
+                              >
+                                <option value="Placed">Placed</option>
+                                <option value="Not Placed">Not Placed</option>
+                              </select>
+                            ) : col.key === "skills" ? (
                               placement.skills?.join(", ") || "N/A"
                             ) : col.key === "projectsDone" ? (
                               placement.projectsDone || "N/A"

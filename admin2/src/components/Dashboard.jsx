@@ -13,7 +13,7 @@ import {
   Bell,
   FileText,
   UserPlus,
-  BarChart,
+  BarChart as BarChartIcon,
   BriefcaseBusiness,
   CheckCircle,
 } from "lucide-react";
@@ -24,6 +24,20 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  ChartLegend,
+  ChartLegendContent,
+} from "@/components/ui/chart";
+import {
+  BarChart as RechartsBarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+} from "recharts";
 import StudentDetails from "./studentdetails";
 import StudentOnboard from "./StudentOnboard";
 import Performance from "./Performance";
@@ -49,6 +63,7 @@ function Dashboard({ setIsLoggedIn, children }) {
   const location = useLocation();
   const API_BASE_URL = "http://localhost:5000/api";
 
+  // Fetch functions (unchanged)
   const fetchInternships = async () => {
     setIsLoading(true);
     setError(null);
@@ -121,7 +136,7 @@ function Dashboard({ setIsLoggedIn, children }) {
     }
   };
 
-  // Map URL paths to selectedView values
+  // Navigation and state logic (unchanged)
   const pathToView = {
     "/dashboard": null,
     "/student-details": "student-details",
@@ -133,7 +148,6 @@ function Dashboard({ setIsLoggedIn, children }) {
     "/profile": "profile",
   };
 
-  // Sync selectedView and sidebar menus with URL
   useEffect(() => {
     const view = pathToView[location.pathname] || null;
     setSelectedView(view);
@@ -218,6 +232,47 @@ function Dashboard({ setIsLoggedIn, children }) {
   const placedStudents = placements.filter((p) => p.placementStatus === "Placed").length;
   const notPlacedStudents = placements.filter((p) => p.placementStatus === "Not Placed").length;
 
+  // Chart configuration
+  const chartConfig = {
+    TotalStudents: {
+      label: "Total Students",
+      color: "#2dd4bf",
+    },
+    ActiveInternships: {
+      label: "Active Internships",
+      color: "#38bdf8",
+    },
+    CompletedInternships: {
+      label: "Completed Internships",
+      color: "#4ade80",
+    },
+    TotalPlacementStudents: {
+      label: "Total Placement Students",
+      color: "#f59e0b",
+    },
+    PlacedStudents: {
+      label: "Placed Students",
+      color: "#10b981",
+    },
+    NotPlacedStudents: {
+      label: "Not Placed Students",
+      color: "#ef4444",
+    },
+  };
+
+  // Chart data
+  const chartData = [
+    {
+      name: "Overview",
+      TotalStudents: internships.length,
+      ActiveInternships: students.filter((s) => !s.isCompleted).length,
+      CompletedInternships: students.filter((s) => s.isCompleted).length,
+      TotalPlacementStudents: totalStudents,
+      PlacedStudents: placedStudents,
+      NotPlacedStudents: notPlacedStudents,
+    },
+  ];
+
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-background to-secondary/50 font-sans">
       <header className="bg-primary text-primary-foreground p-4 flex justify-between items-center shadow-lg sticky top-0 z-50 backdrop-blur-md">
@@ -268,7 +323,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                 className="flex items-center gap-2"
                 onClick={handleLogout}
               >
-                <LogOut className="h-4 w-4 red" />
+                <LogOut className="h-4 w-4" />
                 Log-Out
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -308,10 +363,10 @@ function Dashboard({ setIsLoggedIn, children }) {
                       <Button
                         variant="ghost"
                         className={`w-full justify-between items-center rounded-lg px-3 py-2 text-white font-semibold transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
-                        ["student-details", "fetch-details", "performance"].includes(selectedView)
-                          ? "bg-primary-800 text-accent-200 shadow-inner"
-                          : "hover:bg-teal-600/50 hover:text-teal-200"
-                      }`}
+                          ["student-details", "fetch-details", "performance"].includes(selectedView)
+                            ? "bg-primary-800 text-accent-200 shadow-inner"
+                            : "hover:bg-teal-600/50 hover:text-teal-200"
+                        }`}
                         onClick={() => setIsInternshipMenuOpen(!isInternshipMenuOpen)}
                       >
                         <div className="flex items-center gap-3">
@@ -364,7 +419,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                               }`}
                               onClick={handlePerformanceClick}
                             >
-                              <BarChart className="h-4 w-4 text-teal-400 mr-2" />
+                              <BarChartIcon className="h-4 w-4 text-teal-400 mr-2" />
                               <span>Performance</span>
                             </Button>
                           </li>
@@ -377,9 +432,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                       <Button
                         variant="ghost"
                         className={`w-full justify-between rounded-lg px-3 py-2 text-white font-semibold transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
-                        ["placement-details", "final-record"].includes(selectedView)
-                          ? "bg-primary-800 text-accent-200 shadow-inner"
-                          : "hover:bg-teal-600/50 hover:text-teal-200"
+                          ["placement-details", "final-record"].includes(selectedView)
+                            ? "bg-primary-800 text-accent-200 shadow-inner"
+                            : "hover:bg-teal-600/50 hover:text-teal-200"
                         }`}
                         onClick={() => setIsPlacementMenuOpen(!isPlacementMenuOpen)}
                       >
@@ -388,7 +443,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                           Placement
                         </div>
                         <ChevronDown
-                          className={`h-4 w-4 text-teal-400 transition-transform duration-300 ease-in-out-quart ${isPlacementMenuOpen ? "rotate-180" : ""}`}
+                          className={`h-4 w-4 text-teal-400 transition-transform duration-300 ease-in-out-quart ${
+                            isPlacementMenuOpen ? "rotate-180" : ""
+                          }`}
                         />
                       </Button>
                       {isPlacementMenuOpen && (
@@ -592,6 +649,34 @@ function Dashboard({ setIsLoggedIn, children }) {
                   </CardContent>
                 </Card>
               </div>
+              <Card className="card-hover border-primary-100/50 backdrop-blur-md mt-8">
+                <CardHeader>
+                  <CardTitle className="text-lg font-semibold text-primary-900 flex items-center gap-2">
+                    <BarChartIcon className="h-5 w-5 text-teal-400 animate-bounce" />
+                    Internship & Placement Overview
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ChartContainer config={chartConfig} className="w-full h-[400px]">
+                    <RechartsBarChart
+                      data={chartData}
+                      margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="name" stroke="#4b5563" />
+                      <YAxis stroke="#4b5563" />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <ChartLegend content={<ChartLegendContent />} />
+                      <Bar dataKey="TotalStudents" fill="var(--color-TotalStudents)" />
+                      <Bar dataKey="ActiveInternships" fill="var(--color-ActiveInternships)" />
+                      <Bar dataKey="CompletedInternships" fill="var(--color-CompletedInternships)" />
+                      <Bar dataKey="TotalPlacementStudents" fill="var(--color-TotalPlacementStudents)" />
+                      <Bar dataKey="PlacedStudents" fill="var(--color-PlacedStudents)" />
+                      <Bar dataKey="NotPlacedStudents" fill="var(--color-NotPlacedStudents)" />
+                    </RechartsBarChart>
+                  </ChartContainer>
+                </CardContent>
+              </Card>
             </div>
           )}
           {selectedView === "student-details" && (
@@ -608,7 +693,7 @@ function Dashboard({ setIsLoggedIn, children }) {
             <StudentOnboard icon={<UserPlus className="h-6 w-6 text-teal-400" />} />
           )}
           {selectedView === "performance" && (
-            <Performance icon={<BarChart className="h-6 w-6 text-teal-400" />} />
+            <Performance icon={<BarChartIcon className="h-6 w-6 text-teal-400" />} />
           )}
           {selectedView === "placement-details" && (
             <PlacementDetails icon={<BriefcaseBusiness className="h-6 w-6 text-teal-400" />} />

@@ -37,7 +37,8 @@ const seedPermissions = async () => {
     "Performance",
     "PlacementDetail",
     "FinalRecord",
-    "Role"
+    "Role",
+    "Permission"
   ];
   const actions = ["Create", "Delete", "Update", "View"];
   for (const module of modules) {

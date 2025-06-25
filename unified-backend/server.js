@@ -8,7 +8,6 @@ const studentRoutes = require("./routes/studentRoutes");
 const performanceRoutes = require("./routes/performanceRoutes");
 const internshipRoutes = require("./routes/internshipRoutes");
 const placementRoutes = require("./routes/placementRoutes");
-const adminRoutes = require("./routes/adminRoutes");
 const roleRoutes = require("./routes/roleRoutes");
 const permissionRoutes = require("./routes/permissionRoutes");
 const finialRoutes = require("./routes/finialRoutes");
@@ -17,6 +16,8 @@ const helmet = require("helmet");
 const path = require("path");
 const tokenManager = require("./utils/tokenManager");
 const Permission = require("./models/Permission");
+const Admin = require("./models/Admin");
+const Role = require("./models/Role");
 
 dotenv.config();
 
@@ -31,9 +32,42 @@ if (!process.env.MONGO_URI) {
 
 connectDB();
 
+const migrateAdminsToRoles = async () => {
+    try {
+        const admins = await Admin.find();
+        console.log(`Found ${admins.length} Admin users`);
+
+        const allPermissions = await Permission.find();
+        const permissionIds = allPermissions.map(perm => perm._id);
+        console.log(`Found ${allPermissions.length} permissions`);
+
+        for (const admin of admins) {
+            const existingRole = await Role.findOne({ email: admin.email.toLowerCase() });
+            if (existingRole) {
+                console.log(`Role with email ${admin.email} already exists, skipping...`);
+                continue;
+            }
+
+            const role = await Role.create({
+                name: `superadmin_${admin.email.split('@')[0]}`.toLowerCase(),
+                email: admin.email.toLowerCase(),
+                password: admin.password, // Password is already hashed
+                status: "active",
+                permissions: permissionIds, // Assign all permissions
+            });
+
+            console.log(`Migrated Admin ${admin.email} to Role ${role.name}`);
+        }
+
+        console.log("Admin to Role migration completed");
+    } catch (error) {
+        console.error("Migration error:", error.message);
+    }
+};
+
 const seedPermissions = async () => {
   const modules = [
-    "StudentDetail",
+    "StudentDetails",
     "StudentOnboard",
     "Performance",
     "PlacementDetails",
@@ -53,7 +87,8 @@ const seedPermissions = async () => {
   }
 };
 
-seedPermissions().catch(console.error);
+// Run migration and seed permissions on startup
+Promise.all([migrateAdminsToRoles(), seedPermissions()]).catch(console.error);
 
 const limiter = rateLimit({
     windowMs: process.env.RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000,
@@ -81,7 +116,6 @@ app.use("/api/performance", performanceRoutes);
 app.use("/api/internships", internshipRoutes);
 app.use("/api/placements", placementRoutes);
 app.use("/api/finials", finialRoutes);
-app.use("/api/admin", adminRoutes);
 app.use("/api/roles", roleRoutes);
 app.use("/api/permissions", permissionRoutes);
 

@@ -2,7 +2,15 @@ const jwt = require("jsonwebtoken");
 const Role = require("../models/Role");
 const tokenManager = require("../utils/tokenManager");
 
-const authMiddleware = async(req, res, next) => {
+const methodToAction = {
+    'GET': 'View',
+    'POST': 'Create',
+    'PUT': 'Update',
+    'PATCH': 'Update',
+    'DELETE': 'Delete',
+};
+
+const authMiddleware = async (req, res, next) => {
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -38,8 +46,8 @@ const authMiddleware = async(req, res, next) => {
 
         // Check if the requested route matches user's permissions
         const requestedRoute = req.path.split('/')[2]; // e.g., "roles", "permissions"
-        const requestedAction = req.method.toUpperCase();
-        const requiredPermission = `${requestedRoute}:${requestedAction}`;
+        const action = methodToAction[req.method.toUpperCase()] || 'Unknown';
+        const requiredPermission = `${requestedRoute.charAt(0).toUpperCase() + requestedRoute.slice(1)}:${action}`;
 
         if (!req.user.role.permissions.includes(requiredPermission)) {
             return res.status(403).json({ message: `Access denied: You need ${requiredPermission} permission.` });

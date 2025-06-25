@@ -1,10 +1,111 @@
 const Role = require("../models/Role");
 const Permission = require("../models/Permission");
+const jwt = require("jsonwebtoken");
+const tokenManager = require("../utils/tokenManager");
 const asyncHandler = require("express-async-handler");
 
+// Role Login
+const roleLogin = asyncHandler(async (req, res) => {
+    const { email, password } = req.body;
+
+    try {
+        console.log("Login attempt with email:", email); // Debugging log
+
+        const user = await Role.findOne({ email: email.toLowerCase() }).populate('permissions', 'name');
+        if (!user) {
+            console.log("User not found in Role for email:", email); // Debugging log
+            return res.status(400).json({ message: "Invalid email or password" });
+        }
+
+        console.log("Role found:", user); // Debugging log
+
+        const isMatch = await user.comparePassword(password);
+        if (!isMatch) {
+            console.log("Password does not match for email:", email); // Debugging log
+            return res.status(400).json({ message: "Invalid email or password" });
+        }
+
+        console.log("TOKEN_EXPIRY from .env:", process.env.TOKEN_EXPIRY);
+
+        const expiresIn = process.env.TOKEN_EXPIRY ? parseInt(process.env.TOKEN_EXPIRY, 10) : "30m";
+        console.log("expiresIn value:", expiresIn);
+
+        const token = jwt.sign(
+            { id: user._id, email: user.email, userType: "role" },
+            process.env.JWT_SECRET || "your_jwt_secret",
+            { expiresIn }
+        );
+
+        console.log("Generated Token:", token);
+
+        try {
+            const decoded = jwt.verify(token, process.env.JWT_SECRET || "your_jwt_secret");
+            console.log("Decoded Token:", decoded);
+        } catch (error) {
+            console.error("Token Verification Failed:", error.message);
+        }
+
+        tokenManager.addToken(token);
+
+        const responseData = {
+            token,
+            message: "Login successful",
+            user: {
+                id: user._id,
+                email: user.email,
+                userType: "role",
+                role: {
+                    id: user._id,
+                    name: user.name,
+                    permissions: user.permissions.map(perm => perm.name),
+                },
+            },
+        };
+
+        res.status(200).json(responseData);
+    } catch (error) {
+        console.error("Login error:", error.message); // Debugging log
+        res.status(500).json({ message: "Server error", error: error.message });
+    }
+});
+
+// Refresh Token
+const refreshToken = asyncHandler(async (req, res) => {
+    try {
+        const oldToken = req.headers.authorization.split(" ")[1];
+        const userId = req.user.id;
+
+        console.log("Refreshing token for userId:", userId); // Debugging log
+
+        const user = await Role.findById(userId);
+        if (!user) {
+            return res.status(404).json({ message: "Role not found" });
+        }
+
+        console.log("TOKEN_EXPIRY from .env:", process.env.TOKEN_EXPIRY);
+
+        const expiresIn = process.env.TOKEN_EXPIRY ? parseInt(process.env.TOKEN_EXPIRY, 10) : "30m";
+        console.log("expiresIn value:", expiresIn);
+
+        const newToken = jwt.sign(
+            { id: user._id, email: user.email, userType: "role" },
+            process.env.JWT_SECRET || "your_jwt_secret",
+            { expiresIn }
+        );
+
+        tokenManager.removeToken(oldToken);
+        tokenManager.addToken(newToken);
+
+        res.status(200).json({ token: newToken, message: "Session extended successfully" });
+    } catch (error) {
+        console.error("Refresh token error:", error.message); // Debugging log
+        res.status(500).json({ message: "Server error", error: error.message });
+    }
+});
+
 // Create Role
-const createRole = asyncHandler(async(req, res) => {
-    const { name, email, password, status, permissions } = req.body;
+const createRole = asyncHandler(async (req, res) => {
+    const { name, email, password, status, permission_ids } = req.body;
 
     if (!name || !email || !password) {
         res.status(400);
@@ -19,14 +120,14 @@ const createRole = asyncHandler(async(req, res) => {
 
     let permissionIds = [];
 
-    if (permissions && permissions.length > 0) {
-        console.log("Received permission IDs:", permissions);
+    if (permission_ids && permission_ids.length > 0) {
+        console.log("Received permission IDs:", permission_ids);
 
-        const validPermissions = await Permission.find({ _id: { $in: permissions } });
+        const validPermissions = await Permission.find({ _id: { $in: permission_ids } });
 
         console.log("Found permissions:", validPermissions.map(p => p._id));
 
-        if (validPermissions.length !== permissions.length) {
+        if (validPermissions.length !== permission_ids.length) {
             res.status(400);
             throw new Error("One or more permission IDs are invalid or not found in the database");
         }
@@ -42,6 +143,8 @@ const createRole = asyncHandler(async(req, res) => {
         permissions: permissionIds,
     });
 
+    const populatedRole = await Role.findById(role._id).populate('permissions', 'name');
+
     res.status(201).json({
         success: true,
         data: {
@@ -49,13 +152,30 @@ const createRole = asyncHandler(async(req, res) => {
             name: role.name,
             email: role.email,
             status: role.status,
-            permissions: permissionIds, // or send names if needed
+            permissions: populatedRole.permissions.map(perm => perm.name),
+        },
+    });
+});
+
+// Get Current User Data
+const getCurrentUser = asyncHandler(async (req, res) => {
+    console.log("Fetching current user data for:", req.user.email); // Debugging log
+    res.status(200).json({
+        success: true,
+        user: {
+            id: req.user.id,
+            email: req.user.email,
+            role: {
+                id: req.user.role.id,
+                name: req.user.role.name,
+                permissions: req.user.role.permissions,
+            },
         },
     });
 });
 
 // Get All Roles
-const getAllRoles = asyncHandler(async(req, res) => {
+const getAllRoles = asyncHandler(async (req, res) => {
     const roles = await Role.find().select("-password").populate('permissions', 'name');
     res.status(200).json({
         success: true,
@@ -70,9 +190,9 @@ const getAllRoles = asyncHandler(async(req, res) => {
 });
 
 // Update Role
-const updateRole = asyncHandler(async(req, res) => {
+const updateRole = asyncHandler(async (req, res) => {
     const { id } = req.params;
-    const { name, email, password, status, permissions } = req.body;
+    const { name, email, password, status, permission_ids } = req.body;
 
     const role = await Role.findById(id);
     if (!role) {
@@ -82,14 +202,14 @@ const updateRole = asyncHandler(async(req, res) => {
 
     let permissionIds = role.permissions;
 
-    if (permissions && permissions.length > 0) {
-        console.log("Received permission IDs for update:", permissions);
+    if (permission_ids && permission_ids.length > 0) {
+        console.log("Received permission IDs for update:", permission_ids);
 
-        const validPermissions = await Permission.find({ _id: { $in: permissions } });
+        const validPermissions = await Permission.find({ _id: { $in: permission_ids } });
 
         console.log("Found permissions for update:", validPermissions.map(p => p._id));
 
-        if (validPermissions.length !== permissions.length) {
+        if (validPermissions.length !== permission_ids.length) {
             res.status(400);
             throw new Error("One or more permission IDs are invalid or not found in the database");
         }
@@ -122,7 +242,7 @@ const updateRole = asyncHandler(async(req, res) => {
 });
 
 // Delete Role
-const deleteRole = asyncHandler(async(req, res) => {
+const deleteRole = asyncHandler(async (req, res) => {
     const { id } = req.params;
     const role = await Role.findById(id);
     if (!role) {
@@ -136,4 +256,4 @@ const deleteRole = asyncHandler(async(req, res) => {
     });
 });
 
-module.exports = { createRole, getAllRoles, updateRole, deleteRole };
+module.exports = { roleLogin, refreshToken, createRole, getCurrentUser, getAllRoles, updateRole, deleteRole };

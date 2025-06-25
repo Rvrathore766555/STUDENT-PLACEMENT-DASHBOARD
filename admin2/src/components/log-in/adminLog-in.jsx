@@ -65,7 +65,7 @@ export default function AdminLogin({ setIsLoggedIn }) {
     setLoading(true);
 
     try {
-      const response = await fetch("http://localhost:5000/api/admin/login", {
+      const response = await fetch("http://localhost:5000/api/roles/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -78,8 +78,8 @@ export default function AdminLogin({ setIsLoggedIn }) {
       }
 
       // Save token to localStorage
-      localStorage.setItem("token", result.token); // Changed from adminToken to token
-      // Save user data to localStorage (or you can use context)
+      localStorage.setItem("token", result.token);
+      // Save user data to localStorage
       localStorage.setItem("user", JSON.stringify(result.user));
       console.log("User data saved in localStorage:", result.user); // Debugging log
       setIsLoggedIn(true); // Update isLoggedIn state

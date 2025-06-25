@@ -22,7 +22,6 @@ import {
   MoreVertical,
   Book,
   Eye,
-  CalendarIcon,
 } from "lucide-react";
 import {
   Dialog,
@@ -88,17 +87,25 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   const [isAddingDetails, setIsAddingDetails] = useState(false);
   const [sortField, setSortField] = useState("createdAt");
   const [sortDirection, setSortDirection] = useState("desc");
-  const [visibleColumns, setVisibleColumns] = useState({
-    batch: true,
-    courseName: true,
-    companyName: true,
+  const initialDefaultColumns = {
+    name: true,
+    email: true,
+    phoneNo: true,
+    alignedInternship: true,
     skills: true,
-    hrRound: true,
-    techRound: true,
-    resume: true,
-    startYear: true,
-    endYear: true,
-    domain: true,
+    batch: false,
+    courseName: false,
+    companyName: false,
+    hrRound: false,
+    techRound: false,
+    resume: false,
+    startYear: false,
+    endYear: false,
+    domain: false,
+  };
+  const [visibleColumns, setVisibleColumns] = useState(() => {
+    const savedColumns = localStorage.getItem("visibleColumns");
+    return savedColumns ? JSON.parse(savedColumns) : initialDefaultColumns;
   });
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -214,6 +221,10 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
       setPhoneCountryCode(selectedInternship.phoneCountryCode || "+91");
     }
   }, [selectedInternship]);
+
+  useEffect(() => {
+    localStorage.setItem("visibleColumns", JSON.stringify(visibleColumns));
+  }, [visibleColumns]);
 
   const showToast = (message, type = "success") => {
     setToastState({ show: true, message, type });
@@ -1001,11 +1012,9 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                       <TableRow className="border-b border-primary-200/50">
                         <TableHead className="p-4 text-base font-bold text-primary-900 text-left">
                           <Checkbox
-                            checked={
-                              paginatedInternships.every((item) =>
-                                selectedRows.includes(item._id)
-                              )
-                            }
+                            checked={paginatedInternships.every((item) =>
+                              selectedRows.includes(item._id)
+                            )}
                             onCheckedChange={handleSelectAll}
                             className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                           />
@@ -1136,6 +1145,8 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 </div>
                 <Pagination
                   totalItems={filteredInternships.length}
+                  currentPage={currentPage}
+                  rowsPerPage={rowsPerPage}
                   onPageChange={(page) => setCurrentPage(page)}
                   onRowsPerPageChange={(rows) => {
                     setRowsPerPage(rows);

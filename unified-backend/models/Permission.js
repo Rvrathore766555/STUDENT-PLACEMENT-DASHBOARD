@@ -16,7 +16,7 @@ const permissionSchema = new mongoose.Schema({
     type: String,
     required: [true, "Resource is required"],
     trim: true,
-    enum: ["StudentDetails", "Role", "StudentOnboard", "Performance", "PlacementDetails", "FinalRecord"],
+    enum: ["StudentDetails", "Role", "StudentOnboard", "Performance", "PlacementDetail", "FinalRecord"],
   },
   action: {
     type: String,

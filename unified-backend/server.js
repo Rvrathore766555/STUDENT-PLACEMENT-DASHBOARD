@@ -16,8 +16,6 @@ const helmet = require("helmet");
 const path = require("path");
 const tokenManager = require("./utils/tokenManager");
 const Permission = require("./models/Permission");
-const Admin = require("./models/Admin");
-const Role = require("./models/Role");
 
 dotenv.config();
 
@@ -32,45 +30,12 @@ if (!process.env.MONGO_URI) {
 
 connectDB();
 
-const migrateAdminsToRoles = async () => {
-    try {
-        const admins = await Admin.find();
-        console.log(`Found ${admins.length} Admin users`);
-
-        const allPermissions = await Permission.find();
-        const permissionIds = allPermissions.map(perm => perm._id);
-        console.log(`Found ${allPermissions.length} permissions`);
-
-        for (const admin of admins) {
-            const existingRole = await Role.findOne({ email: admin.email.toLowerCase() });
-            if (existingRole) {
-                console.log(`Role with email ${admin.email} already exists, skipping...`);
-                continue;
-            }
-
-            const role = await Role.create({
-                name: `superadmin_${admin.email.split('@')[0]}`.toLowerCase(),
-                email: admin.email.toLowerCase(),
-                password: admin.password, // Password is already hashed
-                status: "active",
-                permissions: permissionIds, // Assign all permissions
-            });
-
-            console.log(`Migrated Admin ${admin.email} to Role ${role.name}`);
-        }
-
-        console.log("Admin to Role migration completed");
-    } catch (error) {
-        console.error("Migration error:", error.message);
-    }
-};
-
 const seedPermissions = async () => {
   const modules = [
-    "StudentDetails",
+    "StudentDetail",
     "StudentOnboard",
     "Performance",
-    "PlacementDetails",
+    "PlacementDetail",
     "FinalRecord",
     "Role"
   ];
@@ -87,8 +52,7 @@ const seedPermissions = async () => {
   }
 };
 
-// Run migration and seed permissions on startup
-Promise.all([migrateAdminsToRoles(), seedPermissions()]).catch(console.error);
+seedPermissions().catch(console.error);
 
 const limiter = rateLimit({
     windowMs: process.env.RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000,

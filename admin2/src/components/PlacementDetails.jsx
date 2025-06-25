@@ -65,32 +65,46 @@ const PlacementDetails = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
+  const initialVisibleColumns = {
+    name: true,
+    email: true,
+    phoneNo: false,
+    placementStatus: true,
+    batch: false,
+    startYear: false,
+    endYear: false,
+    courseName: false,
+    skills: true,
+    hrRound: false,
+    techRound: false,
+    alignedInternship: false,
+    companyName: false,
+    domain: false,
+    internshipstartdate: false,
+    internshipenddate: false,
+    internshipCompletionDate: false,
+    performance: true,
+    projectsDone: false,
+  };
   const [visibleColumns, setVisibleColumns] = useState(() => {
-    const savedColumns = localStorage.getItem("placementVisibleColumns");
-    return savedColumns
-      ? JSON.parse(savedColumns)
-      : {
-          phoneNo: false,
-          startYear: false,
-          endYear: false,
-          courseName: false,
-          hrRound: false,
-          techRound: false,
-          companyName: false,
-          domain: false,
-          internshipstartdate: false,
-          internshipenddate: false,
-          internshipCompletionDate: false,
-          projectsDone: true,
-          batch: false,
-          alignedInternship: false,
-        };
+    try {
+      const savedColumns = localStorage.getItem("visibleColumns");
+      return savedColumns ? JSON.parse(savedColumns) : initialVisibleColumns;
+    } catch (err) {
+      console.error("Error loading visibleColumns from localStorage:", err);
+      return initialVisibleColumns;
+    }
   });
   const [countryCodes, setCountryCodes] = useState([]);
   const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
 
   useEffect(() => {
-    localStorage.setItem("placementVisibleColumns", JSON.stringify(visibleColumns));
+    try {
+      localStorage.setItem("visibleColumns", JSON.stringify(visibleColumns));
+    } catch (err) {
+      console.error("Error saving visibleColumns to localStorage:", err);
+      toast.error("Failed to save column preferences");
+    }
   }, [visibleColumns]);
 
   const parseDateString = (dateString) => {
@@ -141,7 +155,7 @@ const PlacementDetails = () => {
               code: code || "+00",
               country: country.name.common,
               phoneLength: code === "+91" ? 10 : code === "+1" ? 10 : code === "+44" ? 10 : code === "+61" ? 9 : code === "+81" ? 10 : code === "+86" ? 11 : code === "+33" ? 9 : code === "+49" ? 10 : code === "+55" ? 11 : 10,
-              pattern: code === "+91" ? /^[6-9]\d{9}$/ : code === "+1" ? /^\d{10}$/ : code === "+44" ? /^\d{10}$/ : code === "+61" ? /^\d{9}$/ : code === "+81" ? /^\d{10}$/ : code === "+86" ? /^\d{11}$/ : code === "+33" ? /^\d{9}$/ : code === "+49" ? /^\d{10}$/ : code === "+55" ? /^\d{11}$/ : /^\d{9,11}$/,
+              pattern: code === "+91" ? /^[6-9]\d{9}$/ : code === "+1" ? /^\d{10}$/ : code === "+44" ? /^\d{10}$/ : code === "+61" ? /^d{9}$/ : code === "+81" ? /^\d{10}$/ : code === "+86" ? /^\d{11}$/ : code === "+33" ? /^\d{9}$/ : code === "+49" ? /^\d{10}$/ : code === "+55" ? /^\d{11}$/ : /^\d{9,11}$/,
             };
           })
           .filter((c) => c.code !== "+00")
@@ -385,13 +399,13 @@ const PlacementDetails = () => {
                   toast.dismiss(t.id);
                   performBulkDelete();
                 }}
-                className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out transform hover:scale-105 backdrop-blur-sm"
+                className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
               >
                 Confirm
               </Button>
               <Button
                 onClick={() => toast.dismiss(t.id)}
-                className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl transition-all duration-300 ease-in-out transform hover:scale-105 backdrop-blur-sm"
+                className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
               >
                 Cancel
               </Button>
@@ -435,13 +449,13 @@ const PlacementDetails = () => {
                   toast.dismiss(t.id);
                   performDelete(placementId);
                 }}
-                className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out transform hover:scale-105 backdrop-blur-sm"
+                className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
               >
                 Confirm
               </Button>
               <Button
                 onClick={() => toast.dismiss(t.id)}
-                className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl transition-all duration-300 ease-in-out transform hover:scale-105 backdrop-blur-sm"
+                className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
               >
                 Cancel
               </Button>
@@ -511,20 +525,25 @@ const PlacementDetails = () => {
   const handleSelectAllColumns = () => {
     try {
       setVisibleColumns({
+        name: true,
+        email: true,
         phoneNo: true,
+        placementStatus: true,
+        batch: true,
         startYear: true,
         endYear: true,
         courseName: true,
+        skills: true,
         hrRound: true,
         techRound: true,
+        alignedInternship: true,
         companyName: true,
         domain: true,
         internshipstartdate: true,
         internshipenddate: true,
         internshipCompletionDate: true,
+        performance: true,
         projectsDone: true,
-        batch: true,
-        alignedInternship: true,
       });
     } catch (err) {
       console.error("Error in handleSelectAllColumns:", err);
@@ -562,13 +581,13 @@ const PlacementDetails = () => {
   ];
 
   const displayedColumns = allColumns.filter(
-    (col) => (col.mandatory && (col.key === "name" || col.key === "email" || col.key === "placementStatus" || col.key === "skills" || col.key === "performance" || visibleColumns[col.key])) || (!col.mandatory && visibleColumns[col.key])
+    (col) => col.mandatory || visibleColumns[col.key]
   );
 
   return (
     <main className="flex-1 p-6 bg-transparent overflow-auto relative">
       <Toaster
-        position="top-right"
+        position="top-center"
         toastOptions={{
           duration: 3000,
           style: {
@@ -918,14 +937,14 @@ const PlacementDetails = () => {
               <div className="col-span-2 flex justify-end gap-2 mt-4">
                 <Button
                   type="submit"
-                  className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl transition-all duration-300 ease-in-out transform hover:scale-105 backdrop-blur-sm"
+                  className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                 >
                   Save
                 </Button>
                 <Button
                   type="button"
                   onClick={() => setEditingPlacement(null)}
-                  className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl transition-all duration-300 ease-in-out transform hover:scale-105 backdrop-blur-sm"
+                  className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                 >
                   Cancel
                 </Button>
@@ -953,7 +972,7 @@ const PlacementDetails = () => {
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
-            <div className="flex justify-between items-center">
+            <div className="flex justify-between items-center mt-4">
               <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
                 Placement Details
               </CardTitle>
@@ -961,7 +980,7 @@ const PlacementDetails = () => {
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
-                      className="bg-blue-500 hover:bg-blue-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out transform hover:scale-105 backdrop-blur-sm"
+                      className="btn-primary !text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                     >
                       <Eye className="h-4 w-4" />
                       View
@@ -980,7 +999,7 @@ const PlacementDetails = () => {
                         Select All
                       </Button>
                       {allColumns
-                        .filter((col) => !col.mandatory || col.key === "batch" || col.key === "alignedInternship")
+                        .filter((col) => !col.mandatory)
                         .map((col) => (
                           <div key={col.key} className="flex items-center gap-2">
                             <Checkbox
@@ -999,7 +1018,7 @@ const PlacementDetails = () => {
                 </Popover>
                 <Button
                   onClick={handleToggleDeleteMode}
-                  className={`flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out transform hover:scale-105 backdrop-blur-sm ${
+                  className={`flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
                     showDeleteMode
                       ? "bg-gray-300 hover:bg-gray-400 text-gray-800"
                       : "bg-red-500 hover:bg-red-600 text-white"
@@ -1010,7 +1029,7 @@ const PlacementDetails = () => {
                 {showDeleteMode && (
                   <Button
                     onClick={handleBulkDelete}
-                    className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out transform hover:scale-105 backdrop-blur-sm"
+                    className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                     disabled={selectedRows.length === 0}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -1035,10 +1054,10 @@ const PlacementDetails = () => {
             </div>
             <div className="overflow-x-auto">
               <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md table-auto w-full">
-                <TableHeader>
+                <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
                   <TableRow className="border-b border-primary-200/50">
                     {showDeleteMode && (
-                      <TableHead className="p-4 text-base font-semibold text-primary-800 text-left w-[50px]">
+                      <TableHead className="p-4 text-base font-bold text-primary-900 text-left w-[50px]">
                         <Checkbox
                           checked={currentData.every((placement) =>
                             selectedRows.includes(placement._id)
@@ -1051,12 +1070,12 @@ const PlacementDetails = () => {
                     {displayedColumns.map((col) => (
                       <TableHead
                         key={col.key}
-                        className="p-4 text-base font-semibold text-primary-800 text-center min-w-[120px]"
+                        className="p-4 text-base font-bold text-primary-900 text-left min-w-[80px]"
                       >
                         {col.label}
                       </TableHead>
                     ))}
-                    <TableHead className="p-4 text-base font-semibold text-primary-800 text-center w-[80px]">
+                    <TableHead className="p-4 text-base font-bold text-primary-900 text-left w-[80px]">
                       Actions
                     </TableHead>
                   </TableRow>
@@ -1066,7 +1085,7 @@ const PlacementDetails = () => {
                     <TableRow>
                       <TableCell
                         colSpan={displayedColumns.length + (showDeleteMode ? 2 : 1)}
-                        className="p-4 text-center text-primary-600 font-medium"
+                        className="p-4 text-left text-primary-600 font-semibold"
                       >
                         Loading...
                       </TableCell>
@@ -1075,12 +1094,12 @@ const PlacementDetails = () => {
                     <TableRow>
                       <TableCell
                         colSpan={displayedColumns.length + (showDeleteMode ? 2 : 1)}
-                        className="p-4 text-center text-red-500 font-medium"
+                        className="p-4 text-left text-red-500 font-semibold"
                       >
                         {error}
                         <Button
                           onClick={() => fetchPlacements()}
-                          className="ml-4 bg-blue-500 hover:bg-blue-600 text-white rounded-xl transition-all duration-300 ease-in-out transform hover:scale-105 backdrop-blur-sm"
+                          className="ml-4 bg-blue-500 hover:bg-blue-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                         >
                           Retry
                         </Button>
@@ -1090,7 +1109,7 @@ const PlacementDetails = () => {
                     <TableRow>
                       <TableCell
                         colSpan={displayedColumns.length + (showDeleteMode ? 2 : 1)}
-                        className="p-4 text-center text-primary-600 font-medium"
+                        className="p-4 text-left text-primary-600 font-semibold"
                       >
                         No placement records available
                       </TableCell>
@@ -1102,7 +1121,7 @@ const PlacementDetails = () => {
                         className="border-b border-primary-200/50 hover:bg-primary-50/20 transition-colors duration-150"
                       >
                         {showDeleteMode && (
-                          <TableCell className="p-4 text-center">
+                          <TableCell className="p-4 text-left">
                             <Checkbox
                               checked={selectedRows.includes(placement._id)}
                               onCheckedChange={() => handleRowSelect(placement._id)}
@@ -1111,17 +1130,17 @@ const PlacementDetails = () => {
                           </TableCell>
                         )}
                         {displayedColumns.map((col) => (
-                          <TableCell key={col.key} className="p-4 text-center">
+                          <TableCell key={col.key} className="p-4 text-left">
                             {col.key === "placementStatus" ? (
                               <select
-                                value={placement.placementStatus || ""}
+                                value={placement.placementStatus || "Not Placed"}
                                 onChange={(e) =>
                                   handlePlacementStatusChange(placement._id, e.target.value)
                                 }
-                                className={`border-none rounded-lg p-1 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 ${
+                                className={`border border-primary-300 rounded-md p-1 focus:ring-blue-500 focus:border-blue-500 ${
                                   placement.placementStatus === "Placed"
-                                    ? "bg-green-100 text-green-600"
-                                    : "bg-red-100 text-red-600"
+                                    ? "bg-green-100 text-green-800"
+                                    : "bg-red-100 text-red-800"
                                 }`}
                               >
                                 <option value="Placed">Placed</option>
@@ -1130,15 +1149,13 @@ const PlacementDetails = () => {
                             ) : col.key === "skills" ? (
                               placement.skills?.join(", ") || "N/A"
                             ) : col.key === "projectsDone" ? (
-                              placement.projectsDone || "0"
+                              placement.projectsDone || "N/A"
                             ) : col.key === "performance" ? (
                               <span
-                                className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                                className={`px-2 py-1 rounded-full text-xs font-medium ${
                                   placement.performance === "Excellent"
                                     ? "bg-green-100 text-green-800"
-                                    : placement.performance === "Good"
-                                    ? "bg-yellow-100 text-yellow-800"
-                                    : "bg-gray-100 text-gray-800"
+                                    : "bg-yellow-100 text-yellow-800"
                                 }`}
                               >
                                 {placement.performance || "N/A"}
@@ -1148,28 +1165,28 @@ const PlacementDetails = () => {
                             )}
                           </TableCell>
                         ))}
-                        <TableCell className="p-4 text-center">
+                        <TableCell className="p-4 text-left">
                           {placement ? (
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button
                                   variant="ghost"
-                                  className="hover:bg-gray-100 p-2 rounded-lg"
+                                  className="hover:bg-primary-50/50 rounded-full p-2 transition-all duration-150"
                                 >
-                                  <MoreVertical className="h-4 w-4 text-gray-600" />
+                                  <MoreVertical className="h-4 w-4 text-primary-600" />
                                 </Button>
                               </DropdownMenuTrigger>
-                              <DropdownMenuContent className="bg-white border rounded-lg shadow-lg">
+                              <DropdownMenuContent className="bg-white border border-gray-200 rounded-xl shadow-lg">
                                 <DropdownMenuItem
                                   onClick={() => handleEdit(placement)}
-                                  className="flex items-center gap-2 p-2 hover:bg-gray-100"
+                                  className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-md"
                                 >
                                   <Edit className="h-4 w-4" />
                                   Edit
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   onClick={() => handleDelete(placement._id)}
-                                  className="flex items-center gap-2 p-2 hover:bg-red-100"
+                                  className="flex items-center gap-2 p-2 hover:bg-red-50 rounded-md"
                                 >
                                   <Trash2 className="h-4 w-4" />
                                   Delete
@@ -1199,19 +1216,19 @@ const PlacementDetails = () => {
                 <PaginationContent>
                   <PaginationFirst
                     onClick={() => handlePageChange(1)}
-                    className={currentPage === 1 ? "pointer-events-none opacity-50" : ""}
+                    className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
                   />
                   <PaginationPrevious
                     onClick={() => handlePageChange(currentPage - 1)}
-                    className={currentPage === 1 ? "pointer-events-none opacity-50" : ""}
+                    className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
                   />
                   <PaginationNext
                     onClick={() => handlePageChange(currentPage + 1)}
-                    className={currentPage === totalPages ? "pointer-events-none opacity-50" : ""}
+                    className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
                   />
                   <PaginationLast
                     onClick={() => handlePageChange(totalPages)}
-                    className={currentPage === totalPages ? "pointer-events-none opacity-50" : ""}
+                    className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
                   />
                 </PaginationContent>
               </Pagination>

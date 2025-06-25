@@ -70,17 +70,28 @@ function Performance() {
   const [searchQuery, setSearchQuery] = useState(""); // State for search query
   const [startDate, setStartDate] = useState(null); // NEW: State for start date
   const [endDate, setEndDate] = useState(null); // NEW: State for end date
-  const [columnVisibility, setColumnVisibility] = useState({
-    phoneNo: true,
-    startDate: true,
-    completionDate: true,
-    course: true,
-    hrRound: true,
-    techRound: true,
-    skills: true,
-    projectsDone: true,
+  // Initialize columnVisibility with localStorage or default columns
+  const [columnVisibility, setColumnVisibility] = useState(() => {
+    const savedColumns = localStorage.getItem("performanceVisibleColumns");
+    return savedColumns
+      ? JSON.parse(savedColumns)
+      : {
+          phoneNo: false,
+          startDate: false,
+          completionDate: false,
+          course: false,
+          hrRound: false,
+          techRound: false,
+          skills: false,
+          projectsDone: true,
+        };
   });
   const tableRef = useRef(null);
+
+  // Save columnVisibility to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem("performanceVisibleColumns", JSON.stringify(columnVisibility));
+  }, [columnVisibility]);
 
   // Initialize form for both creating and editing students
   const performanceForm = useForm({
@@ -631,7 +642,7 @@ function Performance() {
                   </Popover>
                   <Button
                     onClick={handleToggleDeleteMode}
-                    className={`bg-destructive hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-bl ${
+                    className={`bg-destructive hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
                       showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
                     }`}
                   >

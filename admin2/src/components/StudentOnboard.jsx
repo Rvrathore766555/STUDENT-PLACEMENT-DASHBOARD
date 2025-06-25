@@ -119,19 +119,30 @@ const StudentOnboard = () => {
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
 
-  // State to manage visible columns
-  const [visibleColumns, setVisibleColumns] = useState({
-    batch: true,
-    courseName: true,
+  // Define initial default visible columns
+  const initialDefaultColumns = {
+    batch: false,
+    courseName: false,
     internshipstartdate: true,
     internshipCompletion: true,
-    companyName: true,
+    companyName: false,
     skills: true,
-    hrRound: true,
-    techRound: true,
-    resume: true,
-    hrContact: true,
+    hrRound: false,
+    techRound: false,
+    resume: false,
+    hrContact: false,
+  };
+
+  // Initialize visibleColumns with localStorage or default columns
+  const [visibleColumns, setVisibleColumns] = useState(() => {
+    const savedColumns = localStorage.getItem("onboardVisibleColumns");
+    return savedColumns ? JSON.parse(savedColumns) : initialDefaultColumns;
   });
+
+  // Save visibleColumns to localStorage whenever it changes
+  useEffect(() => {
+    localStorage.setItem("onboardVisibleColumns", JSON.stringify(visibleColumns));
+  }, [visibleColumns]);
 
   const coreColumns = ["name", "email", "phoneNo", "alignedInternship"];
   const optionalColumns = [

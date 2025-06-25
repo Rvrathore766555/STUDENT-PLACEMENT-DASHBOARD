@@ -65,22 +65,47 @@ const PlacementDetails = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
-  const [visibleColumns, setVisibleColumns] = useState({
-    phoneNo: true,
-    startYear: true,
-    endYear: true,
-    courseName: true,
-    hrRound: true,
-    techRound: true,
-    companyName: true,
-    domain: true,
-    internshipstartdate: true,
-    internshipenddate: true,
-    internshipCompletionDate: true,
-    projectsDone: true,
+  const initialVisibleColumns = {
+    name: true,
+    email: true,
+    phoneNo: false,
+    placementStatus: true,
+    batch: false,
+    startYear: false,
+    endYear: false,
+    courseName: false,
+    skills: true,
+    hrRound: false,
+    techRound: false,
+    alignedInternship: false,
+    companyName: false,
+    domain: false,
+    internshipstartdate: false,
+    internshipenddate: false,
+    internshipCompletionDate: false,
+    performance: true,
+    projectsDone: false,
+  };
+  const [visibleColumns, setVisibleColumns] = useState(() => {
+    try {
+      const savedColumns = localStorage.getItem("visibleColumns");
+      return savedColumns ? JSON.parse(savedColumns) : initialVisibleColumns;
+    } catch (err) {
+      console.error("Error loading visibleColumns from localStorage:", err);
+      return initialVisibleColumns;
+    }
   });
   const [countryCodes, setCountryCodes] = useState([]);
   const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("visibleColumns", JSON.stringify(visibleColumns));
+    } catch (err) {
+      console.error("Error saving visibleColumns to localStorage:", err);
+      toast.error("Failed to save column preferences");
+    }
+  }, [visibleColumns]);
 
   const parseDateString = (dateString) => {
     if (
@@ -92,33 +117,32 @@ const PlacementDetails = () => {
     return new Date(year, month - 1, day);
   };
 
-  // In PlacementDetails.jsx, update handlePlacementStatusChange
-const handlePlacementStatusChange = async (placementId, status) => {
-  try {
-    console.log(`Sending PATCH request for placementId: ${placementId}, status: ${status}`);
-    const response = await axios.patch(`${API_BASE_URL}/placements/${placementId}`, {
-      placementStatus: status,
-    }, {
-      headers: { "Content-Type": "application/json" },
-    });
-    if (response.status !== 200) {
-      throw new Error(`Request failed with status code ${response.status}`);
+  const handlePlacementStatusChange = async (placementId, status) => {
+    try {
+      console.log(`Sending PATCH request for placementId: ${placementId}, status: ${status}`);
+      const response = await axios.patch(`${API_BASE_URL}/placements/${placementId}`, {
+        placementStatus: status,
+      }, {
+        headers: { "Content-Type": "application/json" },
+      });
+      if (response.status !== 200) {
+        throw new Error(`Request failed with status code ${response.status}`);
+      }
+      setPlacements((prevPlacements) =>
+        prevPlacements.map((p) =>
+          p._id === placementId ? { ...p, placementStatus: status } : p
+        )
+      );
+      toast.success("Placement status updated successfully");
+    } catch (err) {
+      console.error("Update placement status error:", {
+        message: err.message,
+        response: err.response?.data,
+        status: err.response?.status,
+      });
+      toast.error(`Failed to update placement status: ${err.response?.data?.error || err.message}`);
     }
-    setPlacements((prevPlacements) =>
-      prevPlacements.map((p) =>
-        p._id === placementId ? { ...p, placementStatus: status } : p
-      )
-    );
-    toast.success("Placement status updated successfully");
-  } catch (err) {
-    console.error("Update placement status error:", {
-      message: err.message,
-      response: err.response?.data,
-      status: err.response?.status,
-    });
-    toast.error(`Failed to update placement status: ${err.response?.data?.error || err.message}`);
-  }
-};
+  };
 
   useEffect(() => {
     const fetchCountryCodes = async () => {
@@ -501,17 +525,24 @@ const handlePlacementStatusChange = async (placementId, status) => {
   const handleSelectAllColumns = () => {
     try {
       setVisibleColumns({
+        name: true,
+        email: true,
         phoneNo: true,
+        placementStatus: true,
+        batch: true,
         startYear: true,
         endYear: true,
         courseName: true,
+        skills: true,
         hrRound: true,
         techRound: true,
+        alignedInternship: true,
         companyName: true,
         domain: true,
         internshipstartdate: true,
         internshipenddate: true,
         internshipCompletionDate: true,
+        performance: true,
         projectsDone: true,
       });
     } catch (err) {

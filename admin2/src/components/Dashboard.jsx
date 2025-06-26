@@ -655,12 +655,6 @@ function Dashboard({ setIsLoggedIn, children }) {
                   <h2 className="text-3xl font-bold text-slate-800 mb-2">Welcome back, Admin! 👋</h2>
                   <p className="text-slate-600">Here's what's happening with your students today.</p>
                 </div>
-                <div className="flex items-center gap-3">
-                  <Badge variant="outline" className="px-3 py-1 bg-white/80 backdrop-blur-sm">
-                    <Calendar className="h-4 w-4 mr-2" />
-                    Academic Year 2024-25
-                  </Badge>
-                </div>
               </div>
 
               <div className="space-y-6">
@@ -750,13 +744,13 @@ function Dashboard({ setIsLoggedIn, children }) {
                             }
                             className="flex items-center gap-1"
                           >
-                            {card.changeType === "positive" ? (
+                            {/* {card.changeType === "positive" ? (
                               <TrendingUp className="h-3 w-3" />
                             ) : card.changeType === "negative" ? (
                               <TrendingDown className="h-3 w-3" />
                             ) : (
                               <Activity className="h-3 w-3" />
-                            )}
+                            )} */}
                             {card.change}
                           </Badge>
                         </div>
@@ -839,7 +833,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                 </CardContent>
               </Card>
 
-              <Card className="border-0 shadow-lg bg-white/80 backdrop-blur-sm">
+              {/* <Card className="border-0 shadow-lg bg-white/80 backdrop-blur-sm">
                 <CardHeader>
                   <div className="flex items-center gap-3 mb-2">
                     <div className="p-2 bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-lg">
@@ -880,7 +874,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                     ))}
                   </div>
                 </CardContent>
-              </Card>
+              </Card> */}
 
               <Card className="border-0 shadow-lg bg-gradient-to-r from-slate-800 to-slate-900 text-white">
                 <CardHeader>

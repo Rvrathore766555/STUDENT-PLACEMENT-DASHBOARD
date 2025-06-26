@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
@@ -46,7 +45,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import SearchBar from "@/components/SearchBar";
 
 const API_BASE_URL = "http://localhost:5000/api";
@@ -123,6 +122,12 @@ const FinalRecord = () => {
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
   const [isCustomCompany, setIsCustomCompany] = useState(false);
+  const [hasViewPermission, setHasViewPermission] = useState(false);
+  const [hasCreatePermission, setHasCreatePermission] = useState(false);
+  const [hasDeletePermission, setHasDeletePermission] = useState(false);
+  const [isLoadingPermissions, setIsLoadingPermissions] = useState(true);
+  const [permissionError, setPermissionError] = useState(null);
+  const navigate = useNavigate();
 
   // React Hook Form for Create Form
   const createForm = useForm({
@@ -151,39 +156,168 @@ const FinalRecord = () => {
   };
 
   // Define all columns with their display names and keys
-  // Define all columns with their display names and keys
-const allColumns = [
-  { key: "name", label: "Name", mandatory: true },
-  { key: "date", label: "Date", mandatory: true },
-  { key: "time", label: "Time", mandatory: true },
-  { key: "callResponse", label: "Call Response", mandatory: true },
-  { key: "interviewCount", label: "Interview Count", mandatory: true },
-  { key: "companyName", label: "Company Name", mandatory: true },
-  { key: "batchname", label: "Batch", mandatory: true },
-  { key: "remark", label: "Remark", mandatory: true },
-  { key: "courseName", label: "Course", mandatory: false },
-  { key: "alignedInternship", label: "Internship", mandatory: false },
-  { key: "internshipstartdate", label: "Internship Start Date", mandatory: false },
-  { key: "internshipCompletionDate", label: "Internship Completion", mandatory: false },
-  { key: "skills", label: "Company Skills", mandatory: false },
-  { key: "hrRound", label: "HR Round", mandatory: false },
-  { key: "techRound", label: "Tech Round", mandatory: false },
-  { key: "email", label: "Email ID", mandatory: false },
-  { key: "phoneNo", label: "Phone Number", mandatory: false },
-  { key: "action", label: "Action", mandatory: true }, // Moved to last
-];
+  const allColumns = [
+    { key: "name", label: "Name", mandatory: true },
+    { key: "date", label: "Date", mandatory: true },
+    { key: "time", label: "Time", mandatory: true },
+    { key: "callResponse", label: "Call Response", mandatory: true },
+    { key: "interviewCount", label: "Interview Count", mandatory: true },
+    { key: "companyName", label: "Company Name", mandatory: true },
+    { key: "batchname", label: "Batch", mandatory: true },
+    { key: "remark", label: "Remark", mandatory: true },
+    { key: "courseName", label: "Course", mandatory: false },
+    { key: "alignedInternship", label: "Internship", mandatory: false },
+    { key: "internshipstartdate", label: "Internship Start Date", mandatory: false },
+    { key: "internshipCompletionDate", label: "Internship Completion", mandatory: false },
+    { key: "skills", label: "Company Skills", mandatory: false },
+    { key: "hrRound", label: "HR Round", mandatory: false },
+    { key: "techRound", label: "Tech Round", mandatory: false },
+    { key: "email", label: "Email ID", mandatory: false },
+    { key: "phoneNo", label: "Phone Number", mandatory: false },
+    { key: "action", label: "Action", mandatory: true },
+  ];
 
   // Compute filtered columns based on visibleColumns and mandatory columns
   const filteredColumns = useMemo(() => {
     return allColumns.filter((col) => col.mandatory || visibleColumns[col.key]);
   }, [visibleColumns]);
 
+  // Fetch user permissions
+  const fetchUserPermissions = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        setPermissionError("No authentication token found. Please login.");
+        setHasViewPermission(false);
+        setHasCreatePermission(false);
+        setHasDeletePermission(false);
+        return false;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/roles/me`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          return await refreshTokenAndRetry(fetchUserPermissions);
+        } else if (response.status === 403) {
+          setPermissionError("Access denied: Insufficient permissions. Contact admin.");
+          setHasViewPermission(false);
+          setHasCreatePermission(false);
+          setHasDeletePermission(false);
+          return false;
+        }
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to fetch permissions");
+      }
+
+      const data = await response.json();
+      console.log("API Response:", JSON.stringify(data, null, 2));
+
+      if (data.success && data.user && data.user.role && Array.isArray(data.user.role.permissions)) {
+        const permissions = data.user.role.permissions;
+        setHasViewPermission(permissions.includes("FinalRecord:View"));
+        setHasCreatePermission(permissions.includes("FinalRecord:Create"));
+        setHasDeletePermission(permissions.includes("FinalRecord:Delete"));
+        setPermissionError(null); // Clear any previous error
+        return true;
+      } else {
+        setPermissionError("Invalid response format or missing permissions data");
+        setHasViewPermission(false);
+        setHasCreatePermission(false);
+        setHasDeletePermission(false);
+        return false;
+      }
+    } catch (error) {
+      console.error("Error fetching permissions:", error);
+      setPermissionError("Error fetching permissions: " + error.message);
+      setHasViewPermission(false);
+      setHasCreatePermission(false);
+      setHasDeletePermission(false);
+      return false;
+    } finally {
+      setIsLoadingPermissions(false);
+    }
+  };
+
+  // Refresh token and retry the original request
+  const refreshTokenAndRetry = async (originalRequest) => {
+    try {
+      const refreshResponse = await fetch(`${API_BASE_URL}/roles/refresh-token`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+      });
+
+      if (!refreshResponse.ok) {
+        const errorData = await refreshResponse.json();
+        console.error("Token refresh failed:", {
+          message: errorData.message,
+          status: refreshResponse.status,
+          data: errorData,
+        });
+        setPermissionError("Session expired. Please login again.");
+        localStorage.removeItem("token");
+        setHasViewPermission(false);
+        setHasCreatePermission(false);
+        setHasDeletePermission(false);
+        return false;
+      }
+
+      const refreshData = await refreshResponse.json();
+      if (refreshData.success && refreshData.data.token) {
+        localStorage.setItem("token", refreshData.data.token);
+        return await originalRequest();
+      } else {
+        setPermissionError("Failed to refresh token");
+        localStorage.removeItem("token");
+        setHasViewPermission(false);
+        setHasCreatePermission(false);
+        setHasDeletePermission(false);
+        return false;
+      }
+    } catch (error) {
+      console.error("Token refresh error:", error);
+      setPermissionError("Error refreshing token");
+      localStorage.removeItem("token");
+      setHasViewPermission(false);
+      setHasCreatePermission(false);
+      setHasDeletePermission(false);
+      return false;
+    }
+  };
+
+  // Fetch permissions on component mount
+  useEffect(() => {
+    fetchUserPermissions();
+  }, []);
+
   // Fetch records from backend
   useEffect(() => {
+    if (!hasViewPermission || isLoadingPermissions || permissionError) return;
+
     const fetchRecords = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/finials`);
-        if (!response.ok) throw new Error("Failed to fetch records");
+        const token = localStorage.getItem("token");
+        const response = await fetch(`${API_BASE_URL}/finials`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        if (!response.ok) {
+          if (response.status === 401) {
+            const success = await refreshTokenAndRetry(fetchRecords);
+            if (!success) return;
+          } else if (response.status === 403) {
+            toast.error("Access denied: Insufficient permissions to view records.");
+            return;
+          }
+          throw new Error("Failed to fetch records");
+        }
         const data = await response.json();
         if (data.success) {
           const sortedRecords = data.data.sort(
@@ -203,7 +337,7 @@ const allColumns = [
     };
 
     fetchRecords();
-  }, []);
+  }, [hasViewPermission, isLoadingPermissions, permissionError]);
 
   // Filter records based on search query and dates
   const filteredRecords = useMemo(() => {
@@ -280,6 +414,10 @@ const allColumns = [
   // Toggle delete mode
   const handleToggleDeleteMode = () => {
     try {
+      if (!hasDeletePermission) {
+        toast.error("Access denied: You need FinalRecord:Delete permission.");
+        return;
+      }
       setShowDeleteMode((prev) => !prev);
       setSelectedRows([]);
     } catch (err) {
@@ -291,6 +429,10 @@ const allColumns = [
   // Handle checkbox selection for bulk delete
   const handleRowSelect = (recordId) => {
     try {
+      if (!hasDeletePermission) {
+        toast.error("Access denied: You need FinalRecord:Delete permission.");
+        return;
+      }
       setSelectedRows((prev) =>
         prev.includes(recordId)
           ? prev.filter((id) => id !== recordId)
@@ -305,6 +447,10 @@ const allColumns = [
   // Handle select all checkboxes for the current page
   const handleSelectAll = () => {
     try {
+      if (!hasDeletePermission) {
+        toast.error("Access denied: You need FinalRecord:Delete permission.");
+        return;
+      }
       const currentPageIds = currentData.map((record) => record._id);
       const allSelectedOnPage = currentPageIds.every((id) => selectedRows.includes(id));
       if (allSelectedOnPage) {
@@ -324,14 +470,29 @@ const allColumns = [
   // Handle bulk deletion
   const handleBulkDelete = async () => {
     try {
+      if (!hasDeletePermission) {
+        toast.error("Access denied: You need FinalRecord:Delete permission.");
+        return;
+      }
+      const token = localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/finials/bulk`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ ids: selectedRows }),
       });
-      if (!response.ok) throw new Error("Failed to delete records");
+      if (!response.ok) {
+        if (response.status === 401) {
+          const success = await refreshTokenAndRetry(handleBulkDelete);
+          if (!success) return;
+        } else if (response.status === 403) {
+          toast.error("Access denied: Insufficient permissions to delete records.");
+          return;
+        }
+        throw new Error("Failed to delete records");
+      }
       const data = await response.json();
       if (data.success) {
         setRecords(records.filter((record) => !selectedRows.includes(record._id)));
@@ -351,10 +512,27 @@ const allColumns = [
   // Handle delete
   const handleDelete = async (recordId) => {
     try {
+      if (!hasDeletePermission) {
+        toast.error("Access denied: You need FinalRecord:Delete permission.");
+        return;
+      }
+      const token = localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/finials/${recordId}`, {
         method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
-      if (!response.ok) throw new Error("Failed to delete record");
+      if (!response.ok) {
+        if (response.status === 401) {
+          const success = await refreshTokenAndRetry(() => handleDelete(recordId));
+          if (!success) return;
+        } else if (response.status === 403) {
+          toast.error("Access denied: Insufficient permissions to delete records.");
+          return;
+        }
+        throw new Error("Failed to delete record");
+      }
       const data = await response.json();
       if (data.success) {
         setRecords(records.filter((record) => record._id !== recordId));
@@ -371,6 +549,10 @@ const allColumns = [
 
   // Handle create status click
   const handleCreateStatus = () => {
+    if (!hasCreatePermission) {
+      toast.error("Access denied: You need FinalRecord:Create permission.");
+      return;
+    }
     setIsCreateFormOpen(true);
     setIsAdding(false);
     reset();
@@ -388,8 +570,22 @@ const allColumns = [
     setValue("phoneNo", "");
     if (value) {
       try {
-        const response = await fetch(`${API_BASE_URL}/placements`);
-        if (!response.ok) throw new Error("Failed to fetch placements");
+        const token = localStorage.getItem("token");
+        const response = await fetch(`${API_BASE_URL}/placements`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        if (!response.ok) {
+          if (response.status === 401) {
+            const success = await refreshTokenAndRetry(() => handleNameInputChange({ target: { value } }));
+            if (!success) return;
+          } else if (response.status === 403) {
+            toast.error("Access denied: Insufficient permissions to fetch placements.");
+            return;
+          }
+          throw new Error("Failed to fetch placements");
+        }
         const data = await response.json();
         if (data.success && Array.isArray(data.data)) {
           const filteredSuggestions = data.data
@@ -415,8 +611,22 @@ const allColumns = [
   // Handle name selection from suggestions
   const handleNameSelect = async (selectedName) => {
     try {
-      const response = await fetch(`${API_BASE_URL}/placements`);
-      if (!response.ok) throw new Error("Failed to fetch placement details");
+      const token = localStorage.getItem("token");
+      const response = await fetch(`${API_BASE_URL}/placements`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) {
+        if (response.status === 401) {
+          const success = await refreshTokenAndRetry(() => handleNameSelect(selectedName));
+          if (!success) return;
+        } else if (response.status === 403) {
+          toast.error("Access denied: Insufficient permissions to fetch placement details.");
+          return;
+        }
+        throw new Error("Failed to fetch placement details");
+      }
       const data = await response.json();
       if (data.success && Array.isArray(data.data)) {
         const selectedPlacement = data.data.find(
@@ -462,6 +672,11 @@ const allColumns = [
 
   // Handle create form submission
   const handleCreateSubmit = async (data) => {
+    if (!hasCreatePermission) {
+      toast.error("Access denied: You need FinalRecord:Create permission.");
+      return;
+    }
+
     // Get current system date and time
     const now = new Date();
     const day = String(now.getDate()).padStart(2, "0");
@@ -511,12 +726,23 @@ const allColumns = [
     };
 
     try {
+      const token = localStorage.getItem("token");
       const response = await fetch(`${API_BASE_URL}/finials`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify(finalData),
       });
       if (!response.ok) {
+        if (response.status === 401) {
+          const success = await refreshTokenAndRetry(() => handleCreateSubmit(data));
+          if (!success) return;
+        } else if (response.status === 403) {
+          toast.error("Access denied: Insufficient permissions to create records.");
+          return;
+        }
         const result = await response.json();
         throw new Error(result.errors ? result.errors.map(e => e.msg).join(", ") : "Failed to create finial record");
       }
@@ -528,8 +754,21 @@ const allColumns = [
       setIsCustomCompany(false);
       const fetchRecords = async () => {
         try {
-          const response = await fetch(`${API_BASE_URL}/finials`);
-          if (!response.ok) throw new Error("Failed to fetch records");
+          const response = await fetch(`${API_BASE_URL}/finials`, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+          if (!response.ok) {
+            if (response.status === 401) {
+              const success = await refreshTokenAndRetry(fetchRecords);
+              if (!success) return;
+            } else if (response.status === 403) {
+              toast.error("Access denied: Insufficient permissions to view records.");
+              return;
+            }
+            throw new Error("Failed to fetch records");
+          }
           const data = await response.json();
           if (data.success) {
             const sortedRecords = data.data.sort(
@@ -595,6 +834,47 @@ const allColumns = [
     }
   };
 
+  // Render loading state while checking permissions
+  if (isLoadingPermissions) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <p className="text-primary-600 font-medium">Loading permissions...</p>
+      </div>
+    );
+  }
+
+  // Render permission error if any
+  if (permissionError) {
+    return (
+      <div className="flex justify-center items-center h-screen flex-col gap-4">
+        <p className="text-red-500 font-medium">{permissionError}</p>
+        <Button
+          onClick={() => navigate("/login")}
+          className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+        >
+          Go to Login
+        </Button>
+      </div>
+    );
+  }
+
+  // Render permission denied message if user lacks view permission
+  if (!hasViewPermission) {
+    return (
+      <div className="flex justify-center items-center h-screen flex-col gap-4">
+        <p className="text-red-500 font-medium">
+          Access denied: You need FinalRecord:View permission to access this page. Contact admin.
+        </p>
+        <Button
+          onClick={() => navigate("/login")}
+          className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+        >
+          Go to Login
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <ErrorBoundary>
       <main className="flex-1 p-2 bg-transparent overflow-auto relative">
@@ -658,6 +938,7 @@ const allColumns = [
                   <Button
                     onClick={handleCreateStatus}
                     className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                    disabled={!hasCreatePermission}
                   >
                     Create Status
                   </Button>
@@ -712,6 +993,7 @@ const allColumns = [
                     className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
                       showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
                     }`}
+                    disabled={!hasDeletePermission}
                   >
                     {showDeleteMode ? "Cancel Delete" : "Delete"}
                   </Button>
@@ -719,7 +1001,7 @@ const allColumns = [
                     <Button
                       onClick={handleBulkDelete}
                       className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                      disabled={selectedRows.length === 0}
+                      disabled={!hasDeletePermission || selectedRows.length === 0}
                     >
                       <Trash2 className="h-4 w-4" />
                       Confirm Delete
@@ -949,6 +1231,7 @@ const allColumns = [
                               checked={currentData.every((record) => selectedRows.includes(record._id))}
                               onCheckedChange={handleSelectAll}
                               className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                              disabled={!hasDeletePermission}
                             />
                           </TableHead>
                         )}
@@ -981,6 +1264,7 @@ const allColumns = [
                                   checked={selectedRows.includes(record._id)}
                                   onCheckedChange={() => handleRowSelect(record._id)}
                                   className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                                  disabled={!hasDeletePermission}
                                 />
                               </TableCell>
                             )}
@@ -1000,7 +1284,7 @@ const allColumns = [
                                           </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent>
-                                          <DropdownMenuItem onClick={() => handleDelete(record._id)}>
+                                          <DropdownMenuItem onClick={() => handleDelete(record._id)} disabled={!hasDeletePermission}>
                                             <Trash2 className="h-4 w-4 mr-2" />
                                             Delete
                                           </DropdownMenuItem>

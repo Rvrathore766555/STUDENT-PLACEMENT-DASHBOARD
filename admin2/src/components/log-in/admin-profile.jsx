@@ -78,7 +78,7 @@ function AdminProfile({ setIsLoggedIn }) {
     <div className="min-h-screen bg-gray-100 flex flex-col font-sans">
       {/* Header */}
       <header className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+        <div className="max-w-10xl mx-auto px-4 sm:px-6 lg:px-15 py-4 flex justify-between items-center">
           <div className="flex items-center gap-3">
             <User className="h-7 w-7 text-blue-600" />
             <h1 className="text-xl font-semibold text-gray-900">Admin Profile</h1>
@@ -167,31 +167,12 @@ function AdminProfile({ setIsLoggedIn }) {
               </div>
             </div>
 
-            {/* Settings Card */}
-            {/* <div className="bg-white rounded-lg shadow-sm p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Settings</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <button className="w-full text-center bg-blue-50 text-blue-600 px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-100 transition-colors duration-200">
-                  Change Password
-                </button>
-                <button className="w-full text-center bg-blue-50 text-blue-600 px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-100 transition-colors duration-200">
-                  Update Notification Preferences
-                </button>
-                <button className="w-full text-center bg-blue-50 text-blue-600 px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-100 transition-colors duration-200">
-                  Manage Two-Factor Authentication
-                </button>
-              </div>
-            </div> */}
+            
           </div>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="bg-white shadow-sm py-4">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-gray-500 text-sm">
-          © {new Date().getFullYear()} Admin Dashboard. All rights reserved.
-        </div>
-      </footer>
+      
     </div>
   );
 }

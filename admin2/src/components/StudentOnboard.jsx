@@ -78,7 +78,7 @@ import SearchBar from "@/components/SearchBar";
 
 // Sanitize input to prevent XSS
 const sanitizeInput = (input) => {
-  if (typeof input === 'string') {
+  if (typeof input === "string") {
     return DOMPurify.sanitize(input.trim(), {
       ALLOWED_TAGS: [],
       ALLOWED_ATTR: {},
@@ -118,8 +118,9 @@ const StudentOnboard = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
+  const [userPermissions, setUserPermissions] = useState([]);
+  const [isLoadingPermissions, setIsLoadingPermissions] = useState(true);
 
-  // Define initial default visible columns
   const initialDefaultColumns = {
     batch: false,
     courseName: false,
@@ -133,16 +134,82 @@ const StudentOnboard = () => {
     hrContact: false,
   };
 
-  // Initialize visibleColumns with localStorage or default columns
   const [visibleColumns, setVisibleColumns] = useState(() => {
     const savedColumns = localStorage.getItem("onboardVisibleColumns");
     return savedColumns ? JSON.parse(savedColumns) : initialDefaultColumns;
   });
 
-  // Save visibleColumns to localStorage whenever it changes
   useEffect(() => {
     localStorage.setItem("onboardVisibleColumns", JSON.stringify(visibleColumns));
   }, [visibleColumns]);
+
+  const fetchUserPermissions = async (retry = false) => {
+    setIsLoadingPermissions(true);
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        toast.error("No authentication token found. Please log in again.");
+        navigate("/login");
+        return;
+      }
+      const response = await axios.get("http://localhost:5000/api/roles/me", {
+        headers: { Authorization: `Bearer ${token}` },
+        timeout: 10000,
+      });
+      const permissions = response.data.user.role.permissions || [];
+      setUserPermissions(permissions);
+      if (!permissions.includes("StudentOnboard:View")) {
+        toast.error("You do not have permission to view students.");
+        navigate("/dashboard");
+      }
+    } catch (error) {
+      console.error("Error fetching user permissions:", {
+        message: error.message,
+        status: error.response?.status,
+        data: error.response?.data,
+      });
+      if (error.response?.status === 403 || error.response?.status === 401) {
+        if (!retry) await refreshTokenAndRetry();
+        else {
+          toast.error(
+            error.response?.status === 403
+              ? "Access denied: Insufficient permissions. Contact admin."
+              : "Session expired. Please log in again."
+          );
+          navigate("/login");
+        }
+      } else {
+        toast.error(
+          error.response?.data?.message || "Failed to fetch permissions. Please try again."
+        );
+      }
+    } finally {
+      setIsLoadingPermissions(false);
+    }
+  };
+
+  const refreshTokenAndRetry = async () => {
+    try {
+      const oldToken = localStorage.getItem("token");
+      if (!oldToken) throw new Error("No token to refresh");
+      const response = await axios.post(
+        "http://localhost:5000/api/roles/refresh-token",
+        {},
+        { headers: { Authorization: `Bearer ${oldToken}` }, timeout: 10000 }
+      );
+      const newToken = response.data.token;
+      localStorage.setItem("token", newToken);
+      await fetchUserPermissions(true);
+    } catch (error) {
+      console.error("Token refresh failed:", {
+        message: error.message,
+        status: error.response?.status,
+        data: error.response?.data,
+      });
+      toast.error("Failed to refresh session. Please log in again.");
+      navigate("/login");
+    }
+  };
 
   const coreColumns = ["name", "email", "phoneNo", "alignedInternship"];
   const optionalColumns = [
@@ -206,9 +273,10 @@ const StudentOnboard = () => {
         setNameOptions([]);
         return;
       }
+      const token = localStorage.getItem("token");
       const response = await axios.get(
         `http://localhost:5000/api/internships?name=${encodeURIComponent(sanitizedQuery)}`,
-        { timeout: 10000 }
+        { headers: { Authorization: `Bearer ${token}` }, timeout: 10000 }
       );
       if (!Array.isArray(response.data)) {
         console.error("Unexpected response format:", response.data);
@@ -238,9 +306,10 @@ const StudentOnboard = () => {
         toast.error("Invalid name selected.");
         return;
       }
+      const token = localStorage.getItem("token");
       const response = await axios.get(
         `http://localhost:5000/api/internships?name=${encodeURIComponent(sanitizedName)}`,
-        { timeout: 10000 }
+        { headers: { Authorization: `Bearer ${token}` }, timeout: 10000 }
       );
       if (!Array.isArray(response.data)) {
         console.error("Unexpected response format:", response.data);
@@ -276,9 +345,10 @@ const StudentOnboard = () => {
       if (!sanitizedName) {
         throw new Error("Invalid name selected.");
       }
+      const token = localStorage.getItem("token");
       const response = await axios.get(
         `http://localhost:5000/api/internships?name=${encodeURIComponent(sanitizedName)}`,
-        { timeout: 10000 }
+        { headers: { Authorization: `Bearer ${token}` }, timeout: 10000 }
       );
       if (!Array.isArray(response.data)) {
         console.error("Unexpected response format:", response.data);
@@ -361,7 +431,9 @@ const StudentOnboard = () => {
 
   const fetchStudents = async () => {
     try {
+      const token = localStorage.getItem("token");
       const response = await axios.get("http://localhost:5000/api/students", {
+        headers: { Authorization: `Bearer ${token}` },
         timeout: 10000,
       });
       const parsedStudents = response.data.data.map((student) => ({
@@ -413,7 +485,7 @@ const StudentOnboard = () => {
 
   const validateForm = async (data, isEditing) => {
     try {
-      const schema = isEditing ? onboardSchema : onboardSchema.omit(['startYear', 'endYear']);
+      const schema = isEditing ? onboardSchema : onboardSchema.omit(["startYear", "endYear"]);
       await schema.validate(data, { abortEarly: false });
       setFormErrors({});
       return true;
@@ -445,9 +517,7 @@ const StudentOnboard = () => {
       try {
         fullStudentData = await fetchFullStudentData(formData.name);
       } catch (error) {
-        toast.error(
-          "Failed to fetch complete student data: " + error.message
-        );
+        toast.error("Failed to fetch complete student data: " + error.message);
         return;
       }
 
@@ -474,10 +544,14 @@ const StudentOnboard = () => {
         hrContact: fullStudentData.hrContact || "",
       };
 
+      const token = localStorage.getItem("token");
       const response = await axios.post(
         "http://localhost:5000/api/students",
         finalSubmissionData,
-        { timeout: 10000 }
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          timeout: 10000,
+        }
       );
 
       setFormData({
@@ -496,12 +570,16 @@ const StudentOnboard = () => {
       await fetchStudents();
     } catch (error) {
       const errorMessage =
-        error.response?.data?.error || "Failed to onboard student.";
+        error.response?.data?.message || "Failed to onboard student.";
       toast.error(errorMessage);
     }
   };
 
   const handleEdit = (student) => {
+    if (!userPermissions.includes("StudentOnboard:Update")) {
+      toast.error("You do not have permission to edit students.");
+      return;
+    }
     setEditStudentId(student._id);
     setFormData({
       name: student.name || "",
@@ -530,6 +608,7 @@ const StudentOnboard = () => {
     }
 
     try {
+      const token = localStorage.getItem("token");
       const updateData = {
         name: formData.name,
         email: formData.email,
@@ -543,7 +622,10 @@ const StudentOnboard = () => {
       await axios.patch(
         `http://localhost:5000/api/students/${editStudentId}`,
         updateData,
-        { timeout: 10000 }
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          timeout: 10000,
+        }
       );
 
       setFormData({
@@ -563,12 +645,16 @@ const StudentOnboard = () => {
       await fetchStudents();
     } catch (error) {
       const errorMessage =
-        error.response?.data?.error || "Failed to update student.";
+        error.response?.data?.message || "Failed to update student.";
       toast.error(errorMessage);
     }
   };
 
   const handleDelete = (studentId) => {
+    if (!userPermissions.includes("StudentOnboard:Delete")) {
+      toast.error("You do not have permission to delete students.");
+      return;
+    }
     if (!/^[0-9a-fA-F]{24}$/.test(studentId)) {
       toast.error("Invalid student ID format.");
       return;
@@ -579,9 +665,11 @@ const StudentOnboard = () => {
 
   const confirmDelete = async () => {
     try {
+      const token = localStorage.getItem("token");
       await axios.delete(
         `http://localhost:5000/api/students/${deleteStudentId}`,
         {
+          headers: { Authorization: `Bearer ${token}` },
           timeout: 10000,
         }
       );
@@ -592,7 +680,7 @@ const StudentOnboard = () => {
       await fetchStudents();
     } catch (error) {
       const errorMessage =
-        error.response?.data?.error || "Failed to delete student.";
+        error.response?.data?.message || "Failed to delete student.";
       toast.error(errorMessage);
       setShowDeleteDialog(false);
       setDeleteStudentId(null);
@@ -605,6 +693,10 @@ const StudentOnboard = () => {
   };
 
   const handleBulkDelete = async () => {
+    if (!userPermissions.includes("StudentOnboard:Delete")) {
+      toast.error("You do not have permission to delete students.");
+      return;
+    }
     if (selectedRows.length === 0) {
       toast.error("Please select at least one student to delete.");
       return;
@@ -614,11 +706,13 @@ const StudentOnboard = () => {
 
   const confirmBulkDelete = async () => {
     try {
+      const token = localStorage.getItem("token");
       const deletePromises = selectedRows.map((studentId) => {
         if (!/^[0-9a-fA-F]{24}$/.test(studentId)) {
           throw new Error(`Invalid student ID format: ${studentId}`);
         }
         return axios.delete(`http://localhost:5000/api/students/${studentId}`, {
+          headers: { Authorization: `Bearer ${token}` },
           timeout: 10000,
         });
       });
@@ -631,7 +725,7 @@ const StudentOnboard = () => {
       await fetchStudents();
     } catch (error) {
       const errorMessage =
-        error.response?.data?.error || "Failed to delete selected students.";
+        error.response?.data?.message || "Failed to delete selected students.";
       toast.error(errorMessage);
       setShowBulkDeleteDialog(false);
     }
@@ -642,6 +736,10 @@ const StudentOnboard = () => {
   };
 
   const handleToggleDeleteMode = () => {
+    if (!userPermissions.includes("StudentOnboard:Delete")) {
+      toast.error("You do not have permission to delete students.");
+      return;
+    }
     setShowDeleteMode((prev) => !prev);
     setSelectedRows([]);
   };
@@ -668,6 +766,10 @@ const StudentOnboard = () => {
   };
 
   const handleCompleteClick = async (studentId, index, student) => {
+    if (!userPermissions.includes("StudentOnboard:Update")) {
+      toast.error("You do not have permission to mark internships as complete.");
+      return;
+    }
     try {
       if (!/^[0-9a-fA-F]{24}$/.test(studentId)) {
         throw new Error("Invalid student ID format.");
@@ -682,23 +784,27 @@ const StudentOnboard = () => {
         `Marking complete for student ID: ${studentId} with end date: ${internshipEndDate}`
       );
 
+      const token = localStorage.getItem("token");
       const response = await axios.put(
         `http://localhost:5000/api/students/complete/${studentId}`,
         { internshipCompletionDate: internshipEndDate },
-        { timeout: 10000 }
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          timeout: 10000,
+        }
       );
 
       setCompletedRows((prev) => new Set([...prev, studentId]));
       await fetchStudents();
       toast.success("Data added in performance!");
     } catch (error) {
-      console.error(
-        "Error in handleCompleteClick:",
-        error.message,
-        error.stack
-      );
+      console.error("Error in handleCompleteClick:", {
+        message: error.message,
+        status: error.response?.status,
+        data: error.response?.data,
+      });
       toast.error(
-        error.response?.data?.error || "Failed to mark internship as complete."
+        error.response?.data?.message || "Failed to mark internship as complete."
       );
     }
   };
@@ -728,8 +834,14 @@ const StudentOnboard = () => {
   };
 
   useEffect(() => {
-    fetchStudents();
+    fetchUserPermissions();
   }, []);
+
+  useEffect(() => {
+    if (userPermissions.includes("StudentOnboard:View") && !isLoadingPermissions) {
+      fetchStudents();
+    }
+  }, [userPermissions, isLoadingPermissions]);
 
   const filteredStudents = students.filter((student) => {
     const matchesSearch =
@@ -761,6 +873,14 @@ const StudentOnboard = () => {
     const endIndex = startIndex + rowsPerPage;
     return filteredStudents.slice(startIndex, endIndex);
   };
+
+  if (isLoadingPermissions) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <p className="text-primary-600">Loading permissions...</p>
+      </div>
+    );
+  }
 
   return (
     <main className="flex-1 p-2 bg-transparent overflow-auto relative">
@@ -826,7 +946,9 @@ const StudentOnboard = () => {
                         name="name"
                         value={formData.name}
                         onChange={handleNameChange}
-                        className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.name ? 'border-red-500' : ''}`}
+                        className={`rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${
+                          formErrors.name ? "border-red-500" : ""
+                        }`}
                         required
                         readOnly={isEditing}
                       />
@@ -867,7 +989,9 @@ const StudentOnboard = () => {
                         name="email"
                         value={formData.email || ""}
                         onChange={handleInputChange}
-                        className={`col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.email ? 'border-red-500' : ''}`}
+                        className={`col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${
+                          formErrors.email ? "border-red-500" : ""
+                        }`}
                         required
                         readOnly={!isEditing}
                       />
@@ -890,7 +1014,9 @@ const StudentOnboard = () => {
                         name="phoneNo"
                         value={formData.phoneNo || ""}
                         onChange={handleInputChange}
-                        className={`col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.phoneNo ? 'border-red-500' : ''}`}
+                        className={`col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${
+                          formErrors.phoneNo ? "border-red-500" : ""
+                        }`}
                         required
                         readOnly={!isEditing}
                       />
@@ -910,8 +1036,7 @@ const StudentOnboard = () => {
                             variant="outline"
                             className={cn(
                               "col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm justify-start text-left font-normal",
-                              !formData.internshipstartdate &&
-                                "text-primary-600/50",
+                              !formData.internshipstartdate && "text-primary-600/50",
                               formErrors.internshipstartdate && "border-red-500"
                             )}
                           >
@@ -932,7 +1057,10 @@ const StudentOnboard = () => {
                                 ...prev,
                                 internshipstartdate: newValue,
                               }));
-                              setFormErrors((prev) => ({ ...prev, internshipstartdate: "" }));
+                              setFormErrors((prev) => ({
+                                ...prev,
+                                internshipstartdate: "",
+                              }));
                             }}
                             initialFocus
                           />
@@ -975,7 +1103,10 @@ const StudentOnboard = () => {
                                 ...prev,
                                 internshipenddate: newValue,
                               }));
-                              setFormErrors((prev) => ({ ...prev, internshipenddate: "" }));
+                              setFormErrors((prev) => ({
+                                ...prev,
+                                internshipenddate: "",
+                              }));
                             }}
                             initialFocus
                           />
@@ -1002,7 +1133,9 @@ const StudentOnboard = () => {
                             name="startYear"
                             value={formData.startYear}
                             onChange={handleInputChange}
-                            className={`col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.startYear ? 'border-red-500' : ''}`}
+                            className={`col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${
+                              formErrors.startYear ? "border-red-500" : ""
+                            }`}
                             required
                           />
                           {formErrors.startYear && (
@@ -1024,7 +1157,9 @@ const StudentOnboard = () => {
                             name="endYear"
                             value={formData.endYear}
                             onChange={handleInputChange}
-                            className={`col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${formErrors.endYear ? 'border-red-500' : ''}`}
+                            className={`col-span-3 rounded-lg border-primary-200/50 bg-white/80 focus:ring-primary-400 focus:border-primary-400 transition-all duration-300 ease-in-out-quart backdrop-blur-sm ${
+                              formErrors.endYear ? "border-red-500" : ""
+                            }`}
                             required
                           />
                           {formErrors.endYear && (
@@ -1080,71 +1215,77 @@ const StudentOnboard = () => {
                   Student Onboarding
                 </CardTitle>
                 <div className="flex gap-2">
-                  <Button
-                    onClick={() => setIsAdding(true)}
-                    className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                  >
-                    Create Onboard
-                  </Button>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                      >
-                        <Eye className="h-4 w-4" />
-                        View
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-64 bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
-                      <div className="p-4">
-                        <h4 className="font-medium text-primary-900 mb-4">
-                          Toggle Columns
-                        </h4>
-                        <div className="space-y-2">
-                          <Button
-                            variant="ghost"
-                            className="w-full text-left justify-start text-primary-700 hover:bg-primary-50/80"
-                            onClick={handleSelectAllColumns}
-                          >
-                            Select All
-                          </Button>
-                          <hr className="border-primary-200/50 my-2" />
-                          {optionalColumns.map((column) => (
-                            <div
-                              key={column.key}
-                              className="flex items-center gap-2"
+                  {userPermissions.includes("StudentOnboard:Create") && (
+                    <Button
+                      onClick={() => setIsAdding(true)}
+                      className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                    >
+                      Create Onboard
+                    </Button>
+                  )}
+                  {userPermissions.includes("StudentOnboard:View") && (
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                        >
+                          <Eye className="h-4 w-4" />
+                          View
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-64 bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-md">
+                        <div className="p-4">
+                          <h4 className="font-medium text-primary-900 mb-4">
+                            Toggle Columns
+                          </h4>
+                          <div className="space-y-2">
+                            <Button
+                              variant="ghost"
+                              className="w-full text-left justify-start text-primary-700 hover:bg-primary-50/80"
+                              onClick={handleSelectAllColumns}
                             >
-                              <Checkbox
-                                id={column.key}
-                                checked={visibleColumns[column.key]}
-                                onCheckedChange={() =>
-                                  handleColumnToggle(column.key)
-                                }
-                                className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                              />
-                              <label
-                                htmlFor={column.key}
-                                className="text-primary-700"
+                              Select All
+                            </Button>
+                            <hr className="border-primary-200/50 my-2" />
+                            {optionalColumns.map((column) => (
+                              <div
+                                key={column.key}
+                                className="flex items-center gap-2"
                               >
-                                {column.label}
-                              </label>
-                            </div>
-                          ))}
+                                <Checkbox
+                                  id={column.key}
+                                  checked={visibleColumns[column.key]}
+                                  onCheckedChange={() =>
+                                    handleColumnToggle(column.key)
+                                  }
+                                  className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                                />
+                                <label
+                                  htmlFor={column.key}
+                                  className="text-primary-700"
+                                >
+                                  {column.label}
+                                </label>
+                              </div>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-                  <Button
-                    onClick={handleToggleDeleteMode}
-                    className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
-                      showDeleteMode
-                        ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground"
-                        : ""
-                    }`}
-                  >
-                    {showDeleteMode ? "Cancel Delete" : "Delete"}
-                  </Button>
-                  {showDeleteMode && (
+                      </PopoverContent>
+                    </Popover>
+                  )}
+                  {userPermissions.includes("StudentOnboard:Delete") && (
+                    <Button
+                      onClick={handleToggleDeleteMode}
+                      className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                        showDeleteMode
+                          ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground"
+                          : ""
+                      }`}
+                    >
+                      {showDeleteMode ? "Cancel Delete" : "Delete"}
+                    </Button>
+                  )}
+                  {showDeleteMode && userPermissions.includes("StudentOnboard:Delete") && (
                     <Button
                       onClick={handleBulkDelete}
                       className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
@@ -1323,11 +1464,16 @@ const StudentOnboard = () => {
                                   onClick={() =>
                                     handleCompleteClick(student._id, index, student)
                                   }
-                                  disabled={student.isCompleted}
+                                  disabled={
+                                    student.isCompleted ||
+                                    !userPermissions.includes("StudentOnboard:Update")
+                                  }
                                   className="px-2 py-1 bg-green-500 hover:bg-green-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm flex flex-col items-center gap-0"
                                 >
                                   <span>Complete</span>
-                                  <span className="text-sm">{student.internshipenddate || "N/A"}</span>
+                                  <span className="text-sm">
+                                    {student.internshipenddate || "N/A"}
+                                  </span>
                                 </Button>
                               )}
                             </TableCell>
@@ -1358,7 +1504,9 @@ const StudentOnboard = () => {
                             <TableCell className="p-4 text-left text-ellipsis overflow-hidden whitespace-nowrap max-w-[80px]">
                               {student.resume ? (
                                 <a
-                                  href={sanitizeInput(`http://localhost:5000/${student.resume}`)}
+                                  href={sanitizeInput(
+                                    `http://localhost:5000/${student.resume}`
+                                  )}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="text-primary-600 hover:text-primary-800 hover:underline transition-all duration-300 ease-in-out-quart"
@@ -1395,20 +1543,24 @@ const StudentOnboard = () => {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md">
-                                <DropdownMenuItem
-                                  className="flex items-center gap-2 p-2 hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform"
-                                  onClick={() => handleEdit(student)}
-                                >
-                                  <Edit className="h-4 w-4 text-primary-600" />
-                                  Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform"
-                                  onClick={() => handleDelete(student._id)}
-                                >
-                                  <Trash2 className="h-4 w-4 text-destructive" />
-                                  Delete
-                                </DropdownMenuItem>
+                                {userPermissions.includes("StudentOnboard:Update") && (
+                                  <DropdownMenuItem
+                                    className="flex items-center gap-2 p-2 hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform"
+                                    onClick={() => handleEdit(student)}
+                                  >
+                                    <Edit className="h-4 w-4 text-primary-600" />
+                                    Edit
+                                  </DropdownMenuItem>
+                                )}
+                                {userPermissions.includes("StudentOnboard:Delete") && (
+                                  <DropdownMenuItem
+                                    className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform"
+                                    onClick={() => handleDelete(student._id)}
+                                  >
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                    Delete
+                                  </DropdownMenuItem>
+                                )}
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </TableCell>
@@ -1428,7 +1580,7 @@ const StudentOnboard = () => {
         </Card>
       )}
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <DialogContent className="sm-max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-sm">
+        <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-sm">
           <DialogHeader>
             <DialogTitle className="text-primary-900">
               Confirm Deletion
@@ -1459,7 +1611,7 @@ const StudentOnboard = () => {
         open={showBulkDeleteDialog}
         onOpenChange={setShowBulkDeleteDialog}
       >
-        <DialogContent className="sm-max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-sm">
+        <DialogContent className="sm:max-w-[425px] bg-white/90 border-primary-100/50 rounded-xl shadow-xl backdrop-blur-sm">
           <DialogHeader>
             <DialogTitle className="text-primary-900">
               Confirm Bulk Deletion

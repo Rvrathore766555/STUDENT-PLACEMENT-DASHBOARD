@@ -374,7 +374,7 @@ function Dashboard({ setIsLoggedIn, children }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 font-sans">
-      <header className="bg-primary text-primary-foreground p-4 flex justify-between items-center shadow-lg sticky top-0 z-50 backdrop-blur-md">
+      <header className="bg-primary text-primary-foreground p-4 flex justify-between items-center shadow-lg sticky top-0 z-10 backdrop-blur-md">
         <div className="flex items-center gap-4">
           <Button
             variant="ghost"
@@ -649,7 +649,7 @@ function Dashboard({ setIsLoggedIn, children }) {
 
         <main className="flex-1 p-8 bg-transparent overflow-auto relative">
           {!selectedView && (
-            <div className="space-y-8 max-w-7xl mx-auto">
+            <div className="space-y-8 max-w-7.5xl mx-auto">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
                 <div>
                   <h2 className="text-3xl font-bold text-slate-800 mb-2">Welcome back, Admin! 👋</h2>

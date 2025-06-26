@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -205,7 +204,7 @@ function Dashboard({ setIsLoggedIn, children }) {
       await Promise.all([
         fetchInternships(),
         fetchStudents(),
-        fetchPlacements()
+        fetchPlacements(),
       ]);
     } catch (err) {
       console.error("Fetch dashboard data error:", err.message);
@@ -450,17 +449,21 @@ function Dashboard({ setIsLoggedIn, children }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 font-sans">
-      <header className="bg-primary text-primary-foreground p-4 flex justify-between items-center shadow-lg sticky top-0 z-10 backdrop-blur-md">
+      <header className="bg-white/90 backdrop-blur-md p-4 flex justify-between items-center shadow-xl sticky top-0 z-10 border-b border-indigo-100/50 animate-in fade-in duration-1000">
         <div className="flex items-center gap-4">
           <Button
             variant="ghost"
             size="icon"
-            className="hover:bg-gray-600/50 hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-full backdrop-blur-sm"
+            className="hover:bg-indigo-100 hover:scale-110 transition-all duration-300 ease-out rounded-full group relative"
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
           >
-            <Menu className="h-6 w-6" />
+            <Menu className="h-6 w-6 text-[#2dd4bf]" />{" "}
+            {/* Matches Total Students color */}
+            {/* <div className="absolute -top-8 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+              Toggle Sidebar
+            </div> */}
           </Button>
-          <h1 className="text-2xl font-bold tracking-tight animate-in fade-in">
+          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
             Admin Dashboard
           </h1>
         </div>
@@ -468,39 +471,47 @@ function Dashboard({ setIsLoggedIn, children }) {
           <Button
             variant="ghost"
             size="icon"
-            className="hover:bg-gray-600/50 hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-full backdrop-blur-sm"
+            className="hover:bg-indigo-100 hover:scale-110 transition-all duration-300 ease-out rounded-full group relative"
+            onClick={() => alert("Notifications coming soon!")} // Placeholder for notification functionality
           >
-            <Bell className="h-5 w-5 animate-pulse" />
+            <Bell className="h-6 w-6 text-[#38bdf8] animate-pulse" />{" "}
+            {/* Matches Active Internships color */}
+            <div className="absolute -top-8 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+              View Notifications
+            </div>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
-                className="flex items-center gap-2 border-gray-200/50 bg-gray-800/50 text-primary-foreground hover:bg-gray-700/50 hover:shadow-xl transition-all duration-300 ease-in-out-quart rounded-full px-4 py-2 transform hover:scale-105 backdrop-blur-sm"
+                className="flex items-center gap-2 border-indigo-200/50 bg-white/80 text-slate-800 hover:bg-indigo-100 hover:shadow-lg transition-all duration-300 ease-out rounded-full px-5 py-2.5 transform hover:scale-105"
               >
-                <User className="h-5 w-5" />
-                <span>Admin</span>
-                <ChevronDown className="h-4 w-4 transition-transform duration-300 ease-in-out-quart" />
+                <User className="h-6 w-6 text-[#4ade80]" />{" "}
+                {/* Matches Completed Internships color */}
+                <span className="text-sm font-semibold">Admin</span>
+                <ChevronDown className="h-5 w-5 text-[#4ade80] transition-transform duration-300 ease-out group-open:rotate-180" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="mt-2 animate-in slide-in-from-top">
-              <div className="px-4 py-2 text-sm text-muted-foreground">
+            <DropdownMenuContent className="mt-2 bg-white/95 backdrop-blur-sm border border-indigo-100/50 shadow-xl rounded-lg animate-in slide-in-from-top duration-300">
+              <div className="px-4 py-3 text-sm text-slate-600 font-medium">
                 Logged in as:{" "}
-                <span className="font-medium text-primary">{adminEmail}</span>
+                <span className="font-bold text-slate-900">{adminEmail}</span>
               </div>
               <DropdownMenuItem
-                className="flex items-center gap-2"
+                className="flex items-center gap-2 px-4 py-2 text-sm text-slate-800 hover:bg-indigo-50 hover:text-slate-900 transition-colors duration-200"
                 onClick={() => navigate("/profile")}
               >
-                <User className="h-4 w-4" />
+                <User className="h-4 w-4 text-[#10b981]" />{" "}
+                {/* Matches Placed Students color */}
                 Profile
               </DropdownMenuItem>
               <DropdownMenuItem
-                className="flex items-center gap-2"
+                className="flex items-center gap-2 px-4 py-2 text-sm text-slate-800 hover:bg-indigo-50 hover:text-slate-900 transition-colors duration-200"
                 onClick={handleLogout}
               >
-                <LogOut className="h-4 w-4" />
-                Log-Out
+                <LogOut className="h-4 w-4 text-[#ef4444]" />{" "}
+                {/* Matches Not Placed Students color */}
+                Log Out
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -509,100 +520,120 @@ function Dashboard({ setIsLoggedIn, children }) {
 
       <div className="flex flex-1 overflow-hidden">
         <aside
-          className={`bg-primary text-primary-foreground p-6 transition-all duration-500 ease-in-out-back ${
+          className={`bg-white/90 backdrop-blur-md p-4 transition-all duration-200 ease-in-out ${
             isSidebarOpen ? "w-64" : "w-16"
-          } shadow-xl backdrop-blur-md`}
+          } shadow-xl border-r border-indigo-100/50 animate-in slide-in-from-left duration-1000`}
         >
-          <nav>
-            <ul className="space-y-4">
+          <nav className = "mt-3">
+            <ul className="space-y-5">
               {isSidebarOpen ? (
                 <>
                   <li>
                     <Button
                       variant="ghost"
-                      className={`w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
+                      className={`w-full justify-start gap-3 rounded-xl px-3 py-2 text-slate-800 font-semibold transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-100 hover:shadow-md group relative ${
                         selectedView === null
-                          ? "bg-primary-800 text-accent-200 shadow-inner"
-                          : "hover:bg-teal-600/50 hover:text-teal-200"
+                          ? "bg-indigo-100 text-slate-900 shadow-inner"
+                          : ""
                       }`}
                       onClick={() => {
                         setSelectedView(null);
                         navigate("/dashboard");
                       }}
                     >
-                      <Award className="h-5 w-5 text-teal-400" />
-                      Dashboard
+                      <Award className="h-5 w-5 text-[#2dd4bf]" />{" "}
+                      {/* Matches Total Students color */}
+                      <span>Dashboard</span>
+                      {/* <div className="absolute left-0 -right-2 top-8 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                        View main dashboard
+                      </div> */}
                     </Button>
                   </li>
                   <li>
                     <div>
                       <Button
                         variant="ghost"
-                        className={`w-full justify-between items-center rounded-lg px-3 py-2 text-white font-semibold transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
+                        className={`w-full justify-between items-center rounded-xl px-3 py-2 text-slate-800 font-semibold transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-100 hover:shadow-md group relative ${
                           [
                             "student-details",
                             "fetch-details",
                             "performance",
                           ].includes(selectedView)
-                            ? "bg-primary-800 text-accent-200 shadow-inner"
-                            : "hover:bg-teal-600/50 hover:text-teal-200"
+                            ? "bg-indigo-100 text-slate-900 shadow-inner"
+                            : ""
                         }`}
                         onClick={() =>
                           setIsInternshipMenuOpen(!isInternshipMenuOpen)
                         }
                       >
                         <div className="flex items-center gap-3">
-                          <Users className="h-5 w-5 text-teal-400" />
-                          Internship
+                          <Users className="h-5 w-5 text-[#38bdf8]" />{" "}
+                          {/* Matches Active Internships color */}
+                          <span>Internship</span>
                         </div>
                         <ChevronDown
-                          className={`h-4 w-4 text-teal-400 transition-transform duration-300 ease-in-out-quart ${
+                          className={`h-4 w-4 text-[#38bdf8] transition-transform duration-300 ease-out ${
                             isInternshipMenuOpen ? "rotate-180" : ""
                           }`}
                         />
+                        {/* <div className="absolute left-0 -right-2 top-8 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                          Manage internship-related tasks
+                        </div> */}
                       </Button>
                       {isInternshipMenuOpen && (
-                        <ul className="mt-2 space-y-2 pl-4 border-l-2 border-primary-600/30">
+                        <ul className="mt-2 space-y-2 pl-6 border-l-2 border-indigo-200/50">
                           <li>
                             <Button
                               variant="ghost"
-                              className={`w-full justify-start text-white font-medium transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
+                              className={`w-full justify-start text-slate-800 font-medium transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-50 text-sm py-1.5 group relative ${
                                 selectedView === "student-details"
-                                  ? "bg-primary-800 text-accent-200 shadow-inner"
-                                  : "hover:bg-teal-600/50 hover:text-teal-200"
+                                  ? "bg-indigo-100 text-slate-900 shadow-inner"
+                                  : ""
                               }`}
                               onClick={handleStudentDetailsClick}
                             >
-                              <FileText className="h-4 w-4 text-teal-400 mr-2" />
+                              <FileText className="h-4 w-4 text-[#4ade80] mr-2" />{" "}
+                              {/* Matches Completed Internships color */}
                               <span>Student Details</span>
+                              {/* <div className="absolute left-0 -right-2 top-6 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                                View student internship details
+                              </div> */}
                             </Button>
                           </li>
                           <li>
                             <Button
                               variant="ghost"
-                              className={`w-full justify-start text-white font-medium transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
+                              className={`w-full justify-start text-slate-800 font-medium transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-50 text-sm py-1.5 group relative ${
                                 selectedView === "fetch-details"
-                                  ? "bg-primary-800 text-accent-200 shadow-inner"
-                                  : "hover:bg-teal-600/50 hover:text-teal-200"
+                                  ? "bg-indigo-100 text-slate-900 shadow-inner"
+                                  : ""
                               }`}
                               onClick={handleStudentOnboardClick}
                             >
-                              <UserPlus className="h-4 w-4 text-teal-400 mr-2" />
+                              <UserPlus className="h-4 w-4 text-[#f59e0b] mr-2" />{" "}
+                              {/* Matches another dashboard color */}
                               <span>Student Onboard</span>
+                              {/* <div className="absolute left-0 -right-2 top-6 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                                Onboard new students
+                              </div> */}
                             </Button>
                           </li>
                           <li>
                             <Button
                               variant="ghost"
-                              className={`w-full justify-start text-white font-medium transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
+                              className={`w-full justify-start text-slate-800 font-medium transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-50 text-sm py-1.5 group relative ${
                                 selectedView === "performance"
-                                  ? "bg-primary-800 text-accent-200 shadow-inner"
-                                  : "hover:bg-teal-600/50 hover:text-teal-200"
+                                  ? "bg-indigo-100 text-slate-900 shadow-inner"
+                                  : ""
                               }`}
                               onClick={handlePerformanceClick}
                             >
-                              <BarChartIcon className="h-4 w-4 text-teal-400 mr-2" />
+                              <BarChartIcon className="h-4 w-4 text-[#10b981] mr-2" />{" "}
+                              {/* Matches Placed Students color */}
                               <span>Performance</span>
+                              {/* <div className="absolute left-0 -right-2 top-6 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                                Analyze student performance
+                              </div> */}
                             </Button>
                           </li>
                         </ul>
@@ -613,55 +644,67 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <div>
                       <Button
                         variant="ghost"
-                        className={`w-full justify-between rounded-lg px-3 py-2 text-white font-semibold transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
+                        className={`w-full justify-between rounded-xl px-3 py-2 text-slate-800 font-semibold transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-100 hover:shadow-md group relative ${
                           ["placement-details", "final-record"].includes(
                             selectedView
                           )
-                            ? "bg-primary-800 text-accent-200 shadow-inner"
-                            : "hover:bg-teal-600/50 hover:text-teal-200"
+                            ? "bg-indigo-100 text-slate-900 shadow-inner"
+                            : ""
                         }`}
                         onClick={() =>
                           setIsPlacementMenuOpen(!isPlacementMenuOpen)
                         }
                       >
-                        <div className="flex items-center gap-2">
-                          <Briefcase className="h-5 w-5 text-teal-400" />
-                          Placement
+                        <div className="flex items-center gap-3">
+                          <Briefcase className="h-5 w-5 text-[#ef4444]" />{" "}
+                          {/* Matches Not Placed Students color */}
+                          <span>Placement</span>
                         </div>
                         <ChevronDown
-                          className={`h-4 w-4 text-teal-400 transition-transform duration-300 ease-in-out-quart ${
+                          className={`h-4 w-4 text-[#ef4444] transition-transform duration-300 ease-out ${
                             isPlacementMenuOpen ? "rotate-180" : ""
                           }`}
                         />
+                        {/* <div className="absolute left-0 -right-2 top-8 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                          Manage placement-related tasks
+                        </div> */}
                       </Button>
                       {isPlacementMenuOpen && (
-                        <ul className="mt-2 space-y-2 pl-4 border-l-2 border-primary-600/30">
+                        <ul className="mt-2 space-y-2 pl-6 border-l-2 border-indigo-200/50">
                           <li>
                             <Button
                               variant="ghost"
-                              className={`w-full justify-start text-white font-medium transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
+                              className={`w-full justify-start text-slate-800 font-medium transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-50 text-sm py-1.5 group relative ${
                                 selectedView === "placement-details"
-                                  ? "bg-primary-800 text-accent-200 shadow-inner"
-                                  : "hover:bg-teal-600/50 hover:text-teal-200"
+                                  ? "bg-indigo-100 text-slate-900 shadow-inner"
+                                  : ""
                               }`}
                               onClick={handlePlacementDetailsClick}
                             >
-                              <BriefcaseBusiness className="h-4 w-4 text-teal-400 mr-2" />
+                              <BriefcaseBusiness className="h-4 w-4 text-[#2dd4bf] mr-2" />{" "}
+                              {/* Matches Total Students color */}
                               <span>Placement Details</span>
+                              {/* <div className="absolute left-0 -right-2 top-6 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                                View placement details
+                              </div> */}
                             </Button>
                           </li>
                           <li>
                             <Button
                               variant="ghost"
-                              className={`w-full justify-start text-white font-medium transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md text-sm py-1.5 ${
+                              className={`w-full justify-start text-slate-800 font-medium transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-50 text-sm py-1.5 group relative ${
                                 selectedView === "final-record"
-                                  ? "bg-primary-800 text-accent-200 shadow-inner"
-                                  : "hover:bg-teal-600/50 hover:text-teal-200"
+                                  ? "bg-indigo-100 text-slate-900 shadow-inner"
+                                  : ""
                               }`}
                               onClick={handleFinalRecordClick}
                             >
-                              <CheckCircle className="h-4 w-4 text-teal-400 mr-2" />
+                              <CheckCircle className="h-4 w-4 text-[#38bdf8] mr-2" />{" "}
+                              {/* Matches Active Internships color */}
                               <span>Final Record</span>
+                              {/* <div className="absolute left-0 -right-2 top-6 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                                View final placement records
+                              </div> */}
                             </Button>
                           </li>
                         </ul>
@@ -671,15 +714,19 @@ function Dashboard({ setIsLoggedIn, children }) {
                   <li>
                     <Button
                       variant="ghost"
-                      className={`w-full justify-start gap-3 rounded-lg px-3 py-2 text-white font-semibold transition-all duration-300 ease-in-out-quart transform hover:scale-105 hover:shadow-md ${
+                      className={`w-full justify-start gap-3 rounded-xl px-3 py-2 text-slate-800 font-semibold transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-100 hover:shadow-md group relative ${
                         selectedView === "role"
-                          ? "bg-primary-800 text-accent-200 shadow-inner"
-                          : "hover:bg-teal-600/50 hover:text-teal-200"
+                          ? "bg-indigo-100 text-slate-900 shadow-inner"
+                          : ""
                       }`}
                       onClick={handleRoleClick}
                     >
-                      <Users className="h-5 w-5 text-teal-400" />
-                      Roles
+                      <Users className="h-5 w-5 text-[#f59e0b]" />{" "}
+                      {/* Matches another dashboard color */}
+                      <span>Roles</span>
+                      {/* <div className="absolute left-0 -right-2 top-8 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                        Manage user roles
+                      </div> */}
                     </Button>
                   </li>
                 </>
@@ -689,9 +736,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className={`hover:bg-teal-600/50 hover:text-teal-200 hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
+                      className={`hover:bg-indigo-100 hover:scale-110 transition-all duration-300 ease-out rounded-xl group relative ${
                         selectedView === null
-                          ? "bg-primary-800 text-accent-200 shadow-inner"
+                          ? "bg-indigo-100 text-slate-900 shadow-inner"
                           : ""
                       }`}
                       onClick={() => {
@@ -699,49 +746,65 @@ function Dashboard({ setIsLoggedIn, children }) {
                         navigate("/dashboard");
                       }}
                     >
-                      <Award className="h-5 w-5 text-teal-400" />
+                      <Award className="h-5 w-5 text-[#2dd4bf]" />{" "}
+                      {/* Matches Total Students color */}
+                      {/* <div className="absolute left-16 top-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                        Dashboard
+                      </div> */}
                     </Button>
                   </li>
                   <li>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className={`hover:bg-teal-600/50 hover:text-teal-200 hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
+                      className={`hover:bg-indigo-100 hover:scale-110 transition-all duration-300 ease-out rounded-xl group relative ${
                         selectedView === "student-details"
-                          ? "bg-primary-800 text-accent-200 shadow-inner"
+                          ? "bg-indigo-100 text-slate-900 shadow-inner"
                           : ""
                       }`}
                       onClick={handleStudentDetailsClick}
                     >
-                      <FileText className="h-5 w-5 text-teal-400" />
+                      <FileText className="h-5 w-5 text-[#38bdf8]" />{" "}
+                      {/* Matches Active Internships color */}
+                      {/* <div className="absolute left-16 top-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                        StuDetails
+                      </div> */}
                     </Button>
                   </li>
                   <li>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className={`hover:bg-teal-600/50 hover:text-teal-200 hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
+                      className={`hover:bg-indigo-100 hover:scale-110 transition-all duration-300 ease-out rounded-xl group relative ${
                         selectedView === "placement-details"
-                          ? "bg-primary-800 text-accent-200 shadow-inner"
+                          ? "bg-indigo-100 text-slate-900 shadow-inner"
                           : ""
                       }`}
                       onClick={handlePlacementDetailsClick}
                     >
-                      <BriefcaseBusiness className="h-5 w-5 text-teal-400" />
+                      <BriefcaseBusiness className="h-5 w-5 text-[#4ade80]" />{" "}
+                      {/* Matches Completed Internships color */}
+                      {/* <div className="absolute left-16 top-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                        Placement Details
+                      </div> */}
                     </Button>
                   </li>
                   <li>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className={`hover:bg-teal-600/50 hover:text-teal-200 hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
+                      className={`hover:bg-indigo-100 hover:scale-110 transition-all duration-300 ease-out rounded-xl group relative ${
                         selectedView === "role"
-                          ? "bg-primary-800 text-accent-200 shadow-inner"
+                          ? "bg-indigo-100 text-slate-900 shadow-inner"
                           : ""
                       }`}
                       onClick={handleRoleClick}
                     >
-                      <Users className="h-5 w-5 text-teal-400" />
+                      <Users className="h-5 w-5 text-[#f59e0b]" />{" "}
+                      {/* Matches another dashboard color */}
+                      {/* <div className="absolute left-16 top-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                        Roles
+                      </div> */}
                     </Button>
                   </li>
                 </>
@@ -1266,7 +1329,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                       onClick={handleStudentDetailsClick}
                     >
                       <FileText className="h-7 w-7 text-[#38bdf8]" />
-                      <span className="text-sm font-semibold">View Details</span>
+                      <span className="text-sm font-semibold">
+                        View Details
+                      </span>
                       <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
                         Access detailed student information
                       </div>

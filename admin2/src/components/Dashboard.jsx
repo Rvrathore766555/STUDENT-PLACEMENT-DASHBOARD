@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -196,6 +197,24 @@ function Dashboard({ setIsLoggedIn, children }) {
     }
   };
 
+  // Combined fetch function for dashboard data
+  const fetchDashboardData = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      await Promise.all([
+        fetchInternships(),
+        fetchStudents(),
+        fetchPlacements()
+      ]);
+    } catch (err) {
+      console.error("Fetch dashboard data error:", err.message);
+      setError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // Navigation and state logic
   const pathToView = {
     "/dashboard": null,
@@ -235,11 +254,12 @@ function Dashboard({ setIsLoggedIn, children }) {
     }
   }, []);
 
+  // Fetch data on initial load and when navigating to dashboard
   useEffect(() => {
-    fetchInternships();
-    fetchStudents();
-    fetchPlacements();
-  }, []);
+    if (location.pathname === "/dashboard") {
+      fetchDashboardData();
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     if (selectedView === "student-details") {
@@ -712,7 +732,6 @@ function Dashboard({ setIsLoggedIn, children }) {
                   </li>
                   <li>
                     <Button
-                      fourth
                       variant="ghost"
                       size="icon"
                       className={`hover:bg-teal-600/50 hover:text-teal-200 hover:scale-110 transition-all duration-300 ease-in-out-quart rounded-lg backdrop-blur-sm ${
@@ -771,25 +790,6 @@ function Dashboard({ setIsLoggedIn, children }) {
                           >
                             {card.icon}
                           </div>
-                          {/* <Badge
-                            variant={
-                              card.changeType === "positive"
-                                ? "default"
-                                : card.changeType === "negative"
-                                ? "destructive"
-                                : "secondary"
-                            }
-                            className="flex items-center gap-1"
-                          >
-                            {card.changeType === "positive" ? (
-                              <TrendingUp className="h-3 w-3" />
-                            ) : card.changeType === "negative" ? (
-                              <TrendingDown className="h-3 w-3" />
-                            ) : (
-                              <Activity className="h-3 w-3" />
-                            )}
-                            {card.change}
-                          </Badge> */}
                         </div>
                         <CardTitle className="text-sm font-medium text-slate-600 mt-4">
                           {card.title}
@@ -836,18 +836,6 @@ function Dashboard({ setIsLoggedIn, children }) {
                           >
                             {card.icon}
                           </div>
-                          {/* <Badge
-                            variant={
-                              card.changeType === "positive"
-                                ? "default"
-                                : card.changeType === "negative"
-                                ? "destructive"
-                                : "secondary"
-                            }
-                            className="flex items-center gap-1"
-                          >
-                            {card.change}
-                          </Badge> */}
                         </div>
                         <CardTitle className="text-sm font-medium text-slate-600 mt-4">
                           {card.title}
@@ -1165,7 +1153,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <div className="flex items-center gap-3">
                             <div
                               className="w-4 h-4 rounded-full shadow-sm"
-                              style={{ backgroundColor: COLORS[2] }} // Matches Completed Internships color
+                              style={{ backgroundColor: COLORS[2] }}
                             ></div>
                             <span className="text-base font-semibold text-slate-800">
                               Internship Completion Rate
@@ -1192,7 +1180,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                             }
                             className="h-3 rounded-full group-hover:shadow-lg transition-all duration-300 ease-out"
                             style={{ backgroundColor: "#e5e7eb" }}
-                            indicatorColor={COLORS[2]} // Matches Completed Internships color
+                            indicatorColor={COLORS[2]}
                           />
                           <div className="absolute -top-12 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-3 text-sm text-slate-700 shadow-xl border border-gray-100">
                             {totalInternshipStudents > 0
@@ -1206,7 +1194,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <div className="flex items-center gap-3">
                             <div
                               className="w-4 h-4 rounded-full shadow-sm"
-                              style={{ backgroundColor: COLORS[4] }} // Matches Placed Students color
+                              style={{ backgroundColor: COLORS[4] }}
                             ></div>
                             <span className="text-base font-semibold text-slate-800">
                               Placement Success Rate
@@ -1230,7 +1218,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                             }
                             className="h-3 rounded-full group-hover:shadow-lg transition-all duration-300 ease-out"
                             style={{ backgroundColor: "#e5e7eb" }}
-                            indicatorColor={COLORS[4]} // Matches Placed Students color
+                            indicatorColor={COLORS[4]}
                           />
                           <div className="absolute -top-12 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-3 text-sm text-slate-700 shadow-xl border border-gray-100">
                             {totalStudents > 0
@@ -1245,69 +1233,69 @@ function Dashboard({ setIsLoggedIn, children }) {
               </Card>
 
               <Card className="border-0 shadow-xl bg-white/90 backdrop-blur-md relative overflow-hidden">
-  <div className="absolute inset-0 bg-gradient-to-br from-indigo-50 to-blue-100 opacity-30 animate-in fade-in duration-1000" />
-  <CardHeader className="relative pb-4">
-    <div className="flex items-center gap-4 mb-3">
-      <div className="p-3 bg-gradient-to-r from-indigo-600 to-indigo-700 rounded-xl shadow-md">
-        <Zap className="h-6 w-6 text-white" />
-      </div>
-      <CardTitle className="text-2xl font-bold text-slate-900">
-        Quick Actions
-      </CardTitle>
-    </div>
-    <p className="text-slate-600 text-sm font-medium">
-      Streamline your workflow with these essential tools
-    </p>
-  </CardHeader>
-  <CardContent className="relative">
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <Button
-        variant="outline"
-        className="h-auto p-5 flex flex-col items-center gap-3 bg-white/80 border-indigo-200/50 text-slate-800 hover:bg-indigo-100 hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out rounded-xl group relative"
-        onClick={handleStudentOnboardClick}
-      >
-        <PlusCircle className="h-7 w-7 text-[#2dd4bf]" /> {/* Matches Total Students color */}
-        <span className="text-sm font-semibold">Add Student</span>
-        <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
-          Register a new student in the system
-        </div>
-      </Button>
-      <Button
-        variant="outline"
-        className="h-auto p-5 flex flex-col items-center gap-3 bg-white/80 border-indigo-200/50 text-slate-800 hover:bg-indigo-100 hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out rounded-xl group relative"
-        onClick={handleStudentDetailsClick}
-      >
-        <FileText className="h-7 w-7 text-[#38bdf8]" /> {/* Matches Active Internships color */}
-        <span className="text-sm font-semibold">View Details</span>
-        <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
-          Access detailed student information
-        </div>
-      </Button>
-      <Button
-        variant="outline"
-        className="h-auto p-5 flex flex-col items-center gap-3 bg-white/80 border-indigo-200/50 text-slate-800 hover:bg-indigo-100 hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out rounded-xl group relative"
-        onClick={handlePerformanceClick}
-      >
-        <BarChartIcon className="h-7 w-7 text-[#4ade80]" /> {/* Matches Completed Internships color */}
-        <span className="text-sm font-semibold">Performance</span>
-        <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
-          Analyze student performance metrics
-        </div>
-      </Button>
-      <Button
-        variant="outline"
-        className="h-auto p-5 flex flex-col items-center gap-3 bg-white/80 border-indigo-200/50 text-slate-800 hover:bg-indigo-100 hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out rounded-xl group relative"
-        onClick={handlePlacementDetailsClick}
-      >
-        <Briefcase className="h-7 w-7 text-[#10b981]" /> {/* Matches Placed Students color */}
-        <span className="text-sm font-semibold">Placements</span>
-        <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
-          Manage placement records and outcomes
-        </div>
-      </Button>
-    </div>
-  </CardContent>
-</Card>
+                <div className="absolute inset-0 bg-gradient-to-br from-indigo-50 to-blue-100 opacity-30 animate-in fade-in duration-1000" />
+                <CardHeader className="relative pb-4">
+                  <div className="flex items-center gap-4 mb-3">
+                    <div className="p-3 bg-gradient-to-r from-indigo-600 to-indigo-700 rounded-xl shadow-md">
+                      <Zap className="h-6 w-6 text-white" />
+                    </div>
+                    <CardTitle className="text-2xl font-bold text-slate-900">
+                      Quick Actions
+                    </CardTitle>
+                  </div>
+                  <p className="text-slate-600 text-sm font-medium">
+                    Streamline your workflow with these essential tools
+                  </p>
+                </CardHeader>
+                <CardContent className="relative">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <Button
+                      variant="outline"
+                      className="h-auto p-5 flex flex-col items-center gap-3 bg-white/80 border-indigo-200/50 text-slate-800 hover:bg-indigo-100 hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out rounded-xl group relative"
+                      onClick={handleStudentOnboardClick}
+                    >
+                      <PlusCircle className="h-7 w-7 text-[#2dd4bf]" />
+                      <span className="text-sm font-semibold">Add Student</span>
+                      <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                        Register a new student in the system
+                      </div>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-auto p-5 flex flex-col items-center gap-3 bg-white/80 border-indigo-200/50 text-slate-800 hover:bg-indigo-100 hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out rounded-xl group relative"
+                      onClick={handleStudentDetailsClick}
+                    >
+                      <FileText className="h-7 w-7 text-[#38bdf8]" />
+                      <span className="text-sm font-semibold">View Details</span>
+                      <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                        Access detailed student information
+                      </div>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-auto p-5 flex flex-col items-center gap-3 bg-white/80 border-indigo-200/50 text-slate-800 hover:bg-indigo-100 hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out rounded-xl group relative"
+                      onClick={handlePerformanceClick}
+                    >
+                      <BarChartIcon className="h-7 w-7 text-[#4ade80]" />
+                      <span className="text-sm font-semibold">Performance</span>
+                      <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                        Analyze student performance metrics
+                      </div>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-auto p-5 flex flex-col items-center gap-3 bg-white/80 border-indigo-200/50 text-slate-800 hover:bg-indigo-100 hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out rounded-xl group relative"
+                      onClick={handlePlacementDetailsClick}
+                    >
+                      <Briefcase className="h-7 w-7 text-[#10b981]" />
+                      <span className="text-sm font-semibold">Placements</span>
+                      <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                        Manage placement records and outcomes
+                      </div>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           )}
 

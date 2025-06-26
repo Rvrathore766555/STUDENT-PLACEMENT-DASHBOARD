@@ -482,7 +482,7 @@ function Performance() {
   ];
 
   return (
-    <main className="flex-1 p-6 bg-transparent overflow-auto relative">
+    <main className="flex-1 p-2 bg-transparent overflow-auto relative">
       <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
       <style>
         {`

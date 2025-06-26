@@ -546,6 +546,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   const paginatedInternships = filteredInternships.slice(startIndex, endIndex);
 
   return (
+    <main className="flex-1 p-2 bg-transparent overflow-auto relative">
     <Card className="card-hover border-primary-100/50 backdrop-blur-md">
       <CardHeader>
         <div className="space-y-4">
@@ -1238,6 +1239,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
         </DialogContent>
       </Dialog>
     </Card>
+    </main>
   );
 }
 

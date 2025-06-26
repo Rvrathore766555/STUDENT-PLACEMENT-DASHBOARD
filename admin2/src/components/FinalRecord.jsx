@@ -597,7 +597,7 @@ const allColumns = [
 
   return (
     <ErrorBoundary>
-      <main className="flex-1 p-4 bg-transparent overflow-auto relative">
+      <main className="flex-1 p-2 bg-transparent overflow-auto relative">
         <Toaster
           position="top-center"
           toastOptions={{

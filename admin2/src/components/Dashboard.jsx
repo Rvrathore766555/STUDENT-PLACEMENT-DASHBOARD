@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -21,7 +20,6 @@ import {
   Users,
   Briefcase,
   Award,
-  Bell,
   FileText,
   UserPlus,
   BarChartIcon,
@@ -48,7 +46,7 @@ import {
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-
+import NotificationPopover from "./NotificationPopover";
 import StudentDetails from "./studentdetails";
 import StudentOnboard from "./StudentOnboard";
 import Performance from "./Performance";
@@ -59,9 +57,9 @@ import AdminProfile from "./log-in/admin-profile";
 import axios from "axios";
 
 const internshipPieChartData = [
-  { name: "Active Internship", value: 1 }, // 1 student, 10%
-  { name: "Completed Internship", value: 2 }, // 2 students, 20%
-  { name: "Remaining", value: 7 }, // 7 students, 70%
+  { name: "Active Internship", value: 1 },
+  { name: "Completed Internship", value: 2 },
+  { name: "Remaining", value: 7 },
 ];
 
 const placementPieChartData = [
@@ -118,12 +116,38 @@ function Dashboard({ setIsLoggedIn, children }) {
   const [internships, setInternships] = useState([]);
   const [students, setStudents] = useState([]);
   const [placements, setPlacements] = useState([]);
+  const [notifications, setNotifications] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
-
   const navigate = useNavigate();
   const location = useLocation();
   const API_BASE_URL = "http://localhost:5000/api";
+
+  // Generate a unique ID for notifications
+  const generateNotificationId = () => {
+    return Math.random().toString(36).substr(2, 9);
+  };
+
+  // Add a new notification
+  const addNotification = (title, description, category, type, priority, action) => {
+    setNotifications((prev) => [
+      {
+        id: generateNotificationId(),
+        title,
+        description,
+        time: new Date().toLocaleTimeString("en-US", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        type,
+        category,
+        priority,
+        isRead: false,
+        action,
+      },
+      ...prev.slice(0, 9), // Limit to 10 notifications
+    ]);
+  };
 
   // Fetch functions
   const fetchInternships = async () => {
@@ -140,7 +164,41 @@ function Dashboard({ setIsLoggedIn, children }) {
           }`
         );
       }
-      setInternships(Array.isArray(response.data) ? response.data : []);
+      const newInternships = Array.isArray(response.data) ? response.data : [];
+      // Detect changes in internships
+      if (JSON.stringify(newInternships) !== JSON.stringify(internships)) {
+        if (newInternships.length > internships.length) {
+          const added = newInternships.length - internships.length;
+          addNotification(
+            "New Internship Added",
+            `${added} new internship${added > 1 ? "s" : ""} added to the system`,
+            "internship",
+            "info",
+            "medium",
+            { label: "View Details", path: "/student-details" }
+          );
+        } else if (newInternships.length < internships.length) {
+          const removed = internships.length - newInternships.length;
+          addNotification(
+            "Internship Removed",
+            `${removed} internship${removed > 1 ? "s" : ""} removed from the system`,
+            "internship",
+            "warning",
+            "medium",
+            { label: "View Details", path: "/student-details" }
+          );
+        } else {
+          addNotification(
+            "Internship Updated",
+            "Internship data has been updated",
+            "internship",
+            "info",
+            "medium",
+            { label: "View Details", path: "/student-details" }
+          );
+        }
+      }
+      setInternships(newInternships);
     } catch (err) {
       console.error("Fetch internships error:", err.message);
       setError(err.message);
@@ -164,7 +222,41 @@ function Dashboard({ setIsLoggedIn, children }) {
           }`
         );
       }
-      setStudents(Array.isArray(response.data.data) ? response.data.data : []);
+      const newStudents = Array.isArray(response.data.data) ? response.data.data : [];
+      // Detect changes in students
+      if (JSON.stringify(newStudents) !== JSON.stringify(students)) {
+        if (newStudents.length > students.length) {
+          const added = newStudents.length - students.length;
+          addNotification(
+            "New Student Added",
+            `${added} new student${added > 1 ? "s" : ""} registered in the system`,
+            "system",
+            "info",
+            "medium",
+            { label: "View Profile", path: "/student-details" }
+          );
+        } else if (newStudents.length < students.length) {
+          const removed = students.length - newStudents.length;
+          addNotification(
+            "Student Removed",
+            `${removed} student${removed > 1 ? "s" : ""} removed from the system`,
+            "system",
+            "warning",
+            "medium",
+            { label: "View Details", path: "/student-details" }
+          );
+        } else {
+          addNotification(
+            "Student Updated",
+            "Student data has been updated",
+            "system",
+            "info",
+            "medium",
+            { label: "View Details", path: "/student-details" }
+          );
+        }
+      }
+      setStudents(newStudents);
     } catch (err) {
       console.error("Fetch students error:", err.message);
       setError(err.message);
@@ -188,9 +280,41 @@ function Dashboard({ setIsLoggedIn, children }) {
           }`
         );
       }
-      setPlacements(
-        Array.isArray(response.data.data) ? response.data.data : []
-      );
+      const newPlacements = Array.isArray(response.data.data) ? response.data.data : [];
+      // Detect changes in placements
+      if (JSON.stringify(newPlacements) !== JSON.stringify(placements)) {
+        if (newPlacements.length > placements.length) {
+          const added = newPlacements.length - placements.length;
+          addNotification(
+            "New Placement Added",
+            `${added} new placement${added > 1 ? "s" : ""} recorded`,
+            "placement",
+            "success",
+            "high",
+            { label: "View Placement", path: "/placement-details" }
+          );
+        } else if (newPlacements.length < placements.length) {
+          const removed = placements.length - newPlacements.length;
+          addNotification(
+            "Placement Removed",
+            `${removed} placement${removed > 1 ? "s" : ""} removed from the system`,
+            "placement",
+            "warning",
+            "medium",
+            { label: "View Details", path: "/placement-details" }
+          );
+        } else {
+          addNotification(
+            "Placement Updated",
+            "Placement data has been updated",
+            "placement",
+            "info",
+            "medium",
+            { label: "View Details", path: "/placement-details" }
+          );
+        }
+      }
+      setPlacements(newPlacements);
     } catch (err) {
       console.error("Fetch placements error:", err.message);
       setError(err.message);
@@ -319,9 +443,9 @@ function Dashboard({ setIsLoggedIn, children }) {
   const notPlacedStudents = placements.filter(
     (p) => p.placementStatus === "Not Placed"
   ).length;
-  const totalInternshipStudents = 10; // Fixed total of 10 students
-  const activeInternships = 1; // Fixed 1 student
-  const completedInternships = 2; // Fixed 2 students
+  const totalInternshipStudents = 10;
+  const activeInternships = 1;
+  const completedInternships = 2;
 
   // Log data for debugging
   useEffect(() => {
@@ -468,15 +592,10 @@ function Dashboard({ setIsLoggedIn, children }) {
           </h1>
         </div>
         <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="hover:bg-indigo-100 hover:scale-110 transition-all duration-300 ease-out rounded-full group relative"
-            onClick={() => alert("Notifications coming soon!")}
-          >
-            <Bell className="h-6 w-6 text-[#38bdf8] animate-pulse" />
-            
-          </Button>
+          <NotificationPopover
+            notifications={notifications}
+            setNotifications={setNotifications}
+          />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button

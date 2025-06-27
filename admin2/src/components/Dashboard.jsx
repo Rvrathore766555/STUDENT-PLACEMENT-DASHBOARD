@@ -493,10 +493,6 @@ function Dashboard({ setIsLoggedIn, children }) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="mt-2 bg-white/95 backdrop-blur-sm border border-indigo-100/50 shadow-xl rounded-lg animate-in slide-in-from-top duration-300">
-              <div className="px-4 py-3 text-sm text-slate-600 font-medium">
-                Logged in as:{" "}
-                <span className="font-bold text-slate-900">{adminEmail}</span>
-              </div>
               <DropdownMenuItem
                 className="flex items-center gap-2 px-4 py-2 text-sm text-slate-800 hover:bg-indigo-50 hover:text-slate-900 transition-colors duration-200"
                 onClick={() => navigate("/profile")}

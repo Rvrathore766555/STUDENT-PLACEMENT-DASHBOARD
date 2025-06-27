@@ -1468,7 +1468,7 @@ const StudentOnboard = () => {
                                     student.isCompleted ||
                                     !userPermissions.includes("StudentOnboard:Update")
                                   }
-                                  className="px-2 py-1 bg-green-500 hover:bg-green-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm flex flex-col items-center gap-0"
+                                  className="px-4 py-3 bg-green-500 hover:bg-green-600 text-white rounded transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm flex flex-col items-center gap-0"
                                 >
                                   <span>Complete</span>
                                   <span className="text-sm">

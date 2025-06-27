@@ -155,11 +155,22 @@ const FinalRecord = () => {
     return new Date(year, month - 1, day);
   };
 
+  // Format date string from DD-MM-YYYY to DD MMM YYYY
+  const formatDate = (dateString) => {
+    if (!dateString) return "";
+    const [day, month, year] = dateString.split("-").map(Number);
+    const date = new Date(year, month - 1, day);
+    return date.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
   // Define all columns with their display names and keys
   const allColumns = [
     { key: "name", label: "Name", mandatory: true },
-    { key: "date", label: "Date", mandatory: true },
-    { key: "time", label: "Time", mandatory: true },
+    { key: "dateTime", label: "Date & Time", mandatory: true }, // Combined Date & Time column
     { key: "callResponse", label: "Call Response", mandatory: true },
     { key: "interviewCount", label: "Interview Count", mandatory: true },
     { key: "companyName", label: "Company Name", mandatory: true },
@@ -1113,7 +1124,7 @@ const FinalRecord = () => {
                           />
                           <Button
                             type="button"
-                            onClick={handleBackToDropdown}
+                            onClick  = {handleBackToDropdown}
                             className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
                           >
                             Back to Dropdown
@@ -1270,7 +1281,9 @@ const FinalRecord = () => {
                             )}
                             {filteredColumns.map((col) => (
                               <TableCell key={col.key} className="p-4 text-left">
-                                {col.key === "skills"
+                                {col.key === "dateTime"
+                                  ? `${formatDate(record.date)}, ${record.time}`
+                                  : col.key === "skills"
                                   ? record[col.key]?.join(", ") || ""
                                   : col.key === "action"
                                   ? (

@@ -45,6 +45,12 @@ const authMiddleware = async(req, res, next) => {
         };
         console.log("Authenticated user permissions:", req.user.role.permissions);
 
+        // ✅ NEW: Skip permission check for superadmin.admin role
+        if (req.user.role.name === "superadmin_admin") {
+            console.log("Super admin detected, skipping permission check for path:", req.path);
+            return next();
+        }
+
         // ✅ NEW: Skip permission check for root path
         if (req.path === "/") {
             console.log("Root path / pe permission check skip kar raha hoon");
@@ -58,6 +64,10 @@ const authMiddleware = async(req, res, next) => {
 
         let requiredPermission = null;
         let requestedRoute = req.path.split("/")[2] || req.path.split("/")[1];
+        // Handle /api/roles/:id routes by setting requestedRoute to "Roles"
+        if (req.path.startsWith("/api/roles/") && req.path.split("/")[2].match(/^[0-9a-fA-F]{24}$/)) {
+            requestedRoute = "Roles";
+        }
         if (req.path === "/api/roles/me" || req.path === "/me") {
             requestedRoute = "Role";
             requiredPermission = "Role:View";

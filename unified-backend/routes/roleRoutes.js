@@ -17,7 +17,7 @@ router.post("/refresh-token", authMiddleware, refreshToken);
 router.post("/", authMiddleware, restrictTo("Role:Create"), createRole);
 router.get("/me", authMiddleware, getCurrentUser);
 router.get("/", authMiddleware, restrictTo("Role:View"), getAllRoles);
-router.put("/:id", authMiddleware, restrictTo("Role:Update"), updateRole);
+router.put("/:id", authMiddleware, updateRole); // Removed restrictTo("Role:Update")
 router.delete("/:id", authMiddleware, restrictTo("Role:Delete"), deleteRole);
 
 module.exports = router;

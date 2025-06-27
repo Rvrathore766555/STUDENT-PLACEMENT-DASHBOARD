@@ -513,7 +513,7 @@ function Dashboard({ setIsLoggedIn, children }) {
         <aside
           className={`bg-white/90 backdrop-blur-md p-4 transition-all duration-200 ease-in-out ${
             isSidebarOpen ? "w-64" : "w-16"
-          } shadow-xl border-r border-indigo-100/50 animate-in slide-in-from-left duration-1000 relative z-20`}
+          } shadow-xl border-r border-indigo-100/50 animate-in slide-in-from-left duration-1000`}
         >
           <nav className="mt-3">
             <ul className="space-y-5">

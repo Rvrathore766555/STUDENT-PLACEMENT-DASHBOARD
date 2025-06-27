@@ -56,13 +56,12 @@ import PlacementDetails from "./PlacementDetails";
 import FinalRecord from "./FinalRecord";
 import Role from "./Role";
 import AdminProfile from "./log-in/admin-profile";
-import Notifications from "./Notifications"; // Added
 import axios from "axios";
 
 const internshipPieChartData = [
-  { name: "Active Internship", value: 1 },
-  { name: "Completed Internship", value: 2 },
-  { name: "Remaining", value: 7 },
+  { name: "Active Internship", value: 1 }, // 1 student, 10%
+  { name: "Completed Internship", value: 2 }, // 2 students, 20%
+  { name: "Remaining", value: 7 }, // 7 students, 70%
 ];
 
 const placementPieChartData = [
@@ -229,7 +228,6 @@ function Dashboard({ setIsLoggedIn, children }) {
     "/final-record": "final-record",
     "/role": "role",
     "/profile": "profile",
-    "/notifications": "notifications", // Added
   };
 
   useEffect(() => {
@@ -307,11 +305,6 @@ function Dashboard({ setIsLoggedIn, children }) {
     navigate("/role");
   };
 
-  const handleNotificationsClick = () => {
-    setSelectedView("notifications");
-    navigate("/notifications");
-  };
-
   const handleLogout = () => {
     localStorage.removeItem("adminToken");
     setIsLoggedIn(false);
@@ -326,9 +319,9 @@ function Dashboard({ setIsLoggedIn, children }) {
   const notPlacedStudents = placements.filter(
     (p) => p.placementStatus === "Not Placed"
   ).length;
-  const totalInternshipStudents = 10;
-  const activeInternships = 1;
-  const completedInternships = 2;
+  const totalInternshipStudents = 10; // Fixed total of 10 students
+  const activeInternships = 1; // Fixed 1 student
+  const completedInternships = 2; // Fixed 2 students
 
   // Log data for debugging
   useEffect(() => {
@@ -479,9 +472,10 @@ function Dashboard({ setIsLoggedIn, children }) {
             variant="ghost"
             size="icon"
             className="hover:bg-indigo-100 hover:scale-110 transition-all duration-300 ease-out rounded-full group relative"
-            onClick={handleNotificationsClick}
+            onClick={() => alert("Notifications coming soon!")}
           >
             <Bell className="h-6 w-6 text-[#38bdf8] animate-pulse" />
+            
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -689,20 +683,6 @@ function Dashboard({ setIsLoggedIn, children }) {
                       <span>Roles</span>
                     </Button>
                   </li>
-                  <li>
-                    <Button
-                      variant="ghost"
-                      className={`w-full justify-start gap-3 rounded-xl px-3 py-2 text-slate-800 font-semibold transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-100 hover:shadow-md group relative ${
-                        selectedView === "notifications"
-                          ? "bg-indigo-100 text-slate-900 shadow-inner"
-                          : ""
-                      }`}
-                      onClick={handleNotificationsClick}
-                    >
-                      <Bell className="h-5 w-5 text-[#2dd4bf]" />
-                      <span>Notifications</span>
-                    </Button>
-                  </li>
                 </>
               ) : (
                 <>
@@ -831,23 +811,6 @@ function Dashboard({ setIsLoggedIn, children }) {
                       <Users className="h-5 w-5 text-[#f59e0b]" />
                       <div className="absolute -top-8 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
                         Roles
-                      </div>
-                    </Button>
-                  </li>
-                  <li>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className={`hover:bg-indigo-100 hover:scale-110 transition-all duration-300 ease-out rounded-xl group relative ${
-                        selectedView === "notifications"
-                          ? "bg-indigo-100 text-slate-900 shadow-inner"
-                          : ""
-                      }`}
-                      onClick={handleNotificationsClick}
-                    >
-                      <Bell className="h-5 w-5 text-[#2dd4bf]" />
-                      <div className="absolute -top-8 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
-                        Notifications
                       </div>
                     </Button>
                   </li>
@@ -1457,14 +1420,10 @@ function Dashboard({ setIsLoggedIn, children }) {
           {selectedView === "profile" && (
             <AdminProfile setIsLoggedIn={setIsLoggedIn} />
           )}
-          {selectedView === "notifications" && (
-            <Notifications
-              icon={<Bell className="h-6 w-6 text-teal-400" />}
-            />
-          )}
         </main>
       </div>
     </div>
   );
 }
+
 export default Dashboard;

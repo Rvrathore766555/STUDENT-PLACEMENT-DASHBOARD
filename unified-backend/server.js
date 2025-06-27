@@ -1,4 +1,4 @@
-
+// unified-backend/server.js
 const express = require("express");
 const dotenv = require("dotenv");
 const cors = require("cors");
@@ -11,7 +11,6 @@ const placementRoutes = require("./routes/placementRoutes");
 const roleRoutes = require("./routes/roleRoutes");
 const permissionRoutes = require("./routes/permissionRoutes");
 const finialRoutes = require("./routes/finialRoutes");
-const notificationRoutes = require("./routes/notificationRoutes"); // Added
 const errorHandler = require("./middleware/errorHandler");
 const helmet = require("helmet");
 const path = require("path");
@@ -84,7 +83,6 @@ app.use("/api/placements", placementRoutes);
 app.use("/api/finials", finialRoutes);
 app.use("/api/roles", roleRoutes);
 app.use("/api/permissions", permissionRoutes);
-app.use("/api/notifications", notificationRoutes); // Added
 
 app.use((req, res, next) => {
     res.status(404).json({

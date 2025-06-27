@@ -5,8 +5,10 @@ import Performance from "./components/Performance";
 import PlacementDetails from "./components/PlacementDetails";
 import Role from "./components/Role";
 import StudentOnboard from "./components/StudentOnboard";
+import StudentDetails from "./components/studentdetails"; // Added
 import AdminLogin from "./components/log-in/adminLog-in";
 import AdminProfile from "./components/log-in/admin-profile";
+import Notifications from "./components/Notifications";
 
 function ProtectedRoute({ isLoggedIn, children }) {
   return isLoggedIn ? children : <Navigate to="/login" replace />;
@@ -38,8 +40,8 @@ export default function AppRoutes({ isLoggedIn, setIsLoggedIn }) {
         <Route path="/role" element={<Role />} />
         <Route path="/student-onboard" element={<StudentOnboard />} />
         <Route path="/profile" element={<AdminProfile setIsLoggedIn={setIsLoggedIn} />} />
-        {/* Remove direct StudentDetails route to ensure it's rendered via Dashboard */}
-        <Route path="/student-details" element={null} />
+        <Route path="/student-details" element={<StudentDetails />} /> {/* Updated */}
+        <Route path="/notifications" element={<Notifications />} />
       </Route>
 
       <Route path="/logout" element={<Navigate to="/login" replace />} />

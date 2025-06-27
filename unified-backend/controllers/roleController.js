@@ -192,7 +192,7 @@ const getAllRoles = asyncHandler(async (req, res) => {
 // Update Role
 const updateRole = asyncHandler(async (req, res) => {
     const { id } = req.params;
-    const { name, email, password, status, permission_ids } = req.body;
+    const { name, email, password, status, permissions } = req.body; // Changed permission_ids to permissions
 
     const role = await Role.findById(id);
     if (!role) {
@@ -202,16 +202,17 @@ const updateRole = asyncHandler(async (req, res) => {
 
     let permissionIds = role.permissions;
 
-    if (permission_ids && permission_ids.length > 0) {
-        console.log("Received permission IDs for update:", permission_ids);
+    if (permissions && permissions.length > 0) {
+        console.log("Received permissions (names):", permissions);
 
-        const validPermissions = await Permission.find({ _id: { $in: permission_ids } });
+        // Find permissions by name
+        const validPermissions = await Permission.find({ name: { $in: permissions } });
 
-        console.log("Found permissions for update:", validPermissions.map(p => p._id));
+        console.log("Found permissions by name:", validPermissions.map(p => p._id));
 
-        if (validPermissions.length !== permission_ids.length) {
+        if (validPermissions.length !== permissions.length) {
             res.status(400);
-            throw new Error("One or more permission IDs are invalid or not found in the database");
+            throw new Error("One or more permission names are invalid or not found in the database");
         }
 
         permissionIds = validPermissions.map(perm => perm._id);

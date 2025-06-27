@@ -130,7 +130,6 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
 
   const API_BASE_URL = "http://localhost:5000/api";
 
-  // Fetch user permissions
   const fetchUserPermissions = async (retry = false) => {
     setIsLoadingPermissions(true);
     try {
@@ -171,6 +170,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
       setHasUpdatePermission(permissions.includes("Role:Update"));
       setHasDeletePermission(permissions.includes("Role:Delete"));
       setPermissionError(null);
+      console.log("Fetched permissions:", permissions); // Debug log
       return true;
     } catch (error) {
       console.error("Error fetching permissions:", {
@@ -189,7 +189,6 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
     }
   };
 
-  // Refresh token and retry
   const refreshTokenAndRetry = async (originalRequest) => {
     try {
       const oldToken = localStorage.getItem("token");
@@ -205,6 +204,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
       const newToken = response.data.data?.token;
       if (!newToken) throw new Error("Failed to refresh token");
       localStorage.setItem("token", newToken);
+      console.log("Refreshed token:", newToken.substring(0, 10) + "..."); // Debug log
       return await originalRequest(true);
     } catch (error) {
       console.error("Token refresh failed:", {
@@ -228,7 +228,6 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
 
     const fetchData = async () => {
       setLoading(true);
-      setError(null);
       try {
         const token = localStorage.getItem("token");
         const [permissionsRes, rolesRes] = await Promise.all([
@@ -406,6 +405,10 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
       return;
     }
 
+    const token = localStorage.getItem("token");
+    console.log("Token:", token.substring(0, 10) + "..."); // Debug log
+    console.log("Has Create Permission:", hasCreatePermission); // Debug log
+
     const selectedPermissionNames = addFormData.permissions.flatMap((perm) =>
       perm.actions.map((action) => `${perm.category}:${action}`)
     );
@@ -419,7 +422,6 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
     };
 
     try {
-      const token = localStorage.getItem("token");
       const response = await axios.post(`${API_BASE_URL}/roles`, roleData, {
         headers: { Authorization: `Bearer ${token}` },
         timeout: 10000,
@@ -567,7 +569,6 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const paginatedRoles = roles.slice(startIndex, endIndex);
   const totalPages = Math.max(1, Math.ceil(totalItems / rowsPerPage));
 
-  // Render loading state while checking permissions
   if (isLoadingPermissions) {
     return (
       <div className="flex justify-center items-center h-screen">
@@ -576,7 +577,6 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
     );
   }
 
-  // Render permission error if any
   if (permissionError) {
     return (
       <div className="flex justify-center items-center h-screen flex-col gap-4">
@@ -591,7 +591,6 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
     );
   }
 
-  // Render permission denied message if user lacks view permission
   if (!hasViewPermission) {
     return (
       <div className="flex justify-center items-center h-screen flex-col gap-4">

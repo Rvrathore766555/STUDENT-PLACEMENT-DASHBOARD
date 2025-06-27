@@ -169,8 +169,8 @@ const FinalRecord = () => {
 
   // Define all columns with their display names and keys
   const allColumns = [
-    { key: "name", label: "Name", mandatory: true },
     { key: "dateTime", label: "Date & Time", mandatory: true }, // Combined Date & Time column
+    { key: "name", label: "Name", mandatory: true },
     { key: "callResponse", label: "Call Response", mandatory: true },
     { key: "interviewCount", label: "Interview Count", mandatory: true },
     { key: "companyName", label: "Company Name", mandatory: true },

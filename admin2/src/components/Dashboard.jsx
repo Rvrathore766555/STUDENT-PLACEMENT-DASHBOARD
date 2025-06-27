@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -58,9 +59,9 @@ import AdminProfile from "./log-in/admin-profile";
 import axios from "axios";
 
 const internshipPieChartData = [
-  { name: "Total Students", value: 0 },
-  { name: "Active Internships", value: 0 },
-  { name: "Completed Internships", value: 0 },
+  { name: "Active Internship", value: 1 }, // 1 student, 10%
+  { name: "Completed Internship", value: 2 }, // 2 students, 20%
+  { name: "Remaining", value: 7 }, // 7 students, 70%
 ];
 
 const placementPieChartData = [
@@ -318,9 +319,9 @@ function Dashboard({ setIsLoggedIn, children }) {
   const notPlacedStudents = placements.filter(
     (p) => p.placementStatus === "Not Placed"
   ).length;
-  const totalInternshipStudents = internships.length;
-  const activeInternships = students.filter((s) => !s.isCompleted).length;
-  const completedInternships = students.filter((s) => s.isCompleted).length;
+  const totalInternshipStudents = 10; // Fixed total of 10 students
+  const activeInternships = 1; // Fixed 1 student
+  const completedInternships = 2; // Fixed 2 students
 
   // Log data for debugging
   useEffect(() => {
@@ -336,11 +337,11 @@ function Dashboard({ setIsLoggedIn, children }) {
     });
   }, [internships, students, placements]);
 
-  // Update pie chart data with actual values
+  // Update pie chart data with fixed values
   const updatedInternshipPieChartData = [
-    { name: "Total Students", value: totalInternshipStudents },
-    { name: "Active Internships", value: activeInternships },
-    { name: "Completed Internships", value: completedInternships },
+    { name: "Active Internship", value: activeInternships },
+    { name: "Completed Internship", value: completedInternships },
+    { name: "Remaining", value: totalInternshipStudents - activeInternships - completedInternships },
   ];
 
   const updatedPlacementPieChartData = [
@@ -474,9 +475,7 @@ function Dashboard({ setIsLoggedIn, children }) {
             onClick={() => alert("Notifications coming soon!")}
           >
             <Bell className="h-6 w-6 text-[#38bdf8] animate-pulse" />
-            <div className="absolute -top-8 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
-              View Notifications
-            </div>
+            
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

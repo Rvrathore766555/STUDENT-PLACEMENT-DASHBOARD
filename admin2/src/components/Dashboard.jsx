@@ -827,6 +827,73 @@ function Dashboard({ setIsLoggedIn, children }) {
                 </div>
               </div>
 
+              <Card className="border-0 shadow-xl bg-white/90 backdrop-blur-md relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-indigo-50 to-blue-100 opacity-30 animate-in fade-in duration-1000" />
+                <CardHeader className="relative pb-4">
+                  <div className="flex items-center gap-4 mb-3">
+                    <div className="p-3 bg-gradient-to-r from-indigo-600 to-indigo-700 rounded-xl shadow-md">
+                      <Zap className="h-6 w-6 text-white" />
+                    </div>
+                    <CardTitle className="text-2xl font-bold text-slate-900">
+                      Quick Actions
+                    </CardTitle>
+                  </div>
+                  <p className="text-slate-600 text-sm font-medium">
+                    Streamline your workflow with these essential tools
+                  </p>
+                </CardHeader>
+                <CardContent className="relative">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <Button
+                      variant="outline"
+                      className="h-auto p-5 flex flex-col items-center gap-3 bg-white/80 border-indigo-200/50 text-slate-800 hover:bg-indigo-100 hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out rounded-xl group relative"
+                      onClick={handleStudentOnboardClick}
+                    >
+                      <PlusCircle className="h-7 w-7 text-[#2dd4bf]" />
+                      <span className="text-sm font-semibold">Add Student</span>
+                      <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                        Register a new student in the system
+                      </div>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-auto p-5 flex flex-col items-center gap-3 bg-white/80 border-indigo-200/50 text-slate-800 hover:bg-indigo-100 hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out rounded-xl group relative"
+                      onClick={handleStudentDetailsClick}
+                    >
+                      <FileText className="h-7 w-7 text-[#38bdf8]" />
+                      <span className="text-sm font-semibold">
+                        Student Details
+                      </span>
+                      <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                        Access detailed student information
+                      </div>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-auto p-5 flex flex-col items-center gap-3 bg-white/80 border-indigo-200/50 text-slate-800 hover:bg-indigo-100 hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out rounded-xl group relative"
+                      onClick={handlePerformanceClick}
+                    >
+                      <BarChartIcon className="h-7 w-7 text-[#4ade80]" />
+                      <span className="text-sm font-semibold">Performance</span>
+                      <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                        Analyze student performance metrics
+                      </div>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-auto p-5 flex flex-col items-center gap-3 bg-white/80 border-indigo-200/50 text-slate-800 hover:bg-indigo-100 hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out rounded-xl group relative"
+                      onClick={handlePlacementDetailsClick}
+                    >
+                      <Briefcase className="h-7 w-7 text-[#10b981]" />
+                      <span className="text-sm font-semibold">Placements</span>
+                      <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
+                        Manage placement records and outcomes
+                      </div>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
               <div className="space-y-6">
                 <div className="flex items-center gap-3 mb-4">
                   <div className="p-2 bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg">
@@ -917,6 +984,119 @@ function Dashboard({ setIsLoggedIn, children }) {
                     </Card>
                   ))}
                 </div>
+                   <Card className="border-0 shadow-xl bg-white/90 backdrop-blur-md relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-indigo-50 to-blue-50 opacity-30" />
+                <CardHeader className="relative pb-4">
+                  <div className="flex items-center gap-4 mb-3">
+                    <div className="p-3 bg-gradient-to-r from-indigo-600 to-indigo-700 rounded-xl shadow-md">
+                      <BarChartIcon className="h-6 w-6 text-white" />
+                    </div>
+                    <CardTitle className="text-2xl font-bold text-slate-900">
+                      Academic Progress
+                    </CardTitle>
+                  </div>
+                  <p className="text-slate-600 text-sm font-medium">
+                    Monitor student achievements in internships and placements
+                  </p>
+                </CardHeader>
+                <CardContent className="space-y-8">
+                  {isLoading ? (
+                    <div className="text-center text-slate-600 font-medium animate-pulse">
+                      Loading...
+                    </div>
+                  ) : error ? (
+                    <div className="text-center text-red-600 font-medium">
+                      Error: {error}
+                    </div>
+                  ) : totalInternshipStudents === 0 && totalStudents === 0 ? (
+                    <div className="text-center text-slate-600 font-medium">
+                      No progress data available
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div className="space-y-4 group relative">
+                        <div className="flex justify-between items-center">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className="w-4 h-4 rounded-full shadow-sm"
+                              style={{ backgroundColor: COLORS[2] }}
+                            ></div>
+                            <span className="text-base font-semibold text-slate-800">
+                              Internship Completion Rate
+                            </span>
+                          </div>
+                          <span className="text-base font-bold text-green-700">
+                            {totalInternshipStudents > 0
+                              ? `${(
+                                  (completedInternships /
+                                    totalInternshipStudents) *
+                                  100
+                                ).toFixed(1)}%`
+                              : "0%"}
+                          </span>
+                        </div>
+                        <div className="relative">
+                          <Progress
+                            value={
+                              totalInternshipStudents > 0
+                                ? (completedInternships /
+                                    totalInternshipStudents) *
+                                  100
+                                : 0
+                            }
+                            className="h-3 rounded-full group-hover:shadow-lg transition-all duration-300 ease-out"
+                            style={{ backgroundColor: "#e5e7eb" }}
+                            indicatorColor={COLORS[2]}
+                          />
+                          <div className="absolute -top-12 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-3 text-sm text-slate-700 shadow-xl border border-gray-100">
+                            {totalInternshipStudents > 0
+                              ? `${completedInternships} of ${totalInternshipStudents} students completed internships`
+                              : "No internship data available"}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="space-y-4 group relative">
+                        <div className="flex justify-between items-center">
+                          <div className="flex items-center gap-3">
+                            <div
+                              className="w-4 h-4 rounded-full shadow-sm"
+                              style={{ backgroundColor: COLORS[4] }}
+                            ></div>
+                            <span className="text-base font-semibold text-slate-800">
+                              Placement Success Rate
+                            </span>
+                          </div>
+                          <span className="text-base font-bold text-blue-700">
+                            {totalStudents > 0
+                              ? `${(
+                                  (placedStudents / totalStudents) *
+                                  100
+                                ).toFixed(1)}%`
+                              : "0%"}
+                          </span>
+                        </div>
+                        <div className="relative">
+                          <Progress
+                            value={
+                              totalStudents > 0
+                                ? (placedStudents / totalStudents) * 100
+                                : 0
+                            }
+                            className="h-3 rounded-full group-hover:shadow-lg transition-all duration-300 ease-out"
+                            style={{ backgroundColor: "#e5e7eb" }}
+                            indicatorColor={COLORS[4]}
+                          />
+                          <div className="absolute -top-12 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-3 text-sm text-slate-700 shadow-xl border border-gray-100">
+                            {totalStudents > 0
+                              ? `${placedStudents} of ${totalStudents} students placed`
+                              : "No placement data available"}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -1181,186 +1361,9 @@ function Dashboard({ setIsLoggedIn, children }) {
                 </Card>
               </div>
 
-              <Card className="border-0 shadow-xl bg-white/90 backdrop-blur-md relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-indigo-50 to-blue-50 opacity-30" />
-                <CardHeader className="relative pb-4">
-                  <div className="flex items-center gap-4 mb-3">
-                    <div className="p-3 bg-gradient-to-r from-indigo-600 to-indigo-700 rounded-xl shadow-md">
-                      <BarChartIcon className="h-6 w-6 text-white" />
-                    </div>
-                    <CardTitle className="text-2xl font-bold text-slate-900">
-                      Academic Progress
-                    </CardTitle>
-                  </div>
-                  <p className="text-slate-600 text-sm font-medium">
-                    Monitor student achievements in internships and placements
-                  </p>
-                </CardHeader>
-                <CardContent className="space-y-8">
-                  {isLoading ? (
-                    <div className="text-center text-slate-600 font-medium animate-pulse">
-                      Loading...
-                    </div>
-                  ) : error ? (
-                    <div className="text-center text-red-600 font-medium">
-                      Error: {error}
-                    </div>
-                  ) : totalInternshipStudents === 0 && totalStudents === 0 ? (
-                    <div className="text-center text-slate-600 font-medium">
-                      No progress data available
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                      <div className="space-y-4 group relative">
-                        <div className="flex justify-between items-center">
-                          <div className="flex items-center gap-3">
-                            <div
-                              className="w-4 h-4 rounded-full shadow-sm"
-                              style={{ backgroundColor: COLORS[2] }}
-                            ></div>
-                            <span className="text-base font-semibold text-slate-800">
-                              Internship Completion Rate
-                            </span>
-                          </div>
-                          <span className="text-base font-bold text-green-700">
-                            {totalInternshipStudents > 0
-                              ? `${(
-                                  (completedInternships /
-                                    totalInternshipStudents) *
-                                  100
-                                ).toFixed(1)}%`
-                              : "0%"}
-                          </span>
-                        </div>
-                        <div className="relative">
-                          <Progress
-                            value={
-                              totalInternshipStudents > 0
-                                ? (completedInternships /
-                                    totalInternshipStudents) *
-                                  100
-                                : 0
-                            }
-                            className="h-3 rounded-full group-hover:shadow-lg transition-all duration-300 ease-out"
-                            style={{ backgroundColor: "#e5e7eb" }}
-                            indicatorColor={COLORS[2]}
-                          />
-                          <div className="absolute -top-12 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-3 text-sm text-slate-700 shadow-xl border border-gray-100">
-                            {totalInternshipStudents > 0
-                              ? `${completedInternships} of ${totalInternshipStudents} students completed internships`
-                              : "No internship data available"}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="space-y-4 group relative">
-                        <div className="flex justify-between items-center">
-                          <div className="flex items-center gap-3">
-                            <div
-                              className="w-4 h-4 rounded-full shadow-sm"
-                              style={{ backgroundColor: COLORS[4] }}
-                            ></div>
-                            <span className="text-base font-semibold text-slate-800">
-                              Placement Success Rate
-                            </span>
-                          </div>
-                          <span className="text-base font-bold text-blue-700">
-                            {totalStudents > 0
-                              ? `${(
-                                  (placedStudents / totalStudents) *
-                                  100
-                                ).toFixed(1)}%`
-                              : "0%"}
-                          </span>
-                        </div>
-                        <div className="relative">
-                          <Progress
-                            value={
-                              totalStudents > 0
-                                ? (placedStudents / totalStudents) * 100
-                                : 0
-                            }
-                            className="h-3 rounded-full group-hover:shadow-lg transition-all duration-300 ease-out"
-                            style={{ backgroundColor: "#e5e7eb" }}
-                            indicatorColor={COLORS[4]}
-                          />
-                          <div className="absolute -top-12 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-3 text-sm text-slate-700 shadow-xl border border-gray-100">
-                            {totalStudents > 0
-                              ? `${placedStudents} of ${totalStudents} students placed`
-                              : "No placement data available"}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+           
 
-              <Card className="border-0 shadow-xl bg-white/90 backdrop-blur-md relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-indigo-50 to-blue-100 opacity-30 animate-in fade-in duration-1000" />
-                <CardHeader className="relative pb-4">
-                  <div className="flex items-center gap-4 mb-3">
-                    <div className="p-3 bg-gradient-to-r from-indigo-600 to-indigo-700 rounded-xl shadow-md">
-                      <Zap className="h-6 w-6 text-white" />
-                    </div>
-                    <CardTitle className="text-2xl font-bold text-slate-900">
-                      Quick Actions
-                    </CardTitle>
-                  </div>
-                  <p className="text-slate-600 text-sm font-medium">
-                    Streamline your workflow with these essential tools
-                  </p>
-                </CardHeader>
-                <CardContent className="relative">
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <Button
-                      variant="outline"
-                      className="h-auto p-5 flex flex-col items-center gap-3 bg-white/80 border-indigo-200/50 text-slate-800 hover:bg-indigo-100 hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out rounded-xl group relative"
-                      onClick={handleStudentOnboardClick}
-                    >
-                      <PlusCircle className="h-7 w-7 text-[#2dd4bf]" />
-                      <span className="text-sm font-semibold">Add Student</span>
-                      <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
-                        Register a new student in the system
-                      </div>
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="h-auto p-5 flex flex-col items-center gap-3 bg-white/80 border-indigo-200/50 text-slate-800 hover:bg-indigo-100 hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out rounded-xl group relative"
-                      onClick={handleStudentDetailsClick}
-                    >
-                      <FileText className="h-7 w-7 text-[#38bdf8]" />
-                      <span className="text-sm font-semibold">
-                        View Details
-                      </span>
-                      <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
-                        Access detailed student information
-                      </div>
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="h-auto p-5 flex flex-col items-center gap-3 bg-white/80 border-indigo-200/50 text-slate-800 hover:bg-indigo-100 hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out rounded-xl group relative"
-                      onClick={handlePerformanceClick}
-                    >
-                      <BarChartIcon className="h-7 w-7 text-[#4ade80]" />
-                      <span className="text-sm font-semibold">Performance</span>
-                      <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
-                        Analyze student performance metrics
-                      </div>
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="h-auto p-5 flex flex-col items-center gap-3 bg-white/80 border-indigo-200/50 text-slate-800 hover:bg-indigo-100 hover:shadow-lg hover:scale-105 transition-all duration-300 ease-out rounded-xl group relative"
-                      onClick={handlePlacementDetailsClick}
-                    >
-                      <Briefcase className="h-7 w-7 text-[#10b981]" />
-                      <span className="text-sm font-semibold">Placements</span>
-                      <div className="absolute -top-10 left-0 right-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none bg-white rounded-lg p-2 text-xs text-slate-700 shadow-xl border border-gray-100">
-                        Manage placement records and outcomes
-                      </div>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+              
             </div>
           )}
 

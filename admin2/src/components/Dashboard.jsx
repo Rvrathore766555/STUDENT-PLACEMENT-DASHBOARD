@@ -815,7 +815,7 @@ function Dashboard({ setIsLoggedIn, children }) {
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
                 <div>
                   <h2 className="text-3xl font-bold text-slate-800 mb-2">
-                    Welcome back, Admin! 👋
+                    Welcome, Admin!
                   </h2>
                   <p className="text-slate-600">
                     Here's what's happening with your students today.

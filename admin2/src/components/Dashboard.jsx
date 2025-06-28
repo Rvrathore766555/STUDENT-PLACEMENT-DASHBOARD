@@ -57,9 +57,9 @@ import AdminProfile from "./log-in/admin-profile";
 import axios from "axios";
 
 const internshipPieChartData = [
-  { name: "Active Internship", value: 1 },
-  { name: "Completed Internship", value: 2 },
-  { name: "Remaining", value: 7 },
+  { name: "Total Students", value: 0 },
+  { name: "Active Internships", value: 0 },
+  { name: "Completed Internships", value: 0 },
 ];
 
 const placementPieChartData = [
@@ -435,7 +435,7 @@ function Dashboard({ setIsLoggedIn, children }) {
     navigate("/login");
   };
 
-  // Placement summary calculations
+  // Internship and placement summary calculations
   const totalStudents = placements.length;
   const placedStudents = placements.filter(
     (p) => p.placementStatus === "Placed"
@@ -443,9 +443,9 @@ function Dashboard({ setIsLoggedIn, children }) {
   const notPlacedStudents = placements.filter(
     (p) => p.placementStatus === "Not Placed"
   ).length;
-  const totalInternshipStudents = 10;
-  const activeInternships = 1;
-  const completedInternships = 2;
+  const totalInternshipStudents = internships.length;
+  const activeInternships = students.filter((s) => !s.isCompleted).length;
+  const completedInternships = students.filter((s) => s.isCompleted).length;
 
   // Log data for debugging
   useEffect(() => {
@@ -461,11 +461,11 @@ function Dashboard({ setIsLoggedIn, children }) {
     });
   }, [internships, students, placements]);
 
-  // Update pie chart data with fixed values
+  // Update pie chart data with actual values
   const updatedInternshipPieChartData = [
-    { name: "Active Internship", value: activeInternships },
-    { name: "Completed Internship", value: completedInternships },
-    { name: "Remaining", value: totalInternshipStudents - activeInternships - completedInternships },
+    { name: "Total Students", value: totalInternshipStudents },
+    { name: "Active Internships", value: activeInternships },
+    { name: "Completed Internships", value: completedInternships },
   ];
 
   const updatedPlacementPieChartData = [
@@ -1221,7 +1221,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                         </div>
                       </div>
                     )}
-                  </CardContent>
+uites                  </CardContent>
                 </Card>
               </div>
 

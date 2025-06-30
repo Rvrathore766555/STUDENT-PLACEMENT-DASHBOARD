@@ -118,6 +118,7 @@ function Dashboard({ setIsLoggedIn, children }) {
   const [notifications, setNotifications] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [hasUpcomingCompletion, setHasUpcomingCompletion] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const API_BASE_URL = "http://localhost:5000/api";
@@ -148,6 +149,27 @@ function Dashboard({ setIsLoggedIn, children }) {
     ]);
   };
 
+  // Parse date in DD/MM/YYYY format to Date object
+  const parseDateString = (dateString) => {
+    if (!dateString || !/^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/[0-9]{4}$/.test(dateString)) {
+      return null;
+    }
+    const [day, month, year] = dateString.split("/").map(Number);
+    return new Date(year, month - 1, day);
+  };
+
+  // Check if a date is tomorrow
+  const isTomorrow = (date) => {
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    return (
+      date.getDate() === tomorrow.getDate() &&
+      date.getMonth() === tomorrow.getMonth() &&
+      date.getFullYear() === tomorrow.getFullYear()
+    );
+  };
+
   // Fetch functions
   const fetchInternships = async () => {
     setIsLoading(true);
@@ -164,6 +186,23 @@ function Dashboard({ setIsLoggedIn, children }) {
         );
       }
       const newInternships = Array.isArray(response.data) ? response.data : [];
+      // Check for internships completing tomorrow
+      let hasUpcoming = false;
+      newInternships.forEach((internship) => {
+        const completionDate = parseDateString(internship.internshipenddate);
+        if (completionDate && isTomorrow(completionDate) && !internship.isCompleted) {
+          hasUpcoming = true;
+          addNotification(
+            "Internship Completion Alert",
+            `Internship for ${internship.name} is completing tomorrow (${internship.internshipenddate}).`,
+            "internship",
+            "warning",
+            "high",
+            { label: "View Details", path: "/student-details" }
+          );
+        }
+      });
+      setHasUpcomingCompletion(hasUpcoming);
       // Detect changes in internships
       if (JSON.stringify(newInternships) !== JSON.stringify(internships)) {
         if (newInternships.length > internships.length) {
@@ -593,6 +632,7 @@ function Dashboard({ setIsLoggedIn, children }) {
           <NotificationPopover
             notifications={notifications}
             setNotifications={setNotifications}
+            hasUpcomingCompletion={hasUpcomingCompletion}
           />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

@@ -63,7 +63,6 @@ const internshipPieChartData = [
 ];
 
 const placementPieChartData = [
-  { name: "Total Placement Students", value: 0 },
   { name: "Placed Students", value: 0 },
   { name: "Not Placed Students", value: 0 },
 ];
@@ -469,7 +468,6 @@ function Dashboard({ setIsLoggedIn, children }) {
   ];
 
   const updatedPlacementPieChartData = [
-    { name: "Total Placement Students", value: totalStudents },
     { name: "Placed Students", value: placedStudents },
     { name: "Not Placed Students", value: notPlacedStudents },
   ];
@@ -1221,7 +1219,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                         </div>
                       </div>
                     )}
-uites                  </CardContent>
+                  </CardContent>
                 </Card>
               </div>
 

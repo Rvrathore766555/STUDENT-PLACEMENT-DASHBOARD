@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -71,6 +71,7 @@ import SearchBar from "@/components/SearchBar";
 import { Calendar } from "@/components/ui/calendar";
 import { format, isValid } from "date-fns";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen, isLoading, error }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -79,6 +80,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
   const [selectedRows, setSelectedRows] = useState([]);
+  const [showDeleteMode, setShowDeleteMode] = useState(false);
   const [toastState, setToastState] = useState({
     show: false,
     message: "",
@@ -92,7 +94,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     email: true,
     phoneNo: true,
     alignedInternship: true,
-    skills: true,
+    skills: false,
     batch: false,
     courseName: false,
     companyName: false,
@@ -116,8 +118,15 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
+  const [hasViewPermission, setHasViewPermission] = useState(false);
+  const [hasCreatePermission, setHasCreatePermission] = useState(false);
+  const [hasUpdatePermission, setHasUpdatePermission] = useState(false);
+  const [hasDeletePermission, setHasDeletePermission] = useState(false);
+  const [isLoadingPermissions, setIsLoadingPermissions] = useState(true);
+  const [permissionError, setPermissionError] = useState(null);
+  const navigate = useNavigate();
 
-  const API_BASE_URL = "http://localhost:5000/api/internships";
+  const API_BASE_URL = "http://localhost:5000/api";
 
   const alwaysVisibleColumns = ["name", "email", "phoneNo", "alignedInternship"];
   const optionalColumns = [
@@ -132,6 +141,127 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     { key: "endYear", label: "End Year" },
     { key: "domain", label: "Domain" },
   ];
+
+  const refreshTokenAndRetry = async (callback) => {
+    try {
+      const refreshToken = localStorage.getItem("refreshToken");
+      if (!refreshToken) {
+        setPermissionError("No refresh token found. Please log in again.");
+        setHasDeletePermission(false);
+        navigate("/login");
+        return false;
+      }
+      const response = await axios.post(
+        `${API_BASE_URL}/auth/refresh-token`,
+        { refreshToken },
+        { headers: { "Content-Type": "application/json" } }
+      );
+      if (response.status === 200) {
+        localStorage.setItem("token", response.data.accessToken);
+        return await callback();
+      } else {
+        throw new Error("Failed to refresh token");
+      }
+    } catch (error) {
+      console.error("Token refresh error:", error.message);
+      setPermissionError("Session expired. Please log in again.");
+      setHasDeletePermission(false);
+      navigate("/login");
+      return false;
+    }
+  };
+
+  const fetchUserPermissions = async () => {
+    setIsLoadingPermissions(true);
+    setHasDeletePermission(false); // Explicitly reset to false
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        console.error("No authentication token found");
+        setPermissionError("No authentication token found. Please log in again.");
+        setHasViewPermission(false);
+        setHasCreatePermission(false);
+        setHasUpdatePermission(false);
+        setHasDeletePermission(false);
+        setShowDeleteMode(false);
+        setSelectedRows([]);
+        navigate("/login");
+        return false;
+      }
+      console.log("Fetching permissions with token:", token.slice(0, 10) + "...");
+      const response = await axios.get(`${API_BASE_URL}/roles/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+        timeout: 10000,
+      });
+      const permissions = response.data.user?.role?.permissions || [];
+      console.log("Raw permissions response:", response.data);
+      console.log("Processed permissions array:", permissions);
+      console.log("Checking for StudentDetail:Delete:", permissions.includes("StudentDetail:Delete"));
+      setHasViewPermission(permissions.includes("StudentDetail:View"));
+      setHasCreatePermission(permissions.includes("StudentDetail:Create"));
+      setHasUpdatePermission(permissions.includes("StudentDetail:Update"));
+      setHasDeletePermission(permissions.includes("StudentDetail:Delete"));
+      setPermissionError(null);
+      if (!permissions.includes("StudentDetail:View")) {
+        toast.error("You do not have permission to view student data.");
+        navigate("/dashboard");
+        return false;
+      }
+      return true;
+    } catch (error) {
+      console.error("Error fetching permissions:", {
+        message: error.message,
+        status: error.response?.status,
+        data: error.response?.data,
+      });
+      if (error.response?.status === 401) {
+        return await refreshTokenAndRetry(fetchUserPermissions);
+      } else if (error.response?.status === 403) {
+        setPermissionError("Access denied: Insufficient permissions.");
+        setHasDeletePermission(false);
+        setShowDeleteMode(false);
+        setSelectedRows([]);
+        navigate("/dashboard");
+        return false;
+      } else {
+        setPermissionError("Failed to fetch permissions.");
+        setHasDeletePermission(false);
+        setShowDeleteMode(false);
+        setSelectedRows([]);
+        toast.error("Failed to fetch permissions.");
+        return false;
+      }
+    } finally {
+      setIsLoadingPermissions(false);
+      console.log("Final permission states:", {
+        hasViewPermission,
+        hasCreatePermission,
+        hasUpdatePermission,
+        hasDeletePermission,
+      });
+    }
+  };
+
+  useEffect(() => {
+    fetchUserPermissions();
+  }, []);
+
+  useEffect(() => {
+    if (!hasDeletePermission) {
+      setShowDeleteMode(false);
+      setSelectedRows([]);
+      console.log("Reset showDeleteMode and selectedRows due to lack of delete permission");
+    }
+  }, [hasDeletePermission]);
+
+  useEffect(() => {
+    console.log("Current states:", {
+      selectedRows,
+      hasDeletePermission,
+      showDeleteMode,
+      isLoadingPermissions,
+    });
+  }, [selectedRows, hasDeletePermission, showDeleteMode, isLoadingPermissions]);
 
   const parseDateString = (dateString) => {
     if (!dateString || typeof dateString !== 'string') return null;
@@ -234,30 +364,41 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   };
 
   const handleRowSelect = (id) => {
-    setSelectedRows((prev) =>
-      prev.includes(id) ? prev.filter((rowId) => rowId !== id) : [...prev, id]
-    );
+    console.log("handleRowSelect called with id:", id);
+    if (!id || typeof id !== "string") {
+      console.warn("Invalid or missing ID in handleRowSelect");
+      toast.error("Cannot select row: Invalid ID");
+      return;
+    }
+    setSelectedRows((prev) => {
+      const newSelectedRows = prev.includes(id)
+        ? prev.filter((rowId) => rowId !== id)
+        : [...prev, id];
+      console.log("Updated selectedRows:", newSelectedRows);
+      return newSelectedRows;
+    });
   };
 
   const handleSelectAll = () => {
     const startIndex = (currentPage - 1) * rowsPerPage;
     const endIndex = startIndex + rowsPerPage;
     const currentPageItems = filteredInternships.slice(startIndex, endIndex);
+    const validItems = currentPageItems.filter((item) => item._id && typeof item._id === "string");
 
-    const allSelectedOnPage = currentPageItems.every((item) =>
+    console.log("handleSelectAll called, valid items:", validItems.map(item => item._id));
+    
+    const allSelectedOnPage = validItems.every((item) =>
       selectedRows.includes(item._id)
     );
 
     if (allSelectedOnPage) {
       setSelectedRows((prev) =>
-        prev.filter((id) => !currentPageItems.some((item) => item._id === id))
+        prev.filter((id) => !validItems.some((item) => item._id === id))
       );
     } else {
       setSelectedRows((prev) => [
-        ...prev,
-        ...currentPageItems
-          .filter((item) => !prev.includes(item._id))
-          .map((item) => item._id),
+        ...prev.filter((id) => !validItems.some((item) => item._id === id)),
+        ...validItems.map((item) => item._id),
       ]);
     }
   };
@@ -278,6 +419,10 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   };
 
   const handleAddDetails = () => {
+    if (!hasCreatePermission) {
+      toast.error("You do not have permission to add student data.");
+      return;
+    }
     setIsAddingDetails(true);
     setIsEditing(false);
     setSelectedInternship(null);
@@ -293,26 +438,58 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   };
 
   const handleEditClick = (internship) => {
+    if (!hasUpdatePermission) {
+      toast.error("You do not have permission to edit student data.");
+      return;
+    }
     setSelectedInternship(internship);
     setIsEditing(true);
     setIsAddingDetails(false);
   };
 
   const handleDeleteClick = (internshipId) => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete student data.");
+      return;
+    }
     setInternshipToDelete(internshipId);
     setIsDeleteModalOpen(true);
   };
 
+  const handleToggleDeleteMode = () => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete student data.");
+      return;
+    }
+    setShowDeleteMode((prev) => {
+      const newState = !prev;
+      console.log("Toggling showDeleteMode to:", newState);
+      if (!newState) {
+        setSelectedRows([]);
+      }
+      return newState;
+    });
+  };
+
   const handleBulkDeleteClick = () => {
+    console.log("handleBulkDeleteClick called, selectedRows:", selectedRows);
     if (selectedRows.length > 0) {
+      console.log("Opening bulk delete modal");
       setIsBulkDeleteModalOpen(true);
+    } else {
+      console.warn("Bulk delete blocked: No rows selected");
+      toast.error("Please select at least one row to delete.");
     }
   };
 
   const handleConfirmDelete = async () => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete student data.");
+      return;
+    }
     try {
       const response = await axios.delete(
-        `${API_BASE_URL}/${internshipToDelete}`,
+        `${API_BASE_URL}/internships/${internshipToDelete}`,
         {
           headers: { "Content-Type": "application/json" },
         }
@@ -340,10 +517,19 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   };
 
   const handleConfirmBulkDelete = async () => {
+    if (!hasDeletePermission) {
+      console.warn("Bulk delete confirm blocked: No delete permission");
+      toast.error("You do not have permission to delete student data.");
+      return;
+    }
+    console.log("Confirming bulk delete for IDs:", selectedRows);
     try {
       await Promise.all(
         selectedRows.map(async (id) => {
-          const response = await axios.delete(`${API_BASE_URL}/${id}`, {
+          if (!id || typeof id !== "string") {
+            throw new Error(`Invalid ID: ${id}`);
+          }
+          const response = await axios.delete(`${API_BASE_URL}/internships/${id}`, {
             headers: { "Content-Type": "application/json" },
           });
           if (response.status !== 200) {
@@ -358,6 +544,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
       await fetchInternships();
       setSelectedRows([]);
       setIsBulkDeleteModalOpen(false);
+      setShowDeleteMode(false);
       setCurrentPage(1);
       showToast("Selected internships deleted successfully", "success");
     } catch (err) {
@@ -365,6 +552,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
         err.response?.data?.message ||
         err.message ||
         "Failed to delete selected internships";
+      console.error("Bulk delete error:", errorMessage);
       showToast(errorMessage, "error");
     }
   };
@@ -416,6 +604,10 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   };
 
   const handleEditSubmit = async () => {
+    if (!hasUpdatePermission) {
+      toast.error("You do not have permission to edit student data.");
+      return;
+    }
     if (!(await validateForm())) {
       showToast("Please fix the form errors", "error");
       return;
@@ -453,7 +645,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
       }
 
       const response = await axios.put(
-        `${API_BASE_URL}/${internshipId}`,
+        `${API_BASE_URL}/internships/${internshipId}`,
         updatedData,
         {
           headers: { "Content-Type": "application/json" },
@@ -516,7 +708,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
         if (sortDirection === "asc") {
           return fieldA.toString().localeCompare(fieldB.toString());
         } else {
-          return fieldB.toString().localeCompare(fieldA.toString());
+          return fieldB.toString().localeCompare(fieldB.toString());
         }
       })
     : [];
@@ -544,6 +736,30 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   const startIndex = (currentPage - 1) * rowsPerPage;
   const endIndex = startIndex + rowsPerPage;
   const paginatedInternships = filteredInternships.slice(startIndex, endIndex);
+
+  if (isLoadingPermissions) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary-600"></div>
+      </div>
+    );
+  }
+
+  if (!hasViewPermission) {
+    return (
+      <div className="flex justify-center items-center h-screen flex-col gap-4">
+        <p className="text-red-500 font-medium">
+          Access denied: You need StudentDetail:View permission to access this page. Contact admin.
+        </p>
+        <Button
+          onClick={() => navigate("/login")}
+          className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+        >
+          Go to Login
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <main className="flex-1 p-2 bg-transparent overflow-auto relative">
@@ -595,11 +811,12 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
             <CardTitle className="text-2xl font-bold text-primary-900 animate-in fade-in">
               Student Internship Details
             </CardTitle>
-            {!isEditing && !isAddingDetails && (
+            {!isEditing && !isAddingDetails && !isLoadingPermissions && (
               <div className="flex gap-2">
                 <Button
                   className="btn-primary flex items-center gap-2"
                   onClick={handleAddDetails}
+                  disabled={!hasCreatePermission}
                 >
                   Add Details
                 </Button>
@@ -651,14 +868,26 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                     </div>
                   </PopoverContent>
                 </Popover>
-                <Button
-                  className="bg-destructive hover:bg-destructive-500 text-white flex items-center gap-2"
-                  onClick={handleBulkDeleteClick}
-                  disabled={selectedRows.length === 0}
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Delete
-                </Button>
+                {hasDeletePermission && (
+                  <Button
+                    onClick={handleToggleDeleteMode}
+                    className={`bg-destructive hover:bg-destructive-500 text-white flex items-center gap-2 ${
+                      showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
+                    }`}
+                  >
+                    {showDeleteMode ? "Cancel Delete" : "Delete"}
+                  </Button>
+                )}
+                {hasDeletePermission && showDeleteMode && (
+                  <Button
+                    onClick={handleBulkDeleteClick}
+                    className="bg-destructive hover:bg-destructive-500 text-white flex items-center gap-2"
+                    disabled={selectedRows.length === 0}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Confirm Delete
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -956,6 +1185,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
               <Button
                 onClick={handleEditSubmit}
                 className="btn-primary"
+                disabled={!hasUpdatePermission}
               >
                 Save Changes
               </Button>
@@ -1011,15 +1241,17 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                   <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md">
                     <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
                       <TableRow className="border-b border-primary-200/50">
-                        <TableHead className="p-4 text-base font-bold text-primary-900 text-left">
-                          <Checkbox
-                            checked={paginatedInternships.every((item) =>
-                              selectedRows.includes(item._id)
-                            )}
-                            onCheckedChange={handleSelectAll}
-                            className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                          />
-                        </TableHead>
+                        {hasDeletePermission && showDeleteMode && (
+                          <TableHead className="p-4 text-base font-bold text-primary-900 text-left">
+                            <Checkbox
+                              checked={paginatedInternships.every((item) =>
+                                selectedRows.includes(item._id)
+                              )}
+                              onCheckedChange={handleSelectAll}
+                              className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                            />
+                          </TableHead>
+                        )}
                         {alwaysVisibleColumns.map((col) => (
                           <TableHead
                             key={col}
@@ -1053,15 +1285,18 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                               : "bg-primary-25/90"
                           } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-md`}
                         >
-                          <TableCell className="p-4 text-left">
-                            <Checkbox
-                              checked={selectedRows.includes(item._id)}
-                              onCheckedChange={() =>
-                                handleRowSelect(item._id)
-                              }
-                              className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                            />
-                          </TableCell>
+                          {hasDeletePermission && showDeleteMode && (
+                            <TableCell className="p-4 text-left">
+                              <Checkbox
+                                checked={selectedRows.includes(item._id)}
+                                onCheckedChange={() =>
+                                  handleRowSelect(item._id)
+                                }
+                                className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                                disabled={!item._id}
+                              />
+                            </TableCell>
+                          )}
                           <TableCell className="p-4 font-medium text-primary-900 text-left">
                             {item.name}
                           </TableCell>
@@ -1123,6 +1358,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                                 <DropdownMenuItem
                                   className="flex items-center gap-2 p-2 hover:bg-primary-50/80 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
                                   onClick={() => handleEditClick(item)}
+                                  disabled={!hasUpdatePermission}
                                 >
                                   <Edit className="h-4 w-4 text-primary-600" />
                                   Edit
@@ -1132,6 +1368,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                                   onClick={() =>
                                     handleDeleteClick(item._id)
                                   }
+                                  disabled={!hasDeletePermission || !item._id}
                                 >
                                   <Trash2 className="h-4 w-4 text-destructive" />
                                   Delete
@@ -1198,6 +1435,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
             <Button
               onClick={handleConfirmDelete}
               className="btn-destructive"
+              disabled={!hasDeletePermission}
             >
               Delete
             </Button>
@@ -1224,6 +1462,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
               onClick={() => {
                 setIsBulkDeleteModalOpen(false);
                 setSelectedRows([]);
+                setShowDeleteMode(false);
               }}
               className="bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
             >
@@ -1232,6 +1471,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
             <Button
               onClick={handleConfirmBulkDelete}
               className="bg-red-500 hover:bg-red-600 text-white rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+              disabled={!hasDeletePermission}
             >
               Delete
             </Button>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
@@ -68,8 +68,28 @@ function Performance() {
   const [currentPage, setCurrentPage] = useState(1); // Pagination state
   const [rowsPerPage, setRowsPerPage] = useState(10); // Number of rows per page
   const [searchQuery, setSearchQuery] = useState(""); // State for search query
-  const [startDate, setStartDate] = useState(null); // NEW: State for start date
-  const [endDate, setEndDate] = useState(null); // NEW: State for end date
+  const [startDate, setStartDate] = useState(null); // State for start date
+  const [endDate, setEndDate] = useState(null); // State for end date
+  const [userPermissions, setUserPermissions] = useState([]); // State for user permissions
+  const [isLoadingPermissions, setIsLoadingPermissions] = useState(true); // State for permission loading
+  const [permissionError, setPermissionError] = useState(null); // State for permission errors
+  const [hasViewPermission, setHasViewPermission] = useState(false); // State for view permission
+  const [hasCreatePermission, setHasCreatePermission] = useState(false); // State for create permission
+  const [hasUpdatePermission, setHasUpdatePermission] = useState(false); // State for update permission
+  const [hasDeletePermission, setHasDeletePermission] = useState(false); // State for delete permission
+  const tableRef = useRef(null);
+  const navigate = useNavigate();
+
+  // Initialize performanceForm with useForm
+  const performanceForm = useForm({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      name: "",
+      performance: "",
+      projectsDone: 0,
+    },
+  });
+
   // Initialize columnVisibility with localStorage or default columns
   const [columnVisibility, setColumnVisibility] = useState(() => {
     const savedColumns = localStorage.getItem("performanceVisibleColumns");
@@ -86,24 +106,13 @@ function Performance() {
           projectsDone: true,
         };
   });
-  const tableRef = useRef(null);
 
   // Save columnVisibility to localStorage whenever it changes
   useEffect(() => {
     localStorage.setItem("performanceVisibleColumns", JSON.stringify(columnVisibility));
   }, [columnVisibility]);
 
-  // Initialize form for both creating and editing students
-  const performanceForm = useForm({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: "",
-      performance: "",
-      projectsDone: 0,
-    },
-  });
-
-  // NEW: Parse date string in DD/MM/YYYY format
+  // Parse date string in DD/MM/YYYY format
   const parseDateString = (dateString) => {
     if (
       !dateString ||
@@ -114,10 +123,95 @@ function Performance() {
     return new Date(year, month - 1, day);
   };
 
+  // Fetch user permissions
+  const fetchUserPermissions = async (retry = false) => {
+    setIsLoadingPermissions(true);
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        setPermissionError("No authentication token found. Please log in again.");
+        setHasViewPermission(false);
+        setHasCreatePermission(false);
+        setHasUpdatePermission(false);
+        setHasDeletePermission(false);
+        navigate("/login");
+        return false;
+      }
+      const response = await axios.get("http://localhost:5000/api/roles/me", {
+        headers: { Authorization: `Bearer ${token}` },
+        timeout: 10000,
+      });
+      const permissions = response.data.user?.role?.permissions || [];
+      setUserPermissions(permissions);
+      setHasViewPermission(permissions.includes("Performance:View"));
+      setHasCreatePermission(permissions.includes("Performance:Create"));
+      setHasUpdatePermission(permissions.includes("Performance:Update"));
+      setHasDeletePermission(permissions.includes("Performance:Delete"));
+      setPermissionError(null);
+      if (!permissions.includes("Performance:View")) {
+        toast.error("You do not have permission to view performance data.");
+        navigate("/dashboard");
+        return false;
+      }
+      return true;
+    } catch (error) {
+      console.error("Error fetching user permissions:", {
+        message: error.message,
+        status: error.response?.status,
+        data: error.response?.data,
+      });
+      if (error.response?.status === 401 && !retry) {
+        return await refreshTokenAndRetry(fetchUserPermissions);
+      } else if (error.response?.status === 403 || error.response?.status === 401) {
+        setPermissionError(
+          error.response?.status === 403
+            ? "Access denied: Insufficient permissions. Contact admin."
+            : "Session expired. Please log in again."
+        );
+        navigate("/login");
+        return false;
+      } else {
+        setPermissionError("Failed to fetch permissions. Please try again.");
+        toast.error("Failed to fetch permissions.");
+        return false;
+      }
+    } finally {
+      setIsLoadingPermissions(false);
+    }
+  };
+
+  // Refresh token and retry
+  const refreshTokenAndRetry = async (originalRequest) => {
+    try {
+      const oldToken = localStorage.getItem("token");
+      if (!oldToken) throw new Error("No token to refresh");
+      const response = await axios.post(
+        "http://localhost:5000/api/roles/refresh-token",
+        {},
+        { headers: { Authorization: `Bearer ${oldToken}` }, timeout: 10000 }
+      );
+      const newToken = response.data.token;
+      localStorage.setItem("token", newToken);
+      return await originalRequest(true);
+    } catch (error) {
+      console.error("Token refresh failed:", {
+        message: error.message,
+        status: error.response?.status,
+        data: error.response?.data,
+      });
+      setPermissionError("Session expired. Please log in again.");
+      navigate("/login");
+      return false;
+    }
+  };
+
   // Fetch students
   const fetchStudents = async () => {
+    if (!hasViewPermission || isLoadingPermissions || permissionError) return;
     try {
+      const token = localStorage.getItem("token");
       const response = await axios.get("http://localhost:5000/api/performance", {
+        headers: { Authorization: `Bearer ${token}` },
         timeout: 10000,
       });
       let data = response.data.data || [];
@@ -135,18 +229,27 @@ function Performance() {
       setCurrentPage(1); // Reset to first page when data is fetched
     } catch (error) {
       console.error("Error fetching students:", error.message, error.stack);
-      toast.error("Failed to fetch students data.");
+      if (error.response?.status === 401) {
+        const success = await refreshTokenAndRetry(fetchStudents);
+        if (!success) return;
+      } else if (error.response?.status === 403) {
+        toast.error("Access denied: Insufficient permissions to fetch performance data.");
+      } else {
+        toast.error("Failed to fetch students data.");
+      }
     }
   };
 
   // Fetch name suggestions based on input
   const fetchNameSuggestions = async (query) => {
-    if (!query) {
+    if (!query || !hasViewPermission) {
       setNameSuggestions([]);
       return;
     }
     try {
+      const token = localStorage.getItem("token");
       const response = await axios.get(`http://localhost:5000/api/performance?name=${encodeURIComponent(query)}`, {
+        headers: { Authorization: `Bearer ${token}` },
         timeout: 5000,
       });
       const names = [...new Set(response.data.data.map((item) => item.name))].filter((name) =>
@@ -162,8 +265,14 @@ function Performance() {
 
   // Fetch student details based on selected name
   const fetchStudentDetails = async (selectedName) => {
+    if (!hasViewPermission) {
+      toast.error("You do not have permission to view performance data.");
+      return;
+    }
     try {
+      const token = localStorage.getItem("token");
       const response = await axios.get(`http://localhost:5000/api/performance?name=${encodeURIComponent(selectedName)}`, {
+        headers: { Authorization: `Bearer ${token}` },
         timeout: 5000,
       });
       const student = response.data.data.find((item) => item.name === selectedName);
@@ -183,11 +292,17 @@ function Performance() {
     }
   };
 
+  // Fetch permissions on component mount
   useEffect(() => {
-    if (view === "table") {
+    fetchUserPermissions();
+  }, []);
+
+  // Fetch students when permissions are loaded and view permission is granted
+  useEffect(() => {
+    if (hasViewPermission && !isLoadingPermissions && view === "table") {
       fetchStudents();
     }
-  }, [view]);
+  }, [hasViewPermission, isLoadingPermissions, view]);
 
   // Handle table scroll
   const handleScroll = () => {
@@ -200,6 +315,10 @@ function Performance() {
 
   // Handle row selection
   const handleRowSelect = (id) => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete performance data.");
+      return;
+    }
     setSelectedRows((prev) =>
       prev.includes(id) ? prev.filter((rowId) => rowId !== id) : [...prev, id]
     );
@@ -207,6 +326,10 @@ function Performance() {
 
   // Handle select all
   const handleSelectAll = () => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete performance data.");
+      return;
+    }
     const currentPageStudents = filteredStudents.slice(
       (currentPage - 1) * rowsPerPage,
       currentPage * rowsPerPage
@@ -220,6 +343,10 @@ function Performance() {
 
   // Handle bulk delete
   const handleBulkDelete = async () => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete performance data.");
+      return;
+    }
     if (selectedRows.length === 0) {
       toast.error("Please select at least one student to delete.");
       return;
@@ -229,9 +356,19 @@ function Performance() {
 
   // Confirm bulk deletion
   const confirmBulkDelete = async () => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete performance data.");
+      return;
+    }
     try {
+      const token = localStorage.getItem("token");
       await Promise.all(
-        selectedRows.map((id) => axios.delete(`http://localhost:5000/api/performance/${id}`))
+        selectedRows.map((id) =>
+          axios.delete(`http://localhost:5000/api/performance/${id}`, {
+            headers: { Authorization: `Bearer ${token}` },
+            timeout: 10000,
+          })
+        )
       );
       await fetchStudents();
       setSelectedRows([]);
@@ -240,7 +377,14 @@ function Performance() {
       toast.success(`Successfully deleted ${selectedRows.length} student(s)!`);
     } catch (error) {
       console.error("Error deleting bulk students:", error.message, error.stack);
-      toast.error("Failed to delete selected students.");
+      if (error.response?.status === 401) {
+        const success = await refreshTokenAndRetry(confirmBulkDelete);
+        if (!success) return;
+      } else if (error.response?.status === 403) {
+        toast.error("Access denied: Insufficient permissions to delete performance data.");
+      } else {
+        toast.error("Failed to delete selected students.");
+      }
       setShowBulkDeleteDialog(false);
     }
   };
@@ -252,21 +396,40 @@ function Performance() {
 
   // Handle individual delete
   const handleDelete = (studentId) => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete performance data.");
+      return;
+    }
     setDeleteStudentId(studentId);
     setShowDeleteDialog(true);
   };
 
   // Confirm single deletion
   const confirmDelete = async () => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete performance data.");
+      return;
+    }
     try {
-      await axios.delete(`http://localhost:5000/api/performance/${deleteStudentId}`);
+      const token = localStorage.getItem("token");
+      await axios.delete(`http://localhost:5000/api/performance/${deleteStudentId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        timeout: 10000,
+      });
       await fetchStudents();
       setShowDeleteDialog(false);
       setDeleteStudentId(null);
       toast.success("Student deleted successfully!");
     } catch (error) {
       console.error("Error deleting student:", error.message, error.stack);
-      toast.error("Failed to delete student.");
+      if (error.response?.status === 401) {
+        const success = await refreshTokenAndRetry(confirmDelete);
+        if (!success) return;
+      } else if (error.response?.status === 403) {
+        toast.error("Access denied: Insufficient permissions to delete performance data.");
+      } else {
+        toast.error("Failed to delete student.");
+      }
       setShowDeleteDialog(false);
     }
   };
@@ -279,6 +442,10 @@ function Performance() {
 
   // Handle edit button click (from table)
   const handleEdit = (student) => {
+    if (!hasUpdatePermission) {
+      toast.error("You do not have permission to update performance data.");
+      return;
+    }
     setSelectedStudentId(student._id);
     performanceForm.reset({
       name: student.name || "",
@@ -292,6 +459,10 @@ function Performance() {
 
   // Handle create performance button click
   const handleCreatePerformance = () => {
+    if (!hasCreatePermission) {
+      toast.error("You do not have permission to create performance data.");
+      return;
+    }
     performanceForm.reset({
       name: "",
       performance: "",
@@ -305,14 +476,27 @@ function Performance() {
 
   // Handle form submission
   const handleFormSubmit = async (values) => {
+    if (formMode === "create" && !hasCreatePermission) {
+      toast.error("You do not have permission to create performance data.");
+      return;
+    }
+    if (formMode === "edit" && !hasUpdatePermission) {
+      toast.error("You do not have permission to update performance data.");
+      return;
+    }
     try {
       let response;
+      const token = localStorage.getItem("token");
       if (selectedStudentId) {
         // Update existing performance
-        response = await axios.put(`http://localhost:5000/api/performance/${selectedStudentId}`, {
-          performance: values.performance,
-          projectsDone: values.projectsDone,
-        });
+        response = await axios.put(
+          `http://localhost:5000/api/performance/${selectedStudentId}`,
+          {
+            performance: values.performance,
+            projectsDone: values.projectsDone,
+          },
+          { headers: { Authorization: `Bearer ${token}` }, timeout: 10000 }
+        );
       } else {
         // Create new performance
         const student = students.find((s) => s.name === values.name);
@@ -320,45 +504,71 @@ function Performance() {
           toast.error("Selected student not found in database.");
           return;
         }
-        response = await axios.post(`http://localhost:5000/api/performance`, {
-          name: values.name,
-          email: student.email,
-          phoneNo: student.phoneNo,
-          batch: student.batch,
-          startYear: student.startYear,
-          endYear: student.endYear,
-          courseName: student.courseName,
-          skills: student.skills,
-          resume: student.resume,
-          hrRound: student.hrRound,
-          techRound: student.techRound,
-          alignedInternship: student.alignedInternship,
-          companyName: student.companyName,
-          domain: student.domain,
-          hrContact: student.hrContact,
-          internshipstartdate: student.internshipstartdate,
-          internshipenddate: student.internshipenddate,
-          internshipCompletionDate: student.internshipCompletionDate,
-          performance: values.performance,
-          projectsDone: values.projectsDone,
-        });
+        response = await axios.post(
+          `http://localhost:5000/api/performance`,
+          {
+            name: values.name,
+            email: student.email,
+            phoneNo: student.phoneNo,
+            batch: student.batch,
+            startYear: student.startYear,
+            endYear: student.endYear,
+            courseName: student.courseName,
+            skills: student.skills,
+            resume: student.resume,
+            hrRound: student.hrRound,
+            techRound: student.techRound,
+            alignedInternship: student.alignedInternship,
+            companyName: student.companyName,
+            domain: student.domain,
+            hrContact: student.hrContact,
+            internshipstartdate: student.internshipstartdate,
+            internshipenddate: student.internshipenddate,
+            internshipCompletionDate: student.internshipCompletionDate,
+            performance: values.performance,
+            projectsDone: values.projectsDone,
+          },
+          { headers: { Authorization: `Bearer ${token}` }, timeout: 10000 }
+        );
       }
       if (response.data.success) {
         setView("table");
         setSelectedStudentId(null);
         setNameSuggestions([]);
-        toast.success(selectedStudentId ? "Student performance updated successfully!" : "Student performance created successfully!");
+        toast.success(
+          selectedStudentId
+            ? "Student performance updated successfully!"
+            : "Student performance created successfully!"
+        );
+        await fetchStudents();
       } else {
         toast.error(response.data.error || "Failed to process student performance.");
       }
     } catch (error) {
       console.error("Error processing student performance:", error.message, error.stack);
-      toast.error("Failed to process student performance.");
+      if (error.response?.status === 401) {
+        const success = await refreshTokenAndRetry(() =>
+          handleFormSubmit(values)
+        );
+        if (!success) return;
+      } else if (error.response?.status === 403) {
+        toast.error(
+          `Access denied: Insufficient permissions to ${
+            selectedStudentId ? "update" : "create"
+          } performance data.`
+        );
+      } else {
+        toast.error("Failed to process student performance.");
+      }
     }
   };
 
   // Toggle delete mode
   const handleToggleDeleteMode = () => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete performance data.");
+      return;
+    }
     setShowDeleteMode((prev) => !prev);
     setSelectedRows([]);
   };
@@ -398,7 +608,7 @@ function Performance() {
     });
   };
 
-  // NEW: Reset filters
+  // Reset filters
   const handleResetFilters = () => {
     setSearchQuery("");
     setStartDate(null);
@@ -406,7 +616,7 @@ function Performance() {
     setCurrentPage(1);
   };
 
-  // NEW: Filter students based on search query and dates
+  // Filter students based on search query and dates
   const filteredStudents = students.filter((student) => {
     const matchesSearch =
       student.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -432,7 +642,7 @@ function Performance() {
     return matchesSearch && matchesDate;
   });
 
-  // NEW: Update pagination calculations to use filteredStudents
+  // Update pagination calculations to use filteredStudents
   const totalPages = Math.ceil(filteredStudents.length / rowsPerPage);
   const paginatedStudents = filteredStudents.slice(
     (currentPage - 1) * rowsPerPage,
@@ -480,6 +690,45 @@ function Performance() {
     { key: "skills", label: "Skills", minWidth: "100px" },
     { key: "projectsDone", label: "Projects Done", minWidth: "100px" },
   ];
+
+  // Render loading or permission error states
+  if (isLoadingPermissions) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <p className="text-primary-600 font-medium">Loading permissions...</p>
+      </div>
+    );
+  }
+
+  if (permissionError) {
+    return (
+      <div className="flex justify-center items-center h-screen flex-col gap-4">
+        <p className="text-red-500 font-medium">{permissionError}</p>
+        <Button
+          onClick={() => navigate("/login")}
+          className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+        >
+          Go to Login
+        </Button>
+      </div>
+    );
+  }
+
+  if (!hasViewPermission) {
+    return (
+      <div className="flex justify-center items-center h-screen flex-col gap-4">
+        <p className="text-red-500 font-medium">
+          Access denied: You need Performance:View permission to access this page. Contact admin.
+        </p>
+        <Button
+          onClick={() => navigate("/login")}
+          className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+        >
+          Go to Login
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <main className="flex-1 p-2 bg-transparent overflow-auto relative">
@@ -592,63 +841,69 @@ function Performance() {
                   Student Performance
                 </CardTitle>
                 <div className="flex gap-2">
-                  <Button
-                    onClick={handleCreatePerformance}
-                    className="bg-primary text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                  >
-                    <Pencil className="h-4 w-4" />
-                    Create Performance
-                  </Button>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        className="bg-primary text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform cursor-pointer"
-                      >
-                        <Eye className="h-4 w-4" />
-                        View
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-64 bg-white/90 border-primary-200/50 rounded-lg shadow-xl p-4 backdrop-blur-md">
-                      <div className="space-y-2">
-                        <h4 className="text-sm font-semibold text-primary-900">Show Columns</h4>
-                        <div className="flex justify-between">
-                          <Button
-                            variant="link"
-                            className="text-primary-500 hover:text-primary-600 p-0 text-sm"
-                            onClick={handleSelectAllColumns}
-                          >
-                            Select All
-                          </Button>
-                        </div>
-                        <div className="border-t border-primary-200/50 my-2"></div>
-                        {optionalColumns.map((column) => (
-                          <div key={column.key} className="flex items-center gap-2">
-                            <Checkbox
-                              id={column.key}
-                              checked={columnVisibility[column.key]}
-                              onCheckedChange={() => handleColumnToggle(column.key)}
-                              className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                            />
-                            <label
-                              htmlFor={column.key}
-                              className="text-sm text-primary-800 cursor-pointer"
+                  {hasCreatePermission && (
+                    <Button
+                      onClick={handleCreatePerformance}
+                      className="bg-primary text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                    >
+                      <Pencil className="h-4 w-4" />
+                      Create Performance
+                    </Button>
+                  )}
+                  {hasViewPermission && (
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          className="bg-primary text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform cursor-pointer"
+                        >
+                          <Eye className="h-4 w-4" />
+                          View
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-64 bg-white/90 border-primary-200/50 rounded-lg shadow-xl p-4 backdrop-blur-md">
+                        <div className="space-y-2">
+                          <h4 className="text-sm font-semibold text-primary-900">Show Columns</h4>
+                          <div className="flex justify-between">
+                            <Button
+                              variant="link"
+                              className="text-primary-500 hover:text-primary-600 p-0 text-sm"
+                              onClick={handleSelectAllColumns}
                             >
-                              {column.label}
-                            </label>
+                              Select All
+                            </Button>
                           </div>
-                        ))}
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-                  <Button
-                    onClick={handleToggleDeleteMode}
-                    className={`bg-destructive hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
-                      showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
-                    }`}
-                  >
-                    {showDeleteMode ? "Cancel Delete" : "Delete"}
-                  </Button>
-                  {showDeleteMode && (
+                          <div className="border-t border-primary-200/50 my-2"></div>
+                          {optionalColumns.map((column) => (
+                            <div key={column.key} className="flex items-center gap-2">
+                              <Checkbox
+                                id={column.key}
+                                checked={columnVisibility[column.key]}
+                                onCheckedChange={() => handleColumnToggle(column.key)}
+                                className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                              />
+                              <label
+                                htmlFor={column.key}
+                                className="text-sm text-primary-800 cursor-pointer"
+                              >
+                                {column.label}
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  )}
+                  {hasDeletePermission && (
+                    <Button
+                      onClick={handleToggleDeleteMode}
+                      className={`bg-destructive hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                        showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
+                      }`}
+                    >
+                      {showDeleteMode ? "Cancel Delete" : "Delete"}
+                    </Button>
+                  )}
+                  {showDeleteMode && hasDeletePermission && (
                     <Button
                       onClick={handleBulkDelete}
                       className="bg-destructive hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
@@ -685,7 +940,7 @@ function Performance() {
                   <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md w-full table-auto shadow-[0_2px_8px_0_rgba(0,0,0,0.05)]">
                     <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
                       <TableRow className="border-b border-primary-200/50">
-                        {showDeleteMode && (
+                        {showDeleteMode && hasDeletePermission && (
                           <TableHead className="p-4 text-base font-bold text-primary-900 text-center w-[50px]">
                             <Checkbox
                               checked={selectedRows.length === paginatedStudents.length && paginatedStudents.length > 0}
@@ -739,7 +994,7 @@ function Performance() {
                             index % 2 === 0 ? "bg-white/90" : "bg-primary-25/90"
                           } backdrop-blur-sm transform hover:scale-[1.01] hover:shadow-[0_4px_12px_0_rgba(0,0,0,0.05),0_2px_8px_0_rgba(0,0,0,0.03)]`}
                         >
-                          {showDeleteMode && (
+                          {showDeleteMode && hasDeletePermission && (
                             <TableCell className="p-4">
                               <Checkbox
                                 checked={selectedRows.includes(student._id)}
@@ -787,20 +1042,24 @@ function Performance() {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent className="bg-white/90 border-primary-100/50 rounded-xl shadow-xl p-2 backdrop-blur-md animate-in slide-in-from-top">
-                                <DropdownMenuItem
-                                  className="flex items-center gap-2 p-2 hover:bg-blue-100/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-                                  onClick={() => handleEdit(student)}
-                                >
-                                  <Pencil className="h-4 w-4 text-blue-600" />
-                                  Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
-                                  onClick={() => handleDelete(student._id)}
-                                >
-                                  <Trash2 className="h-4 w-4 text-destructive" />
-                                  Delete
-                                </DropdownMenuItem>
+                                {hasUpdatePermission && (
+                                  <DropdownMenuItem
+                                    className="flex items-center gap-2 p-2 hover:bg-blue-100/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                    onClick={() => handleEdit(student)}
+                                  >
+                                    <Pencil className="h-4 w-4 text-blue-600" />
+                                    Edit
+                                  </DropdownMenuItem>
+                                )}
+                                {hasDeletePermission && (
+                                  <DropdownMenuItem
+                                    className="flex items-center gap-2 p-2 hover:bg-destructive/10 rounded-lg cursor-pointer transition-all duration-300 ease-in-out-quart transform hover:scale-105"
+                                    onClick={() => handleDelete(student._id)}
+                                  >
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                    Delete
+                                  </DropdownMenuItem>
+                                )}
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </TableCell>
@@ -945,7 +1204,7 @@ function Performance() {
                               <SelectValue placeholder="Select performance" />
                             </SelectTrigger>
                           </FormControl>
-                          <SelectContent className="bg-white rounded-lg border-primary-200/50">
+                          <SelectContent className="bg-white rounded-lg border,out/50 border-primary-200/50">
                             <SelectItem value="Average">Average</SelectItem>
                             <SelectItem value="Good">Good</SelectItem>
                             <SelectItem value="Excellent">Excellent</SelectItem>

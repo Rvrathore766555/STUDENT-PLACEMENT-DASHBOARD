@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -65,6 +65,14 @@ const PlacementDetails = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
+  const [userPermissions, setUserPermissions] = useState([]);
+  const [isLoadingPermissions, setIsLoadingPermissions] = useState(true);
+  const [permissionError, setPermissionError] = useState(null);
+  const [hasViewPermission, setHasViewPermission] = useState(false);
+  const [hasUpdatePermission, setHasUpdatePermission] = useState(false);
+  const [hasDeletePermission, setHasDeletePermission] = useState(false);
+  const navigate = useNavigate();
+
   const initialVisibleColumns = {
     name: true,
     email: true,
@@ -86,6 +94,7 @@ const PlacementDetails = () => {
     performance: true,
     projectsDone: false,
   };
+
   const [visibleColumns, setVisibleColumns] = useState(() => {
     try {
       const savedColumns = localStorage.getItem("visibleColumns");
@@ -95,8 +104,89 @@ const PlacementDetails = () => {
       return initialVisibleColumns;
     }
   });
+
   const [countryCodes, setCountryCodes] = useState([]);
   const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
+
+  // Fetch user permissions
+  const fetchUserPermissions = async (retry = false) => {
+    setIsLoadingPermissions(true);
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        setPermissionError("No authentication token found. Please log in again.");
+        setHasViewPermission(false);
+        setHasUpdatePermission(false);
+        setHasDeletePermission(false);
+        navigate("/login");
+        return false;
+      }
+      const response = await axios.get(`${API_BASE_URL}/roles/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+        timeout: 10000,
+      });
+      const permissions = response.data.user?.role?.permissions || [];
+      setUserPermissions(permissions);
+      setHasViewPermission(permissions.includes("PlacementDetail:View"));
+      setHasUpdatePermission(permissions.includes("PlacementDetail:Update"));
+      setHasDeletePermission(permissions.includes("PlacementDetail:Delete"));
+      setPermissionError(null);
+      if (!permissions.includes("PlacementDetail:View")) {
+        toast.error("You do not have permission to view placement data.");
+        navigate("/dashboard");
+        return false;
+      }
+      return true;
+    } catch (error) {
+      console.error("Error fetching user permissions:", {
+        message: error.message,
+        status: error.response?.status,
+        data: error.response?.data,
+      });
+      if (error.response?.status === 401 && !retry) {
+        return await refreshTokenAndRetry(fetchUserPermissions);
+      } else if (error.response?.status === 403 || error.response?.status === 401) {
+        setPermissionError(
+          error.response?.status === 403
+            ? "Access denied: Insufficient permissions. Contact admin."
+            : "Session expired. Please log in again."
+        );
+        navigate("/login");
+        return false;
+      } else {
+        setPermissionError("Failed to fetch permissions. Please try again.");
+        toast.error("Failed to fetch permissions.");
+        return false;
+      }
+    } finally {
+      setIsLoadingPermissions(false);
+    }
+  };
+
+  // Refresh token and retry
+  const refreshTokenAndRetry = async (originalRequest) => {
+    try {
+      const oldToken = localStorage.getItem("token");
+      if (!oldToken) throw new Error("No token to refresh");
+      const response = await axios.post(
+        `${API_BASE_URL}/roles/refresh-token`,
+        {},
+        { headers: { Authorization: `Bearer ${oldToken}` }, timeout: 10000 }
+      );
+      const newToken = response.data.token;
+      localStorage.setItem("token", newToken);
+      return await originalRequest(true);
+    } catch (error) {
+      console.error("Token refresh failed:", {
+        message: error.message,
+        status: error.response?.status,
+        data: error.response?.data,
+      });
+      setPermissionError("Session expired. Please log in again.");
+      navigate("/login");
+      return false;
+    }
+  };
 
   useEffect(() => {
     try {
@@ -118,13 +208,23 @@ const PlacementDetails = () => {
   };
 
   const handlePlacementStatusChange = async (placementId, status) => {
+    if (!hasUpdatePermission) {
+      toast.error("You do not have permission to update placement data.");
+      return;
+    }
     try {
       console.log(`Sending PATCH request for placementId: ${placementId}, status: ${status}`);
-      const response = await axios.patch(`${API_BASE_URL}/placements/${placementId}`, {
-        placementStatus: status,
-      }, {
-        headers: { "Content-Type": "application/json" },
-      });
+      const token = localStorage.getItem("token");
+      const response = await axios.patch(
+        `${API_BASE_URL}/placements/${placementId}`,
+        { placementStatus: status },
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
       if (response.status !== 200) {
         throw new Error(`Request failed with status code ${response.status}`);
       }
@@ -140,7 +240,16 @@ const PlacementDetails = () => {
         response: err.response?.data,
         status: err.response?.status,
       });
-      toast.error(`Failed to update placement status: ${err.response?.data?.error || err.message}`);
+      if (err.response?.status === 401) {
+        const success = await refreshTokenAndRetry(() =>
+          handlePlacementStatusChange(placementId, status)
+        );
+        if (!success) return;
+      } else if (err.response?.status === 403) {
+        toast.error("Access denied: Insufficient permissions to update placement data.");
+      } else {
+        toast.error(`Failed to update placement status: ${err.response?.data?.error || err.message}`);
+      }
     }
   };
 
@@ -211,10 +320,14 @@ const PlacementDetails = () => {
   });
 
   const fetchPlacements = async () => {
+    if (!hasViewPermission || isLoadingPermissions || permissionError) return;
     try {
       setLoading(true);
       setError(null);
-      const response = await axios.get(`${API_BASE_URL}/placements`);
+      const token = localStorage.getItem("token");
+      const response = await axios.get(`${API_BASE_URL}/placements`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (response.status !== 200) {
         throw new Error(`Error: ${response.status} - ${response.data.message || "Failed to fetch placements"}`);
       }
@@ -222,14 +335,28 @@ const PlacementDetails = () => {
     } catch (err) {
       setError(err.message);
       console.error("Fetch Error:", err.message);
+      if (err.response?.status === 401) {
+        const success = await refreshTokenAndRetry(fetchPlacements);
+        if (!success) return;
+      } else if (err.response?.status === 403) {
+        toast.error("Access denied: Insufficient permissions to fetch placement data.");
+      } else {
+        toast.error("Failed to fetch placement data.");
+      }
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchPlacements();
+    fetchUserPermissions();
   }, []);
+
+  useEffect(() => {
+    if (hasViewPermission && !isLoadingPermissions) {
+      fetchPlacements();
+    }
+  }, [hasViewPermission, isLoadingPermissions]);
 
   useEffect(() => {
     if (editingPlacement) {
@@ -321,6 +448,10 @@ const PlacementDetails = () => {
   };
 
   const handleToggleDeleteMode = () => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete placement data.");
+      return;
+    }
     try {
       setShowDeleteMode((prev) => !prev);
       setSelectedRows([]);
@@ -331,6 +462,10 @@ const PlacementDetails = () => {
   };
 
   const handleRowSelect = (placementId) => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete placement data.");
+      return;
+    }
     try {
       setSelectedRows((prevRows) =>
         prevRows.includes(placementId)
@@ -344,6 +479,10 @@ const PlacementDetails = () => {
   };
 
   const handleSelectAll = () => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete placement data.");
+      return;
+    }
     try {
       const currentPageIds = currentData.map((placement) => placement._id);
       const allSelectedOnPage = currentPageIds.every((id) => selectedRows.includes(id));
@@ -362,9 +501,17 @@ const PlacementDetails = () => {
   };
 
   const performBulkDelete = async () => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete placement data.");
+      return;
+    }
     try {
+      const token = localStorage.getItem("token");
       const response = await axios.delete(`${API_BASE_URL}/placements`, {
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         data: { ids: selectedRows },
       });
       if (response.status !== 200) {
@@ -377,11 +524,22 @@ const PlacementDetails = () => {
       fetchPlacements();
     } catch (err) {
       console.error("Bulk Delete Error:", err.message);
-      toast.error(err.message);
+      if (err.response?.status === 401) {
+        const success = await refreshTokenAndRetry(performBulkDelete);
+        if (!success) return;
+      } else if (err.response?.status === 403) {
+        toast.error("Access denied: Insufficient permissions to delete placement data.");
+      } else {
+        toast.error(err.message);
+      }
     }
   };
 
   const handleBulkDelete = () => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete placement data.");
+      return;
+    }
     try {
       if (selectedRows.length === 0) {
         toast.error("Please select at least one row to delete");
@@ -421,8 +579,15 @@ const PlacementDetails = () => {
   };
 
   const performDelete = async (placementId) => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete placement data.");
+      return;
+    }
     try {
-      const response = await axios.delete(`${API_BASE_URL}/placements/${placementId}`);
+      const token = localStorage.getItem("token");
+      const response = await axios.delete(`${API_BASE_URL}/placements/${placementId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (response.status !== 200) {
         throw new Error(response.data.error || "Failed to delete placement");
       }
@@ -431,11 +596,22 @@ const PlacementDetails = () => {
       fetchPlacements();
     } catch (err) {
       console.error("Delete Error:", err.message);
-      toast.error(err.message);
+      if (err.response?.status === 401) {
+        const success = await refreshTokenAndRetry(() => performDelete(placementId));
+        if (!success) return;
+      } else if (err.response?.status === 403) {
+        toast.error("Access denied: Insufficient permissions to delete placement data.");
+      } else {
+        toast.error(err.message);
+      }
     }
   };
 
   const handleDelete = (placementId) => {
+    if (!hasDeletePermission) {
+      toast.error("You do not have permission to delete placement data.");
+      return;
+    }
     try {
       toast.custom(
         (t) => (
@@ -471,6 +647,10 @@ const PlacementDetails = () => {
   };
 
   const handleEdit = (placement) => {
+    if (!hasUpdatePermission) {
+      toast.error("You do not have permission to update placement data.");
+      return;
+    }
     try {
       if (!placement) {
         console.error("handleEdit: placement is undefined");
@@ -485,6 +665,10 @@ const PlacementDetails = () => {
   };
 
   const handleUpdatePlacement = async (data) => {
+    if (!hasUpdatePermission) {
+      toast.error("You do not have permission to update placement data.");
+      return;
+    }
     try {
       const transformedData = {
         ...data,
@@ -495,7 +679,14 @@ const PlacementDetails = () => {
         projectsDone: parseInt(data.projectsDone, 10),
         placementStatus: data.placementStatus,
       };
-      const response = await axios.put(`${API_BASE_URL}/placements/${editingPlacement._id}`, transformedData);
+      const token = localStorage.getItem("token");
+      const response = await axios.put(
+        `${API_BASE_URL}/placements/${editingPlacement._id}`,
+        transformedData,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
       if (response.status !== 200) {
         throw new Error(response.data.error || "Failed to update placement");
       }
@@ -506,7 +697,14 @@ const PlacementDetails = () => {
       editForm.reset();
     } catch (err) {
       console.error("Update Error:", err.message);
-      toast.error(err.message);
+      if (err.response?.status === 401) {
+        const success = await refreshTokenAndRetry(() => handleUpdatePlacement(data));
+        if (!success) return;
+      } else if (err.response?.status === 403) {
+        toast.error("Access denied: Insufficient permissions to update placement data.");
+      } else {
+        toast.error(err.message);
+      }
     }
   };
 
@@ -583,6 +781,45 @@ const PlacementDetails = () => {
   const displayedColumns = allColumns.filter(
     (col) => col.mandatory || visibleColumns[col.key]
   );
+
+  // Render loading or permission error states
+  if (isLoadingPermissions) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <p className="text-primary-600 font-medium">Loading permissions...</p>
+      </div>
+    );
+  }
+
+  if (permissionError) {
+    return (
+      <div className="flex justify-center items-center h-screen flex-col gap-4">
+        <p className="text-red-500 font-medium">{permissionError}</p>
+        <Button
+          onClick={() => navigate("/login")}
+          className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+        >
+          Go to Login
+        </Button>
+      </div>
+    );
+  }
+
+  if (!hasViewPermission) {
+    return (
+      <div className="flex justify-center items-center h-screen flex-col gap-4">
+        <p className="text-red-500 font-medium">
+          Access denied: You need PlacementDetail:View permission to access this page. Contact admin.
+        </p>
+        <Button
+          onClick={() => navigate("/login")}
+          className="bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
+        >
+          Go to Login
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <main className="flex-1 p-2 bg-transparent overflow-auto relative">
@@ -977,56 +1214,60 @@ const PlacementDetails = () => {
                 Placement Details
               </CardTitle>
               <div className="flex gap-2">
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      className="btn-primary !text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                    >
-                      <Eye className="h-4 w-4" />
-                      View
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-64 bg-white/90 border border-primary-100/50 rounded-xl shadow-xl p-4 backdrop-blur-md">
-                    <div className="grid gap-2">
-                      <h3 className="text-sm font-semibold text-gray-800">
-                        Toggle Columns
-                      </h3>
+                {hasViewPermission && (
+                  <Popover>
+                    <PopoverTrigger asChild>
                       <Button
-                        variant="link"
-                        className="text-sm text-blue-500 hover:text-blue-600 p-0 justify-start"
-                        onClick={handleSelectAllColumns}
+                        className="btn-primary !text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
                       >
-                        Select All
+                        <Eye className="h-4 w-4" />
+                        View
                       </Button>
-                      {allColumns
-                        .filter((col) => !col.mandatory)
-                        .map((col) => (
-                          <div key={col.key} className="flex items-center gap-2">
-                            <Checkbox
-                              id={col.key}
-                              checked={visibleColumns[col.key]}
-                              onCheckedChange={() => handleColumnToggle(col.key)}
-                              className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                            />
-                            <Label htmlFor={col.key} className="text-sm text-gray-600">
-                              {col.label}
-                            </Label>
-                          </div>
-                        ))}
-                    </div>
-                  </PopoverContent>
-                </Popover>
-                <Button
-                  onClick={handleToggleDeleteMode}
-                  className={`flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
-                    showDeleteMode
-                      ? "bg-gray-300 hover:bg-gray-400 text-gray-800"
-                      : "bg-red-500 hover:bg-red-600 text-white"
-                  }`}
-                >
-                  {showDeleteMode ? "Cancel Delete" : "Delete"}
-                </Button>
-                {showDeleteMode && (
+                    </PopoverTrigger>
+                    <PopoverContent className="w-64 bg-white/90 border border-primary-100/50 rounded-xl shadow-xl p-4 backdrop-blur-md">
+                      <div className="grid gap-2">
+                        <h3 className="text-sm font-semibold text-gray-800">
+                          Toggle Columns
+                        </h3>
+                        <Button
+                          variant="link"
+                          className="text-sm text-blue-500 hover:text-blue-600 p-0 justify-start"
+                          onClick={handleSelectAllColumns}
+                        >
+                          Select All
+                        </Button>
+                        {allColumns
+                          .filter((col) => !col.mandatory)
+                          .map((col) => (
+                            <div key={col.key} className="flex items-center gap-2">
+                              <Checkbox
+                                id={col.key}
+                                checked={visibleColumns[col.key]}
+                                onCheckedChange={() => handleColumnToggle(col.key)}
+                                className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                              />
+                              <Label htmlFor={col.key} className="text-sm text-gray-600">
+                                {col.label}
+                              </Label>
+                            </div>
+                          ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                )}
+                {hasDeletePermission && (
+                  <Button
+                    onClick={handleToggleDeleteMode}
+                    className={`flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
+                      showDeleteMode
+                        ? "bg-gray-300 hover:bg-gray-400 text-gray-800"
+                        : "bg-red-500 hover:bg-red-600 text-white"
+                    }`}
+                  >
+                    {showDeleteMode ? "Cancel Delete" : "Delete"}
+                  </Button>
+                )}
+                {showDeleteMode && hasDeletePermission && (
                   <Button
                     onClick={handleBulkDelete}
                     className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
@@ -1056,7 +1297,7 @@ const PlacementDetails = () => {
               <Table className="border border-primary-100/50 rounded-xl bg-white/90 backdrop-blur-md table-auto w-full">
                 <TableHeader className="sticky top-0 bg-primary-50/80 backdrop-blur-sm">
                   <TableRow className="border-b border-primary-200/50">
-                    {showDeleteMode && (
+                    {showDeleteMode && hasDeletePermission && (
                       <TableHead className="p-4 text-base font-bold text-primary-900 text-left w-[50px]">
                         <Checkbox
                           checked={currentData.every((placement) =>
@@ -1084,7 +1325,7 @@ const PlacementDetails = () => {
                   {loading ? (
                     <TableRow>
                       <TableCell
-                        colSpan={displayedColumns.length + (showDeleteMode ? 2 : 1)}
+                        colSpan={displayedColumns.length + (showDeleteMode && hasDeletePermission ? 2 : 1)}
                         className="p-4 text-left text-primary-600 font-semibold"
                       >
                         Loading...
@@ -1093,7 +1334,7 @@ const PlacementDetails = () => {
                   ) : error ? (
                     <TableRow>
                       <TableCell
-                        colSpan={displayedColumns.length + (showDeleteMode ? 2 : 1)}
+                        colSpan={displayedColumns.length + (showDeleteMode && hasDeletePermission ? 2 : 1)}
                         className="p-4 text-left text-red-500 font-semibold"
                       >
                         {error}
@@ -1108,7 +1349,7 @@ const PlacementDetails = () => {
                   ) : filteredPlacements.length === 0 ? (
                     <TableRow>
                       <TableCell
-                        colSpan={displayedColumns.length + (showDeleteMode ? 2 : 1)}
+                        colSpan={displayedColumns.length + (showDeleteMode && hasDeletePermission ? 2 : 1)}
                         className="p-4 text-left text-primary-600 font-semibold"
                       >
                         No placement records available
@@ -1120,7 +1361,7 @@ const PlacementDetails = () => {
                         key={placement._id}
                         className="border-b border-primary-200/50 hover:bg-primary-50/20 transition-colors duration-150"
                       >
-                        {showDeleteMode && (
+                        {showDeleteMode && hasDeletePermission && (
                           <TableCell className="p-4 text-left">
                             <Checkbox
                               checked={selectedRows.includes(placement._id)}
@@ -1142,6 +1383,7 @@ const PlacementDetails = () => {
                                     ? "bg-green-100 text-green-800"
                                     : "bg-red-100 text-red-800"
                                 }`}
+                                disabled={!hasUpdatePermission}
                               >
                                 <option value="Placed">Placed</option>
                                 <option value="Not Placed">Not Placed</option>
@@ -1177,20 +1419,24 @@ const PlacementDetails = () => {
                                 </Button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent className="bg-white border border-gray-200 rounded-xl shadow-lg">
-                                <DropdownMenuItem
-                                  onClick={() => handleEdit(placement)}
-                                  className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-md"
-                                >
-                                  <Edit className="h-4 w-4" />
-                                  Edit
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => handleDelete(placement._id)}
-                                  className="flex items-center gap-2 p-2 hover:bg-red-50 rounded-md"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                  Delete
-                                </DropdownMenuItem>
+                                {hasUpdatePermission && (
+                                  <DropdownMenuItem
+                                    onClick={() => handleEdit(placement)}
+                                    className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-md"
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                    Edit
+                                  </DropdownMenuItem>
+                                )}
+                                {hasDeletePermission && (
+                                  <DropdownMenuItem
+                                    onClick={() => handleDelete(placement._id)}
+                                    className="flex items-center gap-2 p-2 hover:bg-red-50 rounded-md"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                    Delete
+                                  </DropdownMenuItem>
+                                )}
                               </DropdownMenuContent>
                             </DropdownMenu>
                           ) : (

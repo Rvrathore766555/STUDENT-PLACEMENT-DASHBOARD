@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { MoreVertical, Trash2, ArrowUp, ArrowDown, Pencil, Award, Eye } from "lucide-react";
+import { MoreVertical, Trash2, ArrowUp, ArrowDown, Pencil, Award, Eye, Download } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -36,6 +36,7 @@ import {
   PaginationPageLabel,
 } from "@/components/ui/pagination";
 import SearchBar from "@/components/SearchBar";
+import * as XLSX from "xlsx";
 
 // Form validation schema for both create and edit forms
 const formSchema = z.object({
@@ -121,6 +122,64 @@ function Performance() {
       return null;
     const [day, month, year] = dateString.split("/").map(Number);
     return new Date(year, month - 1, day);
+  };
+
+  // Export table data to Excel
+  const handleExportToExcel = () => {
+    try {
+      // Prepare data for Excel
+      const exportData = filteredStudents.map((item) => ({
+        Name: item.name || "N/A",
+        Email: item.email || "N/A",
+        "Performance Rating": item.performance || "N/A",
+        Internship: item.alignedInternship || "N/A",
+        "Phone Number": item.phoneNo || "N/A",
+        "Start Date": item.internshipstartdate || "N/A",
+        "Completion Date": item.internshipCompletionDate || "N/A",
+        Course: item.courseName || "N/A",
+        "HR Round": item.hrRound || "N/A",
+        "Tech Round": item.techRound || "N/A",
+        Skills: Array.isArray(item.skills) ? item.skills.join(", ") : "N/A",
+        "Projects Done": item.projectsDone !== undefined ? item.projectsDone : "N/A",
+      }));
+
+      // Create a worksheet
+      const worksheet = XLSX.utils.json_to_sheet(exportData);
+
+      // Create a workbook
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Performance");
+
+      // Auto-size columns
+      const maxWidths = Object.keys(exportData[0] || {}).map((key) => ({
+        wch: Math.max(
+          key.length,
+          ...(exportData.map((item) => String(item[key] || "").length))
+        ),
+      }));
+      worksheet["!cols"] = maxWidths;
+
+      // Generate Excel file as a binary string
+      const excelBuffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+
+      // Create a Blob from the buffer
+      const blob = new Blob([excelBuffer], { type: "application/octet-stream" });
+
+      // Create a download link
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "Student_Performance.xlsx";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success("Excel file downloaded successfully!");
+    } catch (error) {
+      console.error("Error exporting to Excel:", error);
+      toast.error("Failed to download Excel file. Please try again.");
+    }
   };
 
   // Fetch user permissions
@@ -850,6 +909,13 @@ function Performance() {
                       Create Performance
                     </Button>
                   )}
+                  <Button
+                    className="bg-green-500 hover:bg-green-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                    onClick={handleExportToExcel}
+                  >
+                    <Download className="h-4 w-4" />
+                    Download as Excel
+                  </Button>
                   {hasViewPermission && (
                     <Popover>
                       <PopoverTrigger asChild>

@@ -22,6 +22,7 @@ import {
   MoreVertical,
   Book,
   Eye,
+  Download,
 } from "lucide-react";
 import {
   Dialog,
@@ -72,6 +73,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { format, isValid } from "date-fns";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import * as XLSX from "xlsx";
 
 function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen, isLoading, error }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -141,6 +143,65 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     { key: "endYear", label: "End Year" },
     { key: "domain", label: "Domain" },
   ];
+
+  const handleExportToExcel = () => {
+    try {
+      // Prepare data for Excel
+      const exportData = internships.map((item) => ({
+        Name: item.name || "N/A",
+        "Email ID": item.email || "N/A",
+        "Phone Number": `${item.phoneCountryCode || ""} ${item.phoneNo || "N/A"}`,
+        Internship: item.alignedInternship || "N/A",
+        Batch: item.batch || "N/A",
+        Course: item.courseName || "N/A",
+        Company: item.companyName || "N/A",
+        Skills: Array.isArray(item.skills) ? item.skills.join(", ") : "N/A",
+        "HR Round": item.hrRound || "N/A",
+        "Tech Round": item.techRound || "N/A",
+        Resume: item.resume ? `http://localhost:5000/${item.resume}` : "N/A",
+        "Start Year": item.startYear || "N/A",
+        "End Year": item.endYear || "N/A",
+        Domain: item.domain || "N/A",
+      }));
+
+      // Create a worksheet
+      const worksheet = XLSX.utils.json_to_sheet(exportData);
+
+      // Create a workbook
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Students");
+
+      // Auto-size columns
+      const maxWidths = Object.keys(exportData[0] || {}).map((key) => ({
+        wch: Math.max(
+          key.length,
+          ...(exportData.map((item) => String(item[key] || "").length))
+        ),
+      }));
+      worksheet["!cols"] = maxWidths;
+
+      // Generate Excel file as a binary string
+      const excelBuffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+
+      // Create a Blob from the buffer
+      const blob = new Blob([excelBuffer], { type: "application/octet-stream" });
+
+      // Create a download link
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "Student_Internships.xlsx";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success("Excel file downloaded successfully!");
+    } catch (error) {
+      console.error("Error exporting to Excel:", error);
+      toast.error("Failed to download Excel file. Please try again.");
+    }
+  };
 
   const refreshTokenAndRetry = async (callback) => {
     try {
@@ -307,15 +368,15 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
           .filter((c) => c.code !== "+00")
           .sort((a, b) => a.country.localeCompare(b.country));
         
-        const indiaIndex = countries.findIndex((c) => c.code === "+91");
-        if (indiaIndex !== -1) {
-          const india = countries.splice(indiaIndex, 1)[0];
-          countries.unshift(india);
-        }
-        
-        setCountryCodes(countries);
-        setPhoneCountryCode("+91");
-      } catch (error) {
+  const indiaIndex = countries.findIndex((c) => c.code === "+91");
+  if (indiaIndex !== -1) {
+    const india = countries.splice(indiaIndex, 1)[0];
+    countries.unshift(india);
+  }
+  
+  setCountryCodes(countries);
+  setPhoneCountryCode("+91");
+} catch (error) {
         console.error("Error fetching countries:", error);
         setCountryCodes([
           { code: "+91", country: "India", phoneLength: 10, pattern: /^[6-9]\d{9}$/ },
@@ -819,6 +880,13 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                   disabled={!hasCreatePermission}
                 >
                   Add Details
+                </Button>
+                <Button
+                  className="bg-green-500 hover:bg-green-600 text-white flex items-center gap-2"
+                  onClick={handleExportToExcel}
+                >
+                  <Download className="h-4 w-4" />
+                  Download
                 </Button>
                 <Popover>
                   <PopoverTrigger asChild>

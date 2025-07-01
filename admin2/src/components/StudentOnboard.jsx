@@ -46,6 +46,7 @@ import {
   Edit,
   Award,
   Eye,
+  Download,
 } from "lucide-react";
 import { format } from "date-fns";
 import {
@@ -75,6 +76,7 @@ import {
 } from "@/components/ui/pagination";
 import { onboardSchema } from "./onboardvalidation";
 import SearchBar from "@/components/SearchBar";
+import * as XLSX from "xlsx";
 
 // Sanitize input to prevent XSS
 const sanitizeInput = (input) => {
@@ -224,6 +226,65 @@ const StudentOnboard = () => {
     { key: "resume", label: "Resume" },
     { key: "hrContact", label: "HR Contact" },
   ];
+
+  const handleExportToExcel = () => {
+    try {
+      // Prepare data for Excel
+      const exportData = filteredStudents.map((item) => ({
+        Name: item.name || "N/A",
+        "Email ID": item.email || "N/A",
+        "Phone Number": item.phoneNo || "N/A",
+        Internship: item.alignedInternship || "N/A",
+        Batch: item.batch || "N/A",
+        Course: item.courseName || "N/A",
+        "Internship Start Date": item.internshipstartdate || "N/A",
+        "Internship Completion": item.isCompleted ? item.internshipenddate || "N/A" : "Not Completed",
+        Company: item.companyName || "N/A",
+        Skills: Array.isArray(item.skills) ? item.skills.join(", ") : "N/A",
+        "HR Round": item.hrRound || "N/A",
+        "Tech Round": item.techRound || "N/A",
+        Resume: item.resume ? `http://localhost:5000/${item.resume}` : "N/A",
+        "HR Contact": item.hrContact || "N/A",
+      }));
+
+      // Create a worksheet
+      const worksheet = XLSX.utils.json_to_sheet(exportData);
+
+      // Create a workbook
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Students");
+
+      // Auto-size columns
+      const maxWidths = Object.keys(exportData[0] || {}).map((key) => ({
+        wch: Math.max(
+          key.length,
+          ...(exportData.map((item) => String(item[key] || "").length))
+        ),
+      }));
+      worksheet["!cols"] = maxWidths;
+
+      // Generate Excel file as a binary string
+      const excelBuffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+
+      // Create a Blob from the buffer
+      const blob = new Blob([excelBuffer], { type: "application/octet-stream" });
+
+      // Create a download link
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "Student_Onboarding.xlsx";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success("Excel file downloaded successfully!");
+    } catch (error) {
+      console.error("Error exporting to Excel:", error);
+      toast.error("Failed to download Excel file. Please try again.");
+    }
+  };
 
   const handleColumnToggle = (columnKey) => {
     setVisibleColumns((prev) => ({
@@ -1223,6 +1284,13 @@ const StudentOnboard = () => {
                       Create Onboard
                     </Button>
                   )}
+                  <Button
+                    className="bg-green-500 hover:bg-green-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                    onClick={handleExportToExcel}
+                  >
+                    <Download className="h-4 w-4" />
+                    Download as Excel
+                  </Button>
                   {userPermissions.includes("StudentOnboard:View") && (
                     <Popover>
                       <PopoverTrigger asChild>

@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,163 +8,62 @@ import {
   CheckCircle,
   Info,
   AlertCircle,
-  X,
-  Trash2,
-  Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import axios from "axios";
-import PropTypes from "prop-types";
-
-const API_BASE_URL = "http://localhost:5000/api";
-const MAX_RETRIES = 2;
-const RETRY_DELAY = 1000; // ms
 
 const NotificationPopover = ({ notifications, setNotifications, hasUpcomingCompletion }) => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("all");
   const [error, setError] = useState(null);
 
-  // Memoized computed values
-  const unreadCount = useMemo(
-    () => notifications.filter((notif) => !notif.isRead).length,
-    [notifications]
-  );
-
-  const filteredNotifications = useMemo(
-    () =>
-      activeTab === "all"
-        ? notifications
-        : notifications.filter((notif) => notif.category === activeTab),
-    [notifications, activeTab]
-  );
-
-  // Retryable API call wrapper
-  const withRetry = useCallback(async (operation, retries = MAX_RETRIES) => {
-    try {
-      return await operation();
-    } catch (err) {
-      if (retries > 0 && (err.code === "ERR_NETWORK" || err.response?.status >= 500)) {
-        await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY));
-        return withRetry(operation, retries - 1);
-      }
-      throw err;
+  const handleNotificationClick = (path) => {
+    if (path) {
+      navigate(path);
     }
-  }, []);
+  };
 
-  const handleMarkAsRead = useCallback(
-    async (id) => {
-      try {
-        await withRetry(() =>
-          axios.patch(
-            `${API_BASE_URL}/notifications/${id}`,
-            { isRead: true },
-            { headers: { "Content-Type": "application/json" } }
-          )
+  const unreadCount = notifications.filter((notif) => !notif.isRead).length;
+
+  const getIconByType = (type) => {
+    switch (type) {
+      case "success":
+        return <CheckCircle className="h-5 w-5 text-green-500" />;
+      case "info":
+        return <Info className="h-5 w-5 text-blue-500" />;
+      case "warning":
+        return <AlertCircle className="h-5 w-5 text-yellow-500" />;
+      default:
+        return <Info className="h-5 w-5 text-blue-500" />;
+    }
+  };
+
+  const getPriorityBadge = (priority) => {
+    switch (priority) {
+      case "high":
+        return (
+          <Badge className="bg-red-100 text-red-600 text-xs">High</Badge>
         );
-        setNotifications((prev) =>
-          prev.map((notif) =>
-            notif.id === id ? { ...notif, isRead: true } : notif
-          )
+      case "medium":
+        return (
+          <Badge className="bg-yellow-100 text-yellow-600 text-xs">
+            Medium
+          </Badge>
         );
-        setError(null);
-      } catch (err) {
-        console.error("Mark as read error:", err.message);
-        setError(
-          err.response?.data?.message ||
-            "Failed to mark notification as read. Please try again."
+      case "low":
+        return (
+          <Badge className="bg-blue-100 text-blue-600 text-xs">Low</Badge>
         );
-      }
-    },
-    [setNotifications, withRetry]
-  );
-
-  const handleMarkAllAsRead = useCallback(async () => {
-    if (!notifications || notifications.length === 0) {
-      setError("No notifications to mark as read.");
-      return;
+      default:
+        return null;
     }
+  };
 
-    try {
-      await withRetry(() =>
-        axios.patch(
-          `${API_BASE_URL}/notifications/mark-all-read`,
-          {},
-          { headers: { "Content-Type": "application/json" } }
-        )
-      );
-      setNotifications((prev) =>
-        prev.map((notif) => ({ ...notif, isRead: true }))
-      );
-      setError(null);
-    } catch (err) {
-      console.error("Mark all as read error:", err.message);
-      setError(
-        err.response?.data?.message ||
-          "Failed to mark all notifications as read. Updating locally."
-      );
-      // Fallback: Update local state to mark all as read
-      setNotifications((prev) =>
-        prev.map((notif) => ({ ...notif, isRead: true }))
-      );
-    }
-  }, [notifications, setNotifications, withRetry]);
-
-  const handleClearAll = useCallback(async () => {
-    if (!notifications || notifications.length === 0) {
-      setError("No notifications to clear.");
-      return;
-    }
-
-    try {
-      await withRetry(() =>
-        axios.delete(`${API_BASE_URL}/notifications`, {
-          headers: { "Content-Type": "application/json" },
-        })
-      );
-      setNotifications([]);
-      setError(null);
-    } catch (err) {
-      console.error("Clear all notifications error:", err.message);
-      setError(
-        err.response?.data?.message ||
-          "Failed to clear notifications. Clearing locally."
-      );
-      // Fallback: Clear notifications locally
-      setNotifications([]);
-    }
-  }, [notifications, setNotifications, withRetry]);
-
-  const handleNotificationClick = useCallback(
-    (path) => {
-      if (path) {
-        navigate(path);
-      }
-    },
-    [navigate]
-  );
-
-  const getIconByType = useCallback((type) => {
-    const icons = {
-      success: <CheckCircle className="h-5 w-5 text-green-500" />,
-      info: <Info className="h-5 w-5 text-blue-500" />,
-      warning: <AlertCircle className="h-5 w-5 text-yellow-500" />,
-    };
-    return icons[type] || <Info className="h-5 w-5 text-blue-500" />;
-  }, []);
-
-  const getPriorityBadge = useCallback((priority) => {
-    const badges = {
-      high: <Badge className="bg-red-100 text-red-600 text-xs">High</Badge>,
-      medium: (
-        <Badge className="bg-yellow-100 text-yellow-600 text-xs">Medium</Badge>
-      ),
-      low: <Badge className="bg-blue-100 text-blue-600 text-xs">Low</Badge>,
-    };
-    return badges[priority] || null;
-  }, []);
+  const filteredNotifications =
+    activeTab === "all"
+      ? notifications
+      : notifications.filter((notif) => notif.category === activeTab);
 
   return (
     <Popover>
@@ -191,54 +90,12 @@ const NotificationPopover = ({ notifications, setNotifications, hasUpcomingCompl
         align="end"
         sideOffset={8}
       >
-        <style jsx>{`
-          .notification-popover-scrollbar::-webkit-scrollbar {
-            width: 6px;
-          }
-          .notification-popover-scrollbar::-webkit-scrollbar-track {
-            background: #f1f5f9;
-            border-radius: 3px;
-          }
-          .notification-popover-scrollbar::-webkit-scrollbar-thumb {
-            background: #a5b4fc;
-            border-radius: 3px;
-          }
-          .notification-popover-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #818cf8;
-          }
-        `}</style>
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Bell className="h-5 w-5 text-[#38bdf8]" />
-              <h4 className="text-lg font-semibold text-slate-800">
-                Notifications
-              </h4>
-            </div>
-            {notifications.length > 0 && (
-              <div className="flex gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-slate-600 hover:text-green-600 hover:bg-green-50 rounded-full"
-                  onClick={handleMarkAllAsRead}
-                  aria-label="Mark all notifications as read"
-                >
-                  <Check className="h-4 w-4" />
-                  <span className="ml-1 text-sm">Mark All Read</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-slate-600 hover:text-red-600 hover:bg-red-50 rounded-full"
-                  onClick={handleClearAll}
-                  aria-label="Clear all notifications"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  <span className="ml-1 text-sm">Clear All</span>
-                </Button>
-              </div>
-            )}
+          <div className="flex items-center gap-2">
+            <Bell className="h-5 w-5 text-[#38bdf8]" />
+            <h4 className="text-lg font-semibold text-slate-800">
+              Notifications
+            </h4>
           </div>
 
           <Tabs
@@ -278,12 +135,11 @@ const NotificationPopover = ({ notifications, setNotifications, hasUpcomingCompl
             </TabsList>
             <TabsContent value={activeTab} className="mt-4">
               <div aria-live="polite" aria-atomic="true">
-                {error && (
+                {error ? (
                   <div className="text-center py-6 text-red-600 font-medium">
-                    {error}
+                    Error: {error}
                   </div>
-                )}
-                {!error && filteredNotifications.length === 0 ? (
+                ) : filteredNotifications.length === 0 ? (
                   <div className="text-center py-6">
                     <p className="text-sm text-slate-500 font-medium">
                       No {activeTab === "all" ? "" : activeTab} notifications
@@ -291,7 +147,7 @@ const NotificationPopover = ({ notifications, setNotifications, hasUpcomingCompl
                     </p>
                   </div>
                 ) : (
-                  <ul className="space-y-3 max-h-64 overflow-y-auto notification-popover-scrollbar">
+                  <ul className="space-y-3 max-h-64 overflow-y-auto custom-scrollbar">
                     <AnimatePresence>
                       {filteredNotifications.map((notification) => (
                         <motion.li
@@ -311,13 +167,6 @@ const NotificationPopover = ({ notifications, setNotifications, hasUpcomingCompl
                           onClick={() =>
                             handleNotificationClick(notification.action?.path)
                           }
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              handleNotificationClick(notification.action?.path);
-                            }
-                          }}
-                          tabIndex={0}
                         >
                           <div className="flex-shrink-0 pt-1">
                             {getIconByType(notification.type)}
@@ -337,33 +186,13 @@ const NotificationPopover = ({ notifications, setNotifications, hasUpcomingCompl
                                 </p>
                                 {getPriorityBadge(notification.priority)}
                               </div>
-                              {!notification.isRead && (
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-5 w-5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-200/50 rounded-full"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleMarkAsRead(notification.id);
-                                  }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter" || e.key === " ") {
-                                      e.stopPropagation();
-                                      handleMarkAsRead(notification.id);
-                                    }
-                                  }}
-                                  aria-label={`Mark ${notification.title} as read`}
-                                >
-                                  <X className="h-4 w-4" />
-                                </Button>
-                              )}
                             </div>
                             <p className="text-xs text-slate-500 mt-1">
-                              {notification.description || "No description available"}
+                              {notification.description}
                             </p>
                             <div className="flex items-center gap-2 mt-1">
                               <p className="text-xs text-slate-400">
-                                {notification.time || "Unknown time"}
+                                {notification.time}
                               </p>
                               {notification.action && (
                                 <Button
@@ -375,14 +204,6 @@ const NotificationPopover = ({ notifications, setNotifications, hasUpcomingCompl
                                     handleNotificationClick(
                                       notification.action.path
                                     );
-                                  }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter" || e.key === " ") {
-                                      e.stopPropagation();
-                                      handleNotificationClick(
-                                        notification.action.path
-                                      );
-                                    }
                                   }}
                                   aria-label={notification.action.label}
                                 >
@@ -405,25 +226,22 @@ const NotificationPopover = ({ notifications, setNotifications, hasUpcomingCompl
   );
 };
 
-NotificationPopover.propTypes = {
-  notifications: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.string.isRequired,
-      title: PropTypes.string.isRequired,
-      description: PropTypes.string,
-      time: PropTypes.string,
-      type: PropTypes.oneOf(["success", "info", "warning"]),
-      category: PropTypes.oneOf(["internship", "placement", "system"]),
-      priority: PropTypes.oneOf(["high", "medium", "low"]),
-      isRead: PropTypes.bool.isRequired,
-      action: PropTypes.shape({
-        label: PropTypes.string,
-        path: PropTypes.string,
-      }),
-    })
-  ).isRequired,
-  setNotifications: PropTypes.func.isRequired,
-  hasUpcomingCompletion: PropTypes.bool.isRequired,
-};
+// Custom scrollbar styles
+const styles = `
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 3px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #a5b4fc;
+    border-radius: 3px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #818cf8;
+  }
+`;
 
 export default NotificationPopover;

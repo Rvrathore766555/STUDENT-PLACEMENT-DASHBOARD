@@ -277,7 +277,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
     StudentDetail: ["Create", "Delete", "Update", "View"],
     StudentOnboard: ["Create", "Delete", "Update", "View"],
     Performance: ["Create", "Delete", "Update", "View"],
-    PlacementDetails: ["Create", "Delete", "Update", "View"],
+    PlacementDetail: ["Create", "Delete", "Update", "View"],
     FinalRecord: ["Create", "Delete", "Update", "View"],
   };
 

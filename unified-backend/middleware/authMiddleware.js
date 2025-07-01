@@ -10,7 +10,18 @@ const methodToAction = {
     DELETE: "Delete",
 };
 
-const authMiddleware = async(req, res, next) => {
+// Mapping of route segments to permission resources
+const routeToResource = {
+    "placements": "PlacementDetail",
+    "students": "StudentDetail",
+    "performance": "Performance",
+    "internships": "Internship",
+    "finials": "FinalRecord",
+    "roles": "Role",
+    "permissions": "Permission",
+};
+
+const authMiddleware = async (req, res, next) => {
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -80,8 +91,11 @@ const authMiddleware = async(req, res, next) => {
 
         const action = methodToAction[req.method.toUpperCase()] || "Unknown";
 
+        // Map the requested route to the correct resource
+        const resource = routeToResource[requestedRoute] || requestedRoute.charAt(0).toUpperCase() + requestedRoute.slice(1);
+
         if (!requiredPermission) {
-            requiredPermission = `${requestedRoute.charAt(0).toUpperCase() + requestedRoute.slice(1)}:${action}`;
+            requiredPermission = `${resource}:${action}`;
         }
 
         console.log("Required permission for path", req.path, ":", requiredPermission);

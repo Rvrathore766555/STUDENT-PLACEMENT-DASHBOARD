@@ -22,7 +22,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { MoreVertical, Trash2, Edit, Eye, Book } from "lucide-react";
+import { MoreVertical, Trash2, Edit, Eye, Book, Download } from "lucide-react";
 import { toast, Toaster } from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,6 +50,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { placementSchema } from "./PlacementValidation";
 import axios from "axios";
 import SearchBar from "@/components/SearchBar";
+import * as XLSX from "xlsx";
 
 const API_BASE_URL = "http://localhost:5000/api";
 
@@ -185,6 +186,71 @@ const PlacementDetails = () => {
       setPermissionError("Session expired. Please log in again.");
       navigate("/login");
       return false;
+    }
+  };
+
+  // Export table data to Excel
+  const handleExportToExcel = () => {
+    try {
+      // Prepare data for Excel
+      const exportData = filteredPlacements.map((item) => ({
+        Name: item.name || "N/A",
+        Email: item.email || "N/A",
+        "Phone Number": item.phoneNo ? `${item.phoneCountryCode || "+91"} ${item.phoneNo}` : "N/A",
+        "Placement Status": item.placementStatus || "Not Placed",
+        Batch: item.batch || "N/A",
+        "Start Year": item.startYear || "N/A",
+        "End Year": item.endYear || "N/A",
+        Course: item.courseName || "N/A",
+        Skills: Array.isArray(item.skills) ? item.skills.join(", ") : "N/A",
+        "HR Round": item.hrRound || "N/A",
+        "Tech Round": item.techRound || "N/A",
+        Internship: item.alignedInternship || "N/A",
+        "Company Name": item.companyName || "N/A",
+        Domain: item.domain || "N/A",
+        "Internship Start Date": item.internshipstartdate || "N/A",
+        "Internship End Date": item.internshipenddate || "N/A",
+        "Internship Completion Date": item.internshipCompletionDate || "N/A",
+        Performance: item.performance || "N/A",
+        "Projects Done": item.projectsDone !== undefined ? item.projectsDone : "N/A",
+      }));
+
+      // Create a worksheet
+      const worksheet = XLSX.utils.json_to_sheet(exportData);
+
+      // Create a workbook
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "PlacementDetails");
+
+      // Auto-size columns
+      const maxWidths = Object.keys(exportData[0] || {}).map((key) => ({
+        wch: Math.max(
+          key.length,
+          ...(exportData.map((item) => String(item[key] || "").length))
+        ),
+      }));
+      worksheet["!cols"] = maxWidths;
+
+      // Generate Excel file as a binary string
+      const excelBuffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+
+      // Create a Blob from the buffer
+      const blob = new Blob([excelBuffer], { type: "application/octet-stream" });
+
+      // Create a download link
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "Placement_Details.xlsx";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success("Excel file downloaded successfully!");
+    } catch (error) {
+      console.error("Error exporting to Excel:", error);
+      toast.error("Failed to download Excel file. Please try again.");
     }
   };
 
@@ -1255,6 +1321,13 @@ const PlacementDetails = () => {
                     </PopoverContent>
                   </Popover>
                 )}
+                <Button
+                  className="bg-green-500 hover:bg-green-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                  onClick={handleExportToExcel}
+                >
+                  <Download className="h-4 w-4" />
+                  Download as Excel
+                </Button>
                 {hasDeletePermission && (
                   <Button
                     onClick={handleToggleDeleteMode}

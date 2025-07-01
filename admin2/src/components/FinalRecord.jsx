@@ -22,7 +22,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { MoreVertical, Trash2, Eye, Book } from "lucide-react";
+import { MoreVertical, Trash2, Eye, Book, Download } from "lucide-react";
 import { Toaster, toast } from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,6 +47,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Link, useNavigate } from "react-router-dom";
 import SearchBar from "@/components/SearchBar";
+import * as XLSX from "xlsx";
 
 const API_BASE_URL = "http://localhost:5000/api";
 
@@ -167,9 +168,71 @@ const FinalRecord = () => {
     });
   };
 
+  // Export table data to Excel
+  const handleExportToExcel = () => {
+    try {
+      // Prepare data for Excel
+      const exportData = filteredRecords.map((record) => ({
+        "Date & Time": record.date && record.time ? `${formatDate(record.date)}, ${record.time}` : "N/A",
+        Name: record.name || "N/A",
+        "Call Response": record.callResponse || "N/A",
+        "Interview Count": record.interviewCount !== undefined ? record.interviewCount : "N/A",
+        "Company Name": record.companyName || "N/A",
+        Batch: record.batchname || "N/A",
+        Remark: record.remark || "N/A",
+        Course: record.courseName || "N/A",
+        Internship: record.alignedInternship || "N/A",
+        "Internship Start Date": record.internshipstartdate || "N/A",
+        "Internship Completion": record.internshipCompletionDate || "N/A",
+        "Company Skills": Array.isArray(record.skills) ? record.skills.join(", ") : "N/A",
+        "HR Round": record.hrRound || "N/A",
+        "Tech Round": record.techRound || "N/A",
+        "Email ID": record.email || "N/A",
+        "Phone Number": record.phoneNo || "N/A",
+      }));
+
+      // Create a worksheet
+      const worksheet = XLSX.utils.json_to_sheet(exportData);
+
+      // Create a workbook
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "FinalRecords");
+
+      // Auto-size columns
+      const maxWidths = Object.keys(exportData[0] || {}).map((key) => ({
+        wch: Math.max(
+          key.length,
+          ...(exportData.map((item) => String(item[key] || "").length))
+        ),
+      }));
+      worksheet["!cols"] = maxWidths;
+
+      // Generate Excel file as a binary string
+      const excelBuffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+
+      // Create a Blob from the buffer
+      const blob = new Blob([excelBuffer], { type: "application/octet-stream" });
+
+      // Create a download link
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "Final_Records.xlsx";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success("Excel file downloaded successfully!");
+    } catch (error) {
+      console.error("Error exporting to Excel:", error);
+      toast.error("Failed to download Excel file. Please try again.");
+    }
+  };
+
   // Define all columns with their display names and keys
   const allColumns = [
-    { key: "dateTime", label: "Date & Time", mandatory: true }, // Combined Date & Time column
+    { key: "dateTime", label: "Date & Time", mandatory: true },
     { key: "name", label: "Name", mandatory: true },
     { key: "callResponse", label: "Call Response", mandatory: true },
     { key: "interviewCount", label: "Interview Count", mandatory: true },
@@ -233,7 +296,7 @@ const FinalRecord = () => {
         setHasViewPermission(permissions.includes("FinalRecord:View"));
         setHasCreatePermission(permissions.includes("FinalRecord:Create"));
         setHasDeletePermission(permissions.includes("FinalRecord:Delete"));
-        setPermissionError(null); // Clear any previous error
+        setPermissionError(null);
         return true;
       } else {
         setPermissionError("Invalid response format or missing permissions data");
@@ -693,12 +756,12 @@ const FinalRecord = () => {
     const day = String(now.getDate()).padStart(2, "0");
     const month = String(now.getMonth() + 1).padStart(2, "0");
     const year = now.getFullYear();
-    const date = `${day}-${month}-${year}`; // Format: DD-MM-YYYY
+    const date = `${day}-${month}-${year}`;
     const hours = now.getHours();
     const minutes = String(now.getMinutes()).padStart(2, "0");
     const ampm = hours >= 12 ? "PM" : "AM";
     const hours12 = hours % 12 || 12;
-    const time = `${hours12}:${minutes} ${ampm}`; // Format: HH:MM AM/PM
+    const time = `${hours12}:${minutes} ${ampm}`;
 
     // Validate custom company name client-side
     if (isCustomCompany && !/^[A-Za-z\s]{3,30}$/.test(data.companyName)) {
@@ -713,7 +776,7 @@ const FinalRecord = () => {
       callResponse: data.callResponse,
       interviewCount: parseInt(data.interviewCount),
       companyName: data.companyName,
-      company: data.companyName, // Ensure company matches companyName
+      company: data.companyName,
       batch: parseInt(placementData.batch || 2023),
       batchname: data.batch,
       startYear: parseInt(placementData.startYear || 2022),
@@ -1000,6 +1063,13 @@ const FinalRecord = () => {
                     </PopoverContent>
                   </Popover>
                   <Button
+                    className="bg-green-500 hover:bg-green-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
+                    onClick={handleExportToExcel}
+                  >
+                    <Download className="h-4 w-4" />
+                    Download as Excel
+                  </Button>
+                  <Button
                     onClick={handleToggleDeleteMode}
                     className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
                       showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
@@ -1124,7 +1194,7 @@ const FinalRecord = () => {
                           />
                           <Button
                             type="button"
-                            onClick  = {handleBackToDropdown}
+                            onClick={handleBackToDropdown}
                             className="bg-gray-300 hover:bg-gray-400 text-gray-800 rounded-xl"
                           >
                             Back to Dropdown

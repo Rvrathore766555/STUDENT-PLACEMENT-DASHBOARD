@@ -45,18 +45,19 @@ const authMiddleware = async(req, res, next) => {
         };
         console.log("Authenticated user permissions:", req.user.role.permissions);
 
-        // ✅ NEW: Skip permission check for superadmin.admin role
+        // Skip permission check for superadmin_admin role
         if (req.user.role.name === "superadmin_admin") {
             console.log("Super admin detected, skipping permission check for path:", req.path);
             return next();
         }
 
-        // ✅ NEW: Skip permission check for root path
+        // Skip permission check for root path
         if (req.path === "/") {
             console.log("Root path / pe permission check skip kar raha hoon");
             return next();
         }
 
+        // Skip permission check for refresh-token routes
         if (req.path === "/refresh-token" || req.path === "/api/roles/refresh-token") {
             console.log("Skipping permission check for /refresh-token");
             return next();
@@ -64,17 +65,17 @@ const authMiddleware = async(req, res, next) => {
 
         let requiredPermission = null;
         let requestedRoute = req.path.split("/")[2] || req.path.split("/")[1];
-        // Handle /api/roles/:id routes by setting requestedRoute to "Roles"
-        if (req.path.startsWith("/api/roles/") && req.path.split("/")[2].match(/^[0-9a-fA-F]{24}$/)) {
-            requestedRoute = "Roles";
-        }
-        if (req.path === "/api/roles/me" || req.path === "/me") {
+
+        // Ensure /api/roles/:id routes use "Role" as the resource, regardless of method
+        if (req.path.startsWith("/api/roles/") && req.path.split("/")[2]?.match(/^[0-9a-fA-F]{24}$/)) {
+            requestedRoute = "Role"; // Explicitly set to "Role" to avoid using ID
+        } else if (req.path === "/api/roles/me" || req.path === "/me") {
             requestedRoute = "Role";
             requiredPermission = "Role:View";
         } else if (req.path.startsWith("/api/roles") && req.method.toUpperCase() === "POST") {
             requiredPermission = "Role:Create";
         } else if (!requestedRoute) {
-            requestedRoute = "students";
+            requestedRoute = "students"; // Default fallback
         }
 
         const action = methodToAction[req.method.toUpperCase()] || "Unknown";
@@ -84,6 +85,12 @@ const authMiddleware = async(req, res, next) => {
         }
 
         console.log("Required permission for path", req.path, ":", requiredPermission);
+
+        // Safeguard: Prevent role ID from being used as permission name
+        if (requiredPermission.match(/^[0-9a-fA-F]{24}:[A-Za-z]+$/)) {
+            console.error("Invalid permission format detected:", requiredPermission);
+            requiredPermission = `Role:${action}`; // Fallback to correct permission
+        }
 
         if (!req.user.role.permissions.includes(requiredPermission)) {
             return res.status(403).json({

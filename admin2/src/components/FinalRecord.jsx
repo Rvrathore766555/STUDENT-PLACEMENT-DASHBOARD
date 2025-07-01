@@ -1067,7 +1067,7 @@ const FinalRecord = () => {
                     onClick={handleExportToExcel}
                   >
                     <Download className="h-4 w-4" />
-                    Download as Excel
+                    Download
                   </Button>
                   <Button
                     onClick={handleToggleDeleteMode}

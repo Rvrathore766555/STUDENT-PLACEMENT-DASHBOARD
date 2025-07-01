@@ -1289,7 +1289,7 @@ const StudentOnboard = () => {
                     onClick={handleExportToExcel}
                   >
                     <Download className="h-4 w-4" />
-                    Download as Excel
+                    Download
                   </Button>
                   {userPermissions.includes("StudentOnboard:View") && (
                     <Popover>

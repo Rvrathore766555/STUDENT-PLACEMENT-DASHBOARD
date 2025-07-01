@@ -60,6 +60,7 @@ const internshipPieChartData = [
   { name: "Total Students", value: 0 },
   { name: "Active Internships", value: 0 },
   { name: "Completed Internships", value: 0 },
+  { name: "Remaining Students", value: 0 },
 ];
 
 const placementPieChartData = [
@@ -484,6 +485,7 @@ function Dashboard({ setIsLoggedIn, children }) {
   const totalInternshipStudents = internships.length;
   const activeInternships = students.filter((s) => !s.isCompleted).length;
   const completedInternships = students.filter((s) => s.isCompleted).length;
+  const remainingStudents = students.length - totalInternshipStudents;
 
   // Log data for debugging
   useEffect(() => {
@@ -491,6 +493,7 @@ function Dashboard({ setIsLoggedIn, children }) {
       totalInternshipStudents,
       activeInternships,
       completedInternships,
+      remainingStudents,
     });
     console.log("Placement Data:", {
       totalStudents,
@@ -504,6 +507,7 @@ function Dashboard({ setIsLoggedIn, children }) {
     { name: "Total Students", value: totalInternshipStudents },
     { name: "Active Internships", value: activeInternships },
     { name: "Completed Internships", value: completedInternships },
+    { name: "Remaining Students", value: remainingStudents },
   ];
 
   const updatedPlacementPieChartData = [

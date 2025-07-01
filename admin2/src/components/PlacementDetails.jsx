@@ -109,6 +109,71 @@ const PlacementDetails = () => {
   const [countryCodes, setCountryCodes] = useState([]);
   const [phoneCountryCode, setPhoneCountryCode] = useState("+91");
 
+  // Export table data to Excel
+  const handleExportToExcel = () => {
+    try {
+      // Prepare data for Excel
+      const exportData = filteredPlacements.map((item) => ({
+        Name: item.name || "N/A",
+        Email: item.email || "N/A",
+        "Phone Number": item.phoneNo ? `${item.phoneCountryCode || "+91"}${item.phoneNo}` : "N/A",
+        "Placement Status": item.placementStatus || "N/A",
+        Batch: item.batch || "N/A",
+        "Start Year": item.startYear || "N/A",
+        "End Year": item.endYear || "N/A",
+        Course: item.courseName || "N/A",
+        Skills: Array.isArray(item.skills) ? item.skills.join(", ") : "N/A",
+        "HR Round": item.hrRound || "N/A",
+        "Tech Round": item.techRound || "N/A",
+        Internship: item.alignedInternship || "N/A",
+        Company: item.companyName || "N/A",
+        Domain: item.domain || "N/A",
+        "Internship Start Date": item.internshipstartdate || "N/A",
+        "Internship End Date": item.internshipenddate || "N/A",
+        "Internship Completion Date": item.internshipCompletionDate || "N/A",
+        Performance: item.performance || "N/A",
+        "Projects Done": item.projectsDone !== undefined ? item.projectsDone : "N/A",
+      }));
+
+      // Create a worksheet
+      const worksheet = XLSX.utils.json_to_sheet(exportData);
+
+      // Create a workbook
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "PlacementDetails");
+
+      // Auto-size columns
+      const maxWidths = Object.keys(exportData[0] || {}).map((key) => ({
+        wch: Math.max(
+          key.length,
+          ...(exportData.map((item) => String(item[key] || "").length))
+        ),
+      }));
+      worksheet["!cols"] = maxWidths;
+
+      // Generate Excel file as a binary string
+      const excelBuffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+
+      // Create a Blob from the buffer
+      const blob = new Blob([excelBuffer], { type: "application/octet-stream" });
+
+      // Create a download link
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "Placement_Details.xlsx";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success("Excel file downloaded successfully!");
+    } catch (error) {
+      console.error("Error exporting to Excel:", error);
+      toast.error("Failed to download Excel file. Please try again.");
+    }
+  };
+
   // Fetch user permissions
   const fetchUserPermissions = async (retry = false) => {
     setIsLoadingPermissions(true);
@@ -127,6 +192,7 @@ const PlacementDetails = () => {
         timeout: 10000,
       });
       const permissions = response.data.user?.role?.permissions || [];
+      console.log("Fetched permissions:", permissions); // Debug log
       setUserPermissions(permissions);
       setHasViewPermission(permissions.includes("PlacementDetail:View"));
       setHasUpdatePermission(permissions.includes("PlacementDetail:Update"));
@@ -137,6 +203,11 @@ const PlacementDetails = () => {
         navigate("/dashboard");
         return false;
       }
+      console.log("Permission states:", { // Debug log
+        hasViewPermission: permissions.includes("PlacementDetail:View"),
+        hasUpdatePermission: permissions.includes("PlacementDetail:Update"),
+        hasDeletePermission: permissions.includes("PlacementDetail:Delete"),
+      });
       return true;
     } catch (error) {
       console.error("Error fetching user permissions:", {
@@ -189,71 +260,6 @@ const PlacementDetails = () => {
     }
   };
 
-  // Export table data to Excel
-  const handleExportToExcel = () => {
-    try {
-      // Prepare data for Excel
-      const exportData = filteredPlacements.map((item) => ({
-        Name: item.name || "N/A",
-        Email: item.email || "N/A",
-        "Phone Number": item.phoneNo ? `${item.phoneCountryCode || "+91"} ${item.phoneNo}` : "N/A",
-        "Placement Status": item.placementStatus || "Not Placed",
-        Batch: item.batch || "N/A",
-        "Start Year": item.startYear || "N/A",
-        "End Year": item.endYear || "N/A",
-        Course: item.courseName || "N/A",
-        Skills: Array.isArray(item.skills) ? item.skills.join(", ") : "N/A",
-        "HR Round": item.hrRound || "N/A",
-        "Tech Round": item.techRound || "N/A",
-        Internship: item.alignedInternship || "N/A",
-        "Company Name": item.companyName || "N/A",
-        Domain: item.domain || "N/A",
-        "Internship Start Date": item.internshipstartdate || "N/A",
-        "Internship End Date": item.internshipenddate || "N/A",
-        "Internship Completion Date": item.internshipCompletionDate || "N/A",
-        Performance: item.performance || "N/A",
-        "Projects Done": item.projectsDone !== undefined ? item.projectsDone : "N/A",
-      }));
-
-      // Create a worksheet
-      const worksheet = XLSX.utils.json_to_sheet(exportData);
-
-      // Create a workbook
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "PlacementDetails");
-
-      // Auto-size columns
-      const maxWidths = Object.keys(exportData[0] || {}).map((key) => ({
-        wch: Math.max(
-          key.length,
-          ...(exportData.map((item) => String(item[key] || "").length))
-        ),
-      }));
-      worksheet["!cols"] = maxWidths;
-
-      // Generate Excel file as a binary string
-      const excelBuffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
-
-      // Create a Blob from the buffer
-      const blob = new Blob([excelBuffer], { type: "application/octet-stream" });
-
-      // Create a download link
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "Placement_Details.xlsx";
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-
-      toast.success("Excel file downloaded successfully!");
-    } catch (error) {
-      console.error("Error exporting to Excel:", error);
-      toast.error("Failed to download Excel file. Please try again.");
-    }
-  };
-
   useEffect(() => {
     try {
       localStorage.setItem("visibleColumns", JSON.stringify(visibleColumns));
@@ -279,7 +285,7 @@ const PlacementDetails = () => {
       return;
     }
     try {
-      console.log(`Sending PATCH request for placementId: ${placementId}, status: ${status}`);
+      console.log(`Sending PATCH request for placementId: ${placementId}, status: ${status}`); // Debug log
       const token = localStorage.getItem("token");
       const response = await axios.patch(
         `${API_BASE_URL}/placements/${placementId}`,
@@ -291,8 +297,9 @@ const PlacementDetails = () => {
           },
         }
       );
+      console.log("PATCH response:", response.data); // Debug log
       if (response.status !== 200) {
-        throw new Error(`Request failed with status code ${response.status}`);
+        throw new Error(`Request failed with status code ${response.status}: ${response.data.error || "Unknown error"}`);
       }
       setPlacements((prevPlacements) =>
         prevPlacements.map((p) =>
@@ -1429,95 +1436,115 @@ const PlacementDetails = () => {
                       </TableCell>
                     </TableRow>
                   ) : (
-                    currentData.map((placement) => (
-                      <TableRow
-                        key={placement._id}
-                        className="border-b border-primary-200/50 hover:bg-primary-50/20 transition-colors duration-150"
-                      >
-                        {showDeleteMode && hasDeletePermission && (
+                    currentData.map((placement) => {
+                      console.log("Rendering placement:", placement); // Debug log
+                      console.log("Permissions for row:", { hasUpdatePermission, hasDeletePermission }); // Debug log
+                      return (
+                        <TableRow
+                          key={placement._id}
+                          className="border-b border-primary-200/50 hover:bg-primary-50/20 transition-colors duration-150"
+                        >
+                          {showDeleteMode && hasDeletePermission && (
+                            <TableCell className="p-4 text-left">
+                              <Checkbox
+                                checked={selectedRows.includes(placement._id)}
+                                onCheckedChange={() => handleRowSelect(placement._id)}
+                                className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
+                              />
+                            </TableCell>
+                          )}
+                          {displayedColumns.map((col) => (
+                            <TableCell key={col.key} className="p-4 text-left">
+                              {col.key === "placementStatus" ? (
+                                hasUpdatePermission ? (
+                                  <select
+                                    value={placement.placementStatus || "Not Placed"}
+                                    onChange={(e) =>
+                                      handlePlacementStatusChange(placement._id, e.target.value)
+                                    }
+                                    className={`border border-primary-300 rounded-md p-1 focus:ring-blue-500 focus:border-blue-500 ${
+                                      placement.placementStatus === "Placed"
+                                        ? "bg-green-100 text-green-800"
+                                        : "bg-red-100 text-red-800"
+                                    }`}
+                                  >
+                                    <option value="Placed">Placed</option>
+                                    <option value="Not Placed">Not Placed</option>
+                                  </select>
+                                ) : (
+                                  <span
+                                    className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                      placement.placementStatus === "Placed"
+                                        ? "bg-green-100 text-green-800"
+                                        : "bg-red-100 text-red-800"
+                                    }`}
+                                  >
+                                    {placement.placementStatus || "Not Placed"}
+                                  </span>
+                                )
+                              ) : col.key === "skills" ? (
+                                placement.skills?.join(", ") || "N/A"
+                              ) : col.key === "projectsDone" ? (
+                                placement.projectsDone || "N/A"
+                              ) : col.key === "performance" ? (
+                                <span
+                                  className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                    placement.performance === "Excellent"
+                                      ? "bg-green-100 text-green-800"
+                                      : "bg-yellow-100 text-yellow-800"
+                                  }`}
+                                >
+                                  {placement.performance || "N/A"}
+                                </span>
+                              ) : (
+                                placement[col.key] || "N/A"
+                              )}
+                            </TableCell>
+                          ))}
                           <TableCell className="p-4 text-left">
-                            <Checkbox
-                              checked={selectedRows.includes(placement._id)}
-                              onCheckedChange={() => handleRowSelect(placement._id)}
-                              className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
-                            />
-                          </TableCell>
-                        )}
-                        {displayedColumns.map((col) => (
-                          <TableCell key={col.key} className="p-4 text-left">
-                            {col.key === "placementStatus" ? (
-                              <select
-                                value={placement.placementStatus || "Not Placed"}
-                                onChange={(e) =>
-                                  handlePlacementStatusChange(placement._id, e.target.value)
-                                }
-                                className={`border border-primary-300 rounded-md p-1 focus:ring-blue-500 focus:border-blue-500 ${
-                                  placement.placementStatus === "Placed"
-                                    ? "bg-green-100 text-green-800"
-                                    : "bg-red-100 text-red-800"
-                                }`}
-                                disabled={!hasUpdatePermission}
-                              >
-                                <option value="Placed">Placed</option>
-                                <option value="Not Placed">Not Placed</option>
-                              </select>
-                            ) : col.key === "skills" ? (
-                              placement.skills?.join(", ") || "N/A"
-                            ) : col.key === "projectsDone" ? (
-                              placement.projectsDone || "N/A"
-                            ) : col.key === "performance" ? (
-                              <span
-                                className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                  placement.performance === "Excellent"
-                                    ? "bg-green-100 text-green-800"
-                                    : "bg-yellow-100 text-yellow-800"
-                                }`}
-                              >
-                                {placement.performance || "N/A"}
-                              </span>
+                            {placement && (hasUpdatePermission || hasDeletePermission) ? (
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    className="hover:bg-primary-50/50 rounded-full p-2 transition-all duration-150"
+                                  >
+                                    <MoreVertical className="h-4 w-4 text-primary-600" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent className="bg-white border border-gray-200 rounded-xl shadow-lg">
+                                  {hasUpdatePermission && (
+                                    <DropdownMenuItem
+                                      onClick={() => handleEdit(placement)}
+                                      className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-md"
+                                    >
+                                      <Edit className="h-4 w-4" />
+                                      Edit
+                                    </DropdownMenuItem>
+                                  )}
+                                  {hasDeletePermission && (
+                                    <DropdownMenuItem
+                                      onClick={() => handleDelete(placement._id)}
+                                      className="flex items-center gap-2 p-2 hover:bg-red-50 rounded-md"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                      Delete
+                                    </DropdownMenuItem>
+                                  )}
+                                  {!(hasUpdatePermission || hasDeletePermission) && (
+                                    <DropdownMenuItem className="p-2 text-gray-500">
+                                      No actions available
+                                    </DropdownMenuItem>
+                                  )}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
                             ) : (
-                              placement[col.key] || "N/A"
+                              <span className="text-gray-500">No actions</span>
                             )}
                           </TableCell>
-                        ))}
-                        <TableCell className="p-4 text-left">
-                          {placement ? (
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  className="hover:bg-primary-50/50 rounded-full p-2 transition-all duration-150"
-                                >
-                                  <MoreVertical className="h-4 w-4 text-primary-600" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent className="bg-white border border-gray-200 rounded-xl shadow-lg">
-                                {hasUpdatePermission && (
-                                  <DropdownMenuItem
-                                    onClick={() => handleEdit(placement)}
-                                    className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-md"
-                                  >
-                                    <Edit className="h-4 w-4" />
-                                    Edit
-                                  </DropdownMenuItem>
-                                )}
-                                {hasDeletePermission && (
-                                  <DropdownMenuItem
-                                    onClick={() => handleDelete(placement._id)}
-                                    className="flex items-center gap-2 p-2 hover:bg-red-50 rounded-md"
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                    Delete
-                                  </DropdownMenuItem>
-                                )}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          ) : (
-                            "N/A"
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))
+                        </TableRow>
+                      );
+                    })
                   )}
                 </TableBody>
               </Table>

@@ -57,7 +57,7 @@ import AdminProfile from "./log-in/admin-profile";
 import axios from "axios";
 
 const internshipPieChartData = [
-     { name: "Active Internship", value: 1 }, // 1 student, 10%
+  { name: "Active Internship", value: 1 }, // 1 student, 10%
   { name: "Completed Internship", value: 2 }, // 2 students, 20%
   { name: "Remaining", value: 7 }, // 7 students, 70%
 ];
@@ -87,6 +87,7 @@ const renderCustomizedLabel = ({
   index,
   data,
 }) => {
+  if (value === 0) return null; // Do not render label if value is 0
   const total = data.reduce((sum, item) => sum + item.value, 0);
   const percent = total > 0 ? (value / total) * 100 : 0;
   const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
@@ -474,32 +475,32 @@ function Dashboard({ setIsLoggedIn, children }) {
   };
 
   // Internship and placement summary calculations
-const totalStudents = placements.length;
-const placedStudents = placements.filter(
-  (p) => p.placementStatus === "Placed"
-).length;
-const notPlacedStudents = placements.filter(
-  (p) => p.placementStatus === "Not Placed"
-).length;
-const totalInternshipStudents = internships.length;
-const activeInternships = students.filter((s) => !s.isCompleted).length;
-const completedInternships = students.filter((s) => s.isCompleted).length;
-const remainingStudents = totalInternshipStudents - activeInternships - completedInternships;
+  const totalStudents = placements.length;
+  const placedStudents = placements.filter(
+    (p) => p.placementStatus === "Placed"
+  ).length;
+  const notPlacedStudents = placements.filter(
+    (p) => p.placementStatus === "Not Placed"
+  ).length;
+  const totalInternshipStudents = internships.length;
+  const activeInternships = students.filter((s) => !s.isCompleted).length;
+  const completedInternships = students.filter((s) => s.isCompleted).length;
+  const remainingStudents = totalInternshipStudents - activeInternships - completedInternships;
 
- // Log data for debugging
-useEffect(() => {
-  console.log("Internship Data:", {
-    totalInternshipStudents,
-    activeInternships,
-    completedInternships,
-    remainingStudents, // Now defined
-  });
-  console.log("Placement Data:", {
-    totalStudents,
-    placedStudents,
-    notPlacedStudents,
-  });
-}, [internships, students, placements]);
+  // Log data for debugging
+  useEffect(() => {
+    console.log("Internship Data:", {
+      totalInternshipStudents,
+      activeInternships,
+      completedInternships,
+      remainingStudents,
+    });
+    console.log("Placement Data:", {
+      totalStudents,
+      placedStudents,
+      notPlacedStudents,
+    });
+  }, [internships, students, placements]);
 
   // Update pie chart data with actual values
   const updatedInternshipPieChartData = [

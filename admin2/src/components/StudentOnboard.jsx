@@ -76,7 +76,7 @@ import {
 } from "@/components/ui/pagination";
 import { onboardSchema } from "./onboardvalidation";
 import SearchBar from "@/components/SearchBar";
-import { exportToExcel } from "../utils/exportToExcel";
+import * as XLSX from "xlsx";
 
 // Sanitize input to prevent XSS
 const sanitizeInput = (input) => {
@@ -245,7 +245,62 @@ const StudentOnboard = () => {
   ];
 
   const handleExportToExcel = () => {
-    exportToExcel(filteredStudents, "Student_Onboarding", columnConfig);
+    try {
+      // Prepare data for Excel
+      const exportData = filteredStudents.map((item) => ({
+        Name: item.name || "N/A",
+        "Email ID": item.email || "N/A",
+        "Phone Number": item.phoneNo || "N/A",
+        Internship: item.alignedInternship || "N/A",
+        Batch: item.batch || "N/A",
+        Course: item.courseName || "N/A",
+        "Internship Start Date": item.internshipstartdate || "N/A",
+        "Internship Completion": item.isCompleted ? formatDateToDDMMYYYY(parseDateString(item.internshipCompletionDate)) || "N/A" : "Not Completed",
+        Company: item.companyName || "N/A",
+        Skills: Array.isArray(item.skills) ? item.skills.join(", ") : "N/A",
+        "HR Round": item.hrRound || "N/A",
+        "Tech Round": item.techRound || "N/A",
+        Resume: item.resume ? `http://localhost:5000/${item.resume}` : "N/A",
+        "HR Contact": item.hrContact || "N/A",
+      }));
+
+      // Create a worksheet
+      const worksheet = XLSX.utils.json_to_sheet(exportData);
+
+      // Create a workbook
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Students");
+
+      // Auto-size columns
+      const maxWidths = Object.keys(exportData[0] || {}).map((key) => ({
+        wch: Math.max(
+          key.length,
+          ...(exportData.map((item) => String(item[key] || "").length))
+        ),
+      }));
+      worksheet["!cols"] = maxWidths;
+
+      // Generate Excel file as a binary string
+      const excelBuffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+
+      // Create a Blob from the buffer
+      const blob = new Blob([excelBuffer], { type: "application/octet-stream" });
+
+      // Create a download link
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "Student_Onboarding.xlsx";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast.success("Excel file downloaded successfully!");
+    } catch (error) {
+      console.error("Error exporting to Excel:", error);
+      toast.error("Failed to download Excel file. Please try again.");
+    }
   };
 
   const handleColumnToggle = (columnKey) => {
@@ -1487,24 +1542,27 @@ const StudentOnboard = () => {
                             <TableCell className="p-4 text-left text-ellipsis overflow-hidden whitespace-nowrap max-w-[120px]">
                               {student.isCompleted ? (
                                 <span className="text-red-600">
-                                  {student.internshipenddate || "N/A"}
+                                  {formatDateToDDMMYYYY(parseDateString(student.internshipCompletionDate)) || "N/A"}
                                 </span>
                               ) : (
-                                <Button
-                                  onClick={() =>
-                                    handleCompleteClick(student._id, index, student)
-                                  }
-                                  disabled={
-                                    student.isCompleted ||
-                                    !userPermissions.includes("StudentOnboard:Update")
-                                  }
-                                  className="px-4 py-3 bg-green-500 hover:bg-green-600 text-white rounded transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm flex flex-col items-center gap-0"
-                                >
-                                  <span>Complete</span>
-                                  <span className="text-sm">
-                                    {student.internshipenddate || "N/A"}
+                                userPermissions.includes("StudentOnboard:Update") ? (
+                                  <Button
+                                    onClick={() =>
+                                      handleCompleteClick(student._id, index, student)
+                                    }
+                                    disabled={student.isCompleted}
+                                    className="px-4 py-3 bg-green-500 hover:bg-green-600 text-white rounded transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm flex flex-col items-center gap-0"
+                                  >
+                                    <span>Complete</span>
+                                    <span className="text-sm">
+                                      {student.internshipenddate || "N/A"}
+                                    </span>
+                                  </Button>
+                                ) : (
+                                  <span className="text-primary-800">
+                                    Not Completed
                                   </span>
-                                </Button>
+                                )
                               )}
                             </TableCell>
                           )}

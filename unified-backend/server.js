@@ -1,4 +1,3 @@
-// unified-backend/server.js
 const express = require("express");
 const dotenv = require("dotenv");
 const cors = require("cors");
@@ -30,27 +29,27 @@ if (!process.env.MONGO_URI) {
 
 connectDB();
 
-const seedPermissions = async () => {
-  const modules = [
-    "StudentDetail",
-    "StudentOnboard",
-    "Performance",
-    "PlacementDetail",
-    "FinalRecord",
-    "Role",
-    "Permission"
-  ];
-  const actions = ["Create", "Delete", "Update", "View"];
-  for (const module of modules) {
-    for (const action of actions) {
-      const name = `${module}:${action}`;
-      const description = `Permission to ${action.toLowerCase()} ${module}`;
-      const existing = await Permission.findOne({ name });
-      if (!existing) {
-        await Permission.create({ name, description, resource: module, action });
-      }
+const seedPermissions = async() => {
+    const modules = [
+        "StudentDetail",
+        "StudentOnboard",
+        "Performance",
+        "PlacementDetail",
+        "FinalRecord",
+        "Role",
+        "Permission"
+    ];
+    const actions = ["Create", "Delete", "Update", "View"];
+    for (const module of modules) {
+        for (const action of actions) {
+            const name = `${module}:${action}`;
+            const description = `Permission to ${action.toLowerCase()} ${module}`;
+            const existing = await Permission.findOne({ name });
+            if (!existing) {
+                await Permission.create({ name, description, resource: module, action });
+            }
+        }
     }
-  }
 };
 
 seedPermissions().catch(console.error);
@@ -83,6 +82,18 @@ app.use("/api/placements", placementRoutes);
 app.use("/api/finials", finialRoutes);
 app.use("/api/roles", roleRoutes);
 app.use("/api/permissions", permissionRoutes);
+
+// New Login Endpoint
+app.post('/api/login', (req, res) => {
+    const { username, password } = req.body;
+    if (!username || !password) {
+        return res.status(400).json({ success: false, error: "Username and password are required" });
+    }
+    // Mock user (replace with database query)
+    const user = { id: 1, username };
+    const accessToken = tokenManager.generateAccessToken(user);
+    res.json({ success: true, accessToken });
+});
 
 app.use((req, res, next) => {
     res.status(404).json({

@@ -90,6 +90,7 @@ const renderCustomizedLabel = ({
   if (value === 0) return null; // Do not render label if value is 0
   const total = data.reduce((sum, item) => sum + item.value, 0);
   const percent = total > 0 ? (value / total) * 100 : 0;
+  if (percent === 0) return null; // Do not render label if percentage is 0
   const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
   const x = cx + radius * Math.cos(-midAngle * RADIAN);
   const y = cy + radius * Math.sin(-midAngle * RADIAN);
@@ -699,7 +700,8 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <div>
                       <Button
                         variant="ghost"
-                        className={`w-full justify-between items-center rounded-xl px-3 py-2 text-slate-800 font-semibold transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-100 hover:shadow-md group relative ${
+                        className={`w-full justify-between items-center rounded-xl px-31
+                        py-2 text-slate-800 font-semibold transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-100 hover:shadow-md group relative ${
                           [
                             "student-details",
                             "fetch-details",
@@ -721,6 +723,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                             isInternshipMenuOpen ? "rotate-180" : ""
                           }`}
                         />
+
                       </Button>
                       {isInternshipMenuOpen && (
                         <ul className="mt-2 space-y-2 pl-6 border-l-2 border-indigo-200/50">
@@ -741,6 +744,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <li>
                             <Button
                               variant="ghost"
+                              necessity
                               className={`w-full justify-start text-slate-800 font-medium transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-50 text-sm py-1.5 group relative ${
                                 selectedView === "fetch-details"
                                   ? "bg-indigo-100 text-slate-900 shadow-inner"
@@ -1286,11 +1290,11 @@ function Dashboard({ setIsLoggedIn, children }) {
                       <div className="text-center text-slate-600">
                         Loading...
                       </div>
-                    ) : error ? (
+                    ) : (error) ? (
                       <div className="text-center text-red-600">
                         Error: {error}
                       </div>
-                    ) : !isInternshipChartValid ? (
+                    ) : (!isInternshipChartValid) ? (
                       <div className="text-center text-slate-600">
                         No internship data available
                       </div>
@@ -1573,7 +1577,7 @@ function Dashboard({ setIsLoggedIn, children }) {
           )}
           {selectedView === "final-record" && (
             <FinalRecord
-              icon={<CheckCircle className="h-6 w-6 text-teal-400" />}
+              icon={<CheckCircle className="h-6 w-6 text-teMHzal-400" />}
             />
           )}
           {selectedView === "role" && <Role />}

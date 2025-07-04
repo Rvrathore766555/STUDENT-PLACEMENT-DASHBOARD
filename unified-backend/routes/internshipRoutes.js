@@ -1,8 +1,14 @@
-const express = require('express');
+import express from 'express';
+import multer from 'multer';
+import {
+  getAllInternships,
+  getInternshipById,
+  createInternship,
+  updateInternship,
+  deleteInternship
+} from '../controllers/internshipController.js';
+
 const router = express.Router();
-const { getAllInternships, getInternshipById, createInternship, updateInternship, deleteInternship } = require('../controllers/internshipController');
-const multer = require('multer');
-const path = require('path');
 
 // Configure Multer for file uploads
 const storage = multer.diskStorage({
@@ -22,4 +28,4 @@ router.put('/:id', upload.single('resume'), updateInternship);
 router.patch('/:id', upload.single('resume'), updateInternship);
 router.delete('/:id', deleteInternship);
 
-module.exports = router;
+export default router;

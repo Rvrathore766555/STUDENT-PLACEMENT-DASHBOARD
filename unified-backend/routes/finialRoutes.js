@@ -1,6 +1,15 @@
-const express = require("express");
+import express from "express";
+import {
+  createFinial,
+  getAllFinials,
+  getFinialById,
+  deleteFinial,
+  bulkDeleteFinials,
+  updateFinial,
+  patchFinial,
+} from "../controllers/finialController.js";
+
 const router = express.Router();
-const { createFinial, getAllFinials, getFinialById, deleteFinial, bulkDeleteFinials, updateFinial, patchFinial } = require("../controllers/finialController");
 
 router.post("/", createFinial);
 router.get("/", getAllFinials);
@@ -10,4 +19,4 @@ router.delete("/", bulkDeleteFinials);
 router.put("/:id", updateFinial);
 router.patch("/:id", patchFinial);
 
-module.exports = router;
+export default router;

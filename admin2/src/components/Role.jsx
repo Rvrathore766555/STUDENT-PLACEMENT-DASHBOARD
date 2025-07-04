@@ -170,7 +170,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
       setHasUpdatePermission(permissions.includes("Role:Update"));
       setHasDeletePermission(permissions.includes("Role:Delete"));
       setPermissionError(null);
-      console.log("Fetched permissions:", permissions); // Debug log
+      console.log("Fetched permissions:", permissions);
       return true;
     } catch (error) {
       console.error("Error fetching permissions:", {
@@ -204,7 +204,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
       const newToken = response.data.data?.token;
       if (!newToken) throw new Error("Failed to refresh token");
       localStorage.setItem("token", newToken);
-      console.log("Refreshed token:", newToken.substring(0, 10) + "..."); // Debug log
+      console.log("Refreshed token:", newToken.substring(0, 10) + "...");
       return await originalRequest(true);
     } catch (error) {
       console.error("Token refresh failed:", {
@@ -316,15 +316,22 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
       return;
     }
     setIsEditingRole(role.id);
+    const formattedPermissions = role.permissions.reduce((acc, perm) => {
+      const [category, action] = perm.split(":");
+      const existingCategory = acc.find((p) => p.category === category);
+      if (existingCategory) {
+        existingCategory.actions.push(action);
+      } else {
+        acc.push({ category, actions: [action] });
+      }
+      return acc;
+    }, []);
     setAddFormData({
       name: role.name,
       email: role.email,
       password: "",
       status: role.status,
-      permissions: role.permissions.map((perm) => ({
-        category: perm.split(":")[0],
-        actions: [perm.split(":")[1]],
-      })),
+      permissions: formattedPermissions,
     });
   };
 
@@ -406,8 +413,8 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
     }
 
     const token = localStorage.getItem("token");
-    console.log("Token:", token.substring(0, 10) + "..."); // Debug log
-    console.log("Has Create Permission:", hasCreatePermission); // Debug log
+    console.log("Token:", token.substring(0, 10) + "...");
+    console.log("Has Create Permission:", hasCreatePermission);
 
     const selectedPermissionNames = addFormData.permissions.flatMap((perm) =>
       perm.actions.map((action) => `${perm.category}:${action}`)

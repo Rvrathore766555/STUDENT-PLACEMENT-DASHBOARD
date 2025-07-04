@@ -73,13 +73,12 @@ const authMiddleware = async(req, res, next) => {
         let requiredPermission = null;
         let requestedRoute = req.path.split("/")[2] || req.path.split("/")[1];
 
-        // Fix: Safely check the route segment and match for a 24-character hex ID
         if (req.path.startsWith("/api/roles/")) {
             const segments = req.path.split("/");
             if (segments.length > 2) {
                 const potentialId = segments[2];
                 if (potentialId && potentialId.match(/^[0-9a-fA-F]{24}$/)) {
-                    requestedRoute = "Role"; // Set to "Role" if ID is detected
+                    requestedRoute = "Role";
                 }
             }
         } else if (req.path === "/api/roles/me" || req.path === "/me") {

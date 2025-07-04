@@ -24,7 +24,7 @@ const clearTokens = () => {
 
 const generateAccessToken = (user) => {
     const token = jwt.sign({ id: user.id, username: user.username }, process.env.JWT_SECRET, {
-        expiresIn: process.env.TOKEN_EXPIRY || '24h', // Use TOKEN_EXPIRY from .env, fallback to 24h
+        expiresIn: process.env.TOKEN_EXPIRY || '24h', // 1 day expiry for access token
     });
     console.log("Generated access token:", token);
     addToken(token);
@@ -33,7 +33,7 @@ const generateAccessToken = (user) => {
 
 const generateRefreshToken = (user) => {
     const token = jwt.sign({ id: user.id, username: user.username }, process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET, {
-        expiresIn: '7d', // 7 days expiry for refresh token (adjustable)
+        expiresIn: '24h', // 1 day expiry for refresh token
     });
     console.log("Generated refresh token:", token);
     addToken(token);

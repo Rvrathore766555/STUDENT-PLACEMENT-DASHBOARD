@@ -83,7 +83,7 @@ app.use("/api/finials", finialRoutes);
 app.use("/api/roles", roleRoutes);
 app.use("/api/permissions", permissionRoutes);
 
-// New Login Endpoint
+// Login Endpoint
 app.post('/api/login', (req, res) => {
     const { username, password } = req.body;
     if (!username || !password) {
@@ -92,7 +92,28 @@ app.post('/api/login', (req, res) => {
     // Mock user (replace with database query)
     const user = { id: 1, username };
     const accessToken = tokenManager.generateAccessToken(user);
-    res.json({ success: true, accessToken });
+    const refreshToken = tokenManager.generateRefreshToken(user);
+    // TODO: Store refreshToken in database or secure storage (e.g., MongoDB)
+    res.json({ success: true, accessToken, refreshToken });
+});
+
+// Refresh Token Endpoint
+app.post('/refresh-token', (req, res) => {
+    const { refreshToken } = req.body;
+    if (!refreshToken) {
+        return res.status(400).json({ success: false, error: "Refresh token is required" });
+    }
+
+    try {
+        const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET);
+        // TODO: Validate refreshToken against stored value in database
+        const user = { id: decoded.id, username: decoded.username };
+        const newAccessToken = tokenManager.generateAccessToken(user);
+        res.json({ success: true, accessToken: newAccessToken });
+    } catch (error) {
+        console.error("Refresh token verification failed:", error.message);
+        return res.status(401).json({ success: false, error: "Invalid or expired refresh token" });
+    }
 });
 
 app.use((req, res, next) => {

@@ -81,9 +81,11 @@ export default function AdminLogin({ setIsLoggedIn }) {
       localStorage.setItem("token", result.token);
       // Save user data to localStorage
       localStorage.setItem("user", JSON.stringify(result.user));
-      console.log("User data saved in localStorage:", result.user); // Debugging log
+      console.log("User data saved in localStorage:", { id: result.user.id, email: result.user.email }); // Debugging log with limited data
       setIsLoggedIn(true); // Update isLoggedIn state
-      console.log("Login successful:", result);
+      if (process.env.NODE_ENV !== 'production') {
+        console.log("Login successful:", { message: result.message, userId: result.user.id }); // Limited log
+      }
       navigate("/dashboard");
     } catch (err) {
       setError(err.message);

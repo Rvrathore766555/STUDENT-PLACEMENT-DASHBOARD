@@ -17,7 +17,7 @@ import roleRoutes from './routes/roleRoutes.js';
 import permissionRoutes from './routes/permissionRoutes.js';
 import finialRoutes from './routes/finialRoutes.js';
 import errorHandler from './middleware/errorHandler.js';
-import tokenManager from './utils/tokenManager.js';
+import * as tokenManager from './utils/tokenManager.js';
 import Permission from './models/Permission.js';
 
 // Handle __dirname in ESM

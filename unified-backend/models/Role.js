@@ -1,55 +1,62 @@
-const mongoose = require("mongoose");
-const bcrypt = require("bcryptjs");
+import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
 
-const roleSchema = new mongoose.Schema({
+const roleSchema = new mongoose.Schema(
+  {
     name: {
-        type: String,
-        required: [true, "Role name is required"],
-        unique: true,
-        trim: true,
-        lowercase: true,
+      type: String,
+      required: [true, "Role name is required"],
+      unique: true,
+      trim: true,
+      lowercase: true,
     },
     email: {
-        type: String,
-        required: [true, "Email is required"],
-        unique: true,
-        trim: true,
-        lowercase: true,
-        match: [/^\S+@\S+\.\S+$/, "Please enter a valid email address"],
+      type: String,
+      required: [true, "Email is required"],
+      unique: true,
+      trim: true,
+      lowercase: true,
+      match: [/^\S+@\S+\.\S+$/, "Please enter a valid email address"],
     },
     password: {
-        type: String,
-        required: [true, "Password is required"],
-        minlength: [6, "Password must be at least 6 characters long"],
+      type: String,
+      required: [true, "Password is required"],
+      minlength: [6, "Password must be at least 6 characters long"],
     },
     status: {
-        type: String,
-        enum: ["active", "inactive"],
-        default: "active",
+      type: String,
+      enum: ["active", "inactive"],
+      default: "active",
     },
     permissions: {
-        type: [mongoose.Schema.Types.ObjectId],
-        ref: 'Permission',
-        default: [],
+      type: [mongoose.Schema.Types.ObjectId],
+      ref: "Permission",
+      default: [],
     },
-}, { timestamps: true });
+  },
+  { timestamps: true }
+);
 
-roleSchema.pre("save", async function(next) {
-    if (!this.password) {
-        return next(new Error("Password is required"));
-    }
-    if (this.isModified("password")) {
-        const salt = await bcrypt.genSalt(10);
-        this.password = await bcrypt.hash(this.password, salt);
-        console.log("Hashed password for role:", this.email);
-    }
-    next();
+roleSchema.pre("save", async function (next) {
+  if (!this.password) {
+    return next(new Error("Password is required"));
+  }
+
+  if (this.isModified("password")) {
+    const salt = await bcrypt.genSalt(10);
+    this.password = await bcrypt.hash(this.password, salt);
+    console.log("Hashed password for role:", this.email);
+  }
+
+  next();
 });
 
-roleSchema.methods.comparePassword = async function(password) {
-    const isMatch = await bcrypt.compare(password, this.password);
-    console.log("Comparing password for email:", this.email, "Match:", isMatch);
-    return isMatch;
+roleSchema.methods.comparePassword = async function (password) {
+  const isMatch = await bcrypt.compare(password, this.password);
+  console.log("Comparing password for email:", this.email, "Match:", isMatch);
+  return isMatch;
 };
 
-module.exports = mongoose.model("Role", roleSchema);
+const Role = mongoose.model("Role", roleSchema);
+
+export default Role;

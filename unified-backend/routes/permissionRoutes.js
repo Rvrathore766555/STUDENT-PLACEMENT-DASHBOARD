@@ -1,14 +1,15 @@
-const express = require("express");
+import express from 'express';
+import { createPermission, getAllPermissions, getPermissionById } from '../controllers/permissionController.js';
+
 const router = express.Router();
-const { createPermission, getAllPermissions, getPermissionById } = require("../controllers/permissionController");
 
 router
-    .route("/")
-    .post(createPermission)
-    .get(getAllPermissions);
+  .route('/')
+  .post(createPermission)
+  .get(getAllPermissions);
 
 router
-    .route("/:id")
-    .get(getPermissionById);
+  .route('/:id')
+  .get(getPermissionById);
 
-module.exports = router;
+export default router;

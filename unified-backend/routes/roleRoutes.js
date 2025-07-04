@@ -1,23 +1,24 @@
-const express = require("express");
-const router = express.Router();
-const {
+import express from 'express';
+import {
   roleLogin,
   refreshToken,
   createRole,
   getCurrentUser,
   getAllRoles,
   updateRole,
-  deleteRole,
-} = require("../controllers/roleController");
-const { authMiddleware, restrictTo } = require("../middleware/authMiddleware");
+  deleteRole
+} from '../controllers/roleController.js';
+import { authMiddleware, restrictTo } from '../middleware/authMiddleware.js';
+
+const router = express.Router();
 
 // Routes
-router.post("/login", roleLogin);
-router.post("/refresh-token", authMiddleware, refreshToken);
-router.post("/", authMiddleware, restrictTo("Role:Create"), createRole);
-router.get("/me", authMiddleware, getCurrentUser);
-router.get("/", authMiddleware, restrictTo("Role:View"), getAllRoles);
-router.put("/:id", authMiddleware, updateRole); // Removed restrictTo("Role:Update")
-router.delete("/:id", authMiddleware, restrictTo("Role:Delete"), deleteRole);
+router.post('/login', roleLogin);
+router.post('/refresh-token', authMiddleware, refreshToken);
+router.post('/', authMiddleware, restrictTo('Role:Create'), createRole);
+router.get('/me', authMiddleware, getCurrentUser);
+router.get('/', authMiddleware, restrictTo('Role:View'), getAllRoles);
+router.put('/:id', authMiddleware, updateRole); // Update without restrictTo as per your original code
+router.delete('/:id', authMiddleware, restrictTo('Role:Delete'), deleteRole);
 
-module.exports = router;
+export default router;

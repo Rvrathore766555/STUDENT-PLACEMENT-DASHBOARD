@@ -1,6 +1,5 @@
-const express = require("express");
-const router = express.Router();
-const {
+import express from 'express';
+import {
     getAllPlacements,
     getPlacementById,
     createPlacement,
@@ -8,14 +7,16 @@ const {
     patchPlacement,
     deletePlacement,
     bulkDeletePlacements
-} = require("../controllers/placementController");
+} from '../controllers/placementController.js';
 
-router.get("/", getAllPlacements);
-router.get("/:id", getPlacementById);
-router.post("/", createPlacement);
-router.put("/:id", updatePlacement);
-router.patch("/:id", patchPlacement);
-router.delete("/:id", deletePlacement);
-router.delete("/", bulkDeletePlacements);
+const router = express.Router();
 
-module.exports = router;
+router.get('/', getAllPlacements);
+router.get('/:id', getPlacementById);
+router.post('/', createPlacement);
+router.put('/:id', updatePlacement);
+router.patch('/:id', patchPlacement);
+router.delete('/:id', deletePlacement);
+router.delete('/', bulkDeletePlacements);
+
+export default router;

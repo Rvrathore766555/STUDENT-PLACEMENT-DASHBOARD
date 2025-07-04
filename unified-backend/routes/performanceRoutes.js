@@ -1,13 +1,14 @@
-const express = require("express");
+import express from 'express';
+import {
+  getAllPerformances,
+  createPerformance,
+  updatePerformance,
+  patchPerformance,
+  deletePerformance,
+  getPerformanceById,
+} from '../controllers/performanceController.js';
+
 const router = express.Router();
-const {
-    getAllPerformances,
-    createPerformance,
-    updatePerformance,
-    patchPerformance,
-    deletePerformance,
-    getPerformanceById, // Added new controller function
-} = require("../controllers/performanceController");
 
 // Define routes for /api/performance
 router.get('/', getAllPerformances); // GET /api/performance
@@ -17,4 +18,4 @@ router.put('/:id', updatePerformance); // PUT /api/performance/:id
 router.patch('/:id', patchPerformance); // PATCH /api/performance/:id
 router.delete('/:id', deletePerformance); // DELETE /api/performance/:id
 
-module.exports = router;
+export default router;

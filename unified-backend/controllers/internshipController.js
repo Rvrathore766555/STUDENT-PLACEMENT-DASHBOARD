@@ -1,10 +1,19 @@
-const Internship = require('../models/Internship');
-const path = require('path');
-const fs = require('fs');
-const { body, validationResult } = require('express-validator');
-const sanitizeHtml = require('sanitize-html');
-const pdfParse = require('pdf-parse');
-const axios = require('axios');
+import Internship from '../models/Internship.js';
+import path from 'path';
+import fs from 'fs';
+import { body, validationResult } from 'express-validator';
+import sanitizeHtml from 'sanitize-html';
+import * as pdfjsLib from 'pdfjs-dist/build/pdf.js'; // Use standard build for Node.js
+import axios from 'axios';
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
+
+// Set pdfjs-dist worker
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs-dist/build/pdf.worker.js';
+
+// Handle __dirname in ESM
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 const sanitizeInput = (input) => {
   if (typeof input === 'string') {
@@ -78,20 +87,25 @@ const validateSkills = (skills) => {
 const checkPDFForMaliciousContent = async (filePath) => {
   try {
     const dataBuffer = fs.readFileSync(filePath);
-    const pdfData = await pdfParse(dataBuffer);
-    const content = pdfData.text.toLowerCase();
+    const pdf = await pdfjsLib.getDocument({ data: dataBuffer }).promise;
+    let content = '';
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const textContent = await page.getTextContent();
+      content += textContent.items.map(item => item.str).join(' ');
+    }
+    content = content.toLowerCase();
 
-    // Enhanced malicious patterns to detect JavaScript and other threats
     const maliciousPatterns = [
       /javascript:/i,
       /eval\(/i,
       /exec\(/i,
       /<script>/i,
-      /app\.alert\(/i, // Detects app.alert specifically
-      /on(click|load|submit|mouse|key)/i, // Event handlers
-      /data:/i, // Data URLs
-      /vbscript:/i, // VBScript
-      /expression\(/i, // CSS expressions
+      /app\.alert\(/i,
+      /on(click|load|submit|mouse|key)/i,
+      /data:/i,
+      /vbscript:/i,
+      /expression\(/i,
     ];
 
     for (const pattern of maliciousPatterns) {
@@ -100,19 +114,19 @@ const checkPDFForMaliciousContent = async (filePath) => {
       }
     }
 
-    // Additional check for embedded objects or streams
-    if (pdfData.info.JS || pdfData.info.JavaScript || content.includes('/js') || content.includes('/javascript')) {
+    const jsActions = await pdf.getJSActions();
+    if (jsActions || content.includes('/js') || content.includes('/javascript')) {
       return { isMalicious: true, message: 'PDF contains embedded JavaScript or suspicious streams' };
     }
 
     return { isMalicious: false };
   } catch (error) {
     console.error('Error parsing PDF:', error);
-    return { isMalicious: true, message: 'Error parsing PDF, rejected for safety' }; // Reject on error for safety
+    return { isMalicious: true, message: 'Error parsing PDF, rejected for safety' };
   }
 };
 
-exports.createInternship = [
+export const createInternship = [
   body('name')
     .trim()
     .notEmpty().withMessage('Name is required')
@@ -225,7 +239,7 @@ exports.createInternship = [
     if (!errors.isEmpty()) {
       console.log('Validation errors:', errors.array());
       if (req.file) {
-        fs.unlinkSync(req.file.path);
+        fs.unlinkSync(path.join(__dirname, req.file.path));
       }
       return res.status(400).json({ errors: errors.array() });
     }
@@ -236,19 +250,19 @@ exports.createInternship = [
       }
 
       if (req.file.mimetype !== 'application/pdf') {
-        fs.unlinkSync(req.file.path);
+        fs.unlinkSync(path.join(__dirname, req.file.path));
         return res.status(400).json({ errors: [{ msg: 'Only PDF files are allowed', param: 'resume' }] });
       }
 
       if (req.file.size > 10 * 1024 * 1024) {
-        fs.unlinkSync(req.file.path);
+        fs.unlinkSync(path.join(__dirname, req.file.path));
         return res.status(400).json({ errors: [{ msg: 'File size should not exceed 10MB', param: 'resume' }] });
       }
 
       // Check for malicious content in the PDF
-      const pdfCheck = await checkPDFForMaliciousContent(req.file.path);
+      const pdfCheck = await checkPDFForMaliciousContent(path.join(__dirname, req.file.path));
       if (pdfCheck.isMalicious) {
-        fs.unlinkSync(req.file.path);
+        fs.unlinkSync(path.join(__dirname, req.file.path));
         return res.status(400).json({ errors: [{ msg: pdfCheck.message, param: 'resume' }] });
       }
 
@@ -276,7 +290,7 @@ exports.createInternship = [
         domain: req.body.domain,
         hrContact: req.body.hrContact || null,
         hrCountryCode: req.body.hrContact ? req.body.hrCountryCode : null,
-        resume: req.file.path,
+        resume: path.join(__dirname, req.file.path),
       });
 
       const internship = new Internship(sanitizedData);
@@ -284,7 +298,7 @@ exports.createInternship = [
       res.status(201).json({ message: 'Internship created successfully', internship });
     } catch (error) {
       if (req.file) {
-        fs.unlinkSync(req.file.path);
+        fs.unlinkSync(path.join(__dirname, req.file.path));
       }
       console.error('Error creating internship:', error);
       res.status(500).json({ message: 'Server error', error: error.message });
@@ -292,7 +306,7 @@ exports.createInternship = [
   },
 ];
 
-exports.getAllInternships = async (req, res) => {
+export const getAllInternships = async (req, res) => {
   try {
     const internships = await Internship.find().sort({ createdAt: -1 });
     res.status(200).json(internships);
@@ -302,7 +316,7 @@ exports.getAllInternships = async (req, res) => {
   }
 };
 
-exports.getInternshipById = async (req, res) => {
+export const getInternshipById = async (req, res) => {
   try {
     const internship = await Internship.findById(req.params.id);
     if (!internship) {
@@ -315,7 +329,7 @@ exports.getInternshipById = async (req, res) => {
   }
 };
 
-exports.updateInternship = [
+export const updateInternship = [
   body('name')
     .trim()
     .notEmpty().withMessage('Name is required')
@@ -428,7 +442,7 @@ exports.updateInternship = [
     if (!errors.isEmpty()) {
       console.log('Validation errors:', errors.array());
       if (req.file) {
-        fs.unlinkSync(req.file.path);
+        fs.unlinkSync(path.join(__dirname, req.file.path));
       }
       return res.status(400).json({ errors: errors.array() });
     }
@@ -437,7 +451,7 @@ exports.updateInternship = [
       const internship = await Internship.findById(req.params.id);
       if (!internship) {
         if (req.file) {
-          fs.unlinkSync(req.file.path);
+          fs.unlinkSync(path.join(__dirname, req.file.path));
         }
         return res.status(404).json({ message: 'Internship not found' });
       }
@@ -445,19 +459,19 @@ exports.updateInternship = [
       let resumePath = internship.resume;
       if (req.file) {
         if (req.file.mimetype !== 'application/pdf') {
-          fs.unlinkSync(req.file.path);
+          fs.unlinkSync(path.join(__dirname, req.file.path));
           return res.status(400).json({ errors: [{ msg: 'Only PDF files are allowed', param: 'resume' }] });
         }
 
         if (req.file.size > 10 * 1024 * 1024) {
-          fs.unlinkSync(req.file.path);
+          fs.unlinkSync(path.join(__dirname, req.file.path));
           return res.status(400).json({ errors: [{ msg: 'File size should not exceed 10MB', param: 'resume' }] });
         }
 
         // Check for malicious content in the PDF
-        const pdfCheck = await checkPDFForMaliciousContent(req.file.path);
+        const pdfCheck = await checkPDFForMaliciousContent(path.join(__dirname, req.file.path));
         if (pdfCheck.isMalicious) {
-          fs.unlinkSync(req.file.path);
+          fs.unlinkSync(path.join(__dirname, req.file.path));
           return res.status(400).json({ errors: [{ msg: pdfCheck.message, param: 'resume' }] });
         }
 
@@ -465,7 +479,7 @@ exports.updateInternship = [
         if (internship.resume && fs.existsSync(internship.resume)) {
           fs.unlinkSync(internship.resume);
         }
-        resumePath = req.file.path;
+        resumePath = path.join(__dirname, req.file.path);
       }
 
       let skills;
@@ -500,7 +514,7 @@ exports.updateInternship = [
       res.status(200).json({ message: 'Internship updated successfully', internship });
     } catch (error) {
       if (req.file) {
-        fs.unlinkSync(req.file.path);
+        fs.unlinkSync(path.join(__dirname, req.file.path));
       }
       console.error('Error updating internship:', error);
       res.status(500).json({ message: 'Server error', error: error.message });
@@ -508,7 +522,7 @@ exports.updateInternship = [
   },
 ];
 
-exports.deleteInternship = async (req, res) => {
+export const deleteInternship = async (req, res) => {
   try {
     const internship = await Internship.findById(req.params.id);
     if (!internship) {

@@ -28,7 +28,7 @@
     "mongoose": "^8.16.1",
     "multer": "^2.0.1",
     "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "^5.3.31",
+    "pdfjs-dist": "^5.3.93",
     "recharts": "^3.0.0",
     "sanitize-html": "^2.17.0",
     "socket.io": "^4.8.1",

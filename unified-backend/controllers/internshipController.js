@@ -3,13 +3,13 @@ import path from 'path';
 import fs from 'fs';
 import { body, validationResult } from 'express-validator';
 import sanitizeHtml from 'sanitize-html';
-import * as pdfjsLib from 'pdfjs-dist/build/pdf.js'; // Use standard build for Node.js
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import axios from 'axios';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
 
 // Set pdfjs-dist worker
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs-dist/build/pdf.worker.js';
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs-dist/legacy/build/pdf.worker.mjs';
 
 // Handle __dirname in ESM
 const __filename = fileURLToPath(import.meta.url);

@@ -700,8 +700,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                     <div>
                       <Button
                         variant="ghost"
-                        className={`w-full justify-between items-center rounded-xl px-31
-                        py-2 text-slate-800 font-semibold transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-100 hover:shadow-md group relative ${
+                        className={`w-full justify-between items-center rounded-xl px-3 py-2 text-slate-800 font-semibold transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-100 hover:shadow-md group relative ${
                           [
                             "student-details",
                             "fetch-details",
@@ -1577,7 +1576,7 @@ function Dashboard({ setIsLoggedIn, children }) {
           )}
           {selectedView === "final-record" && (
             <FinalRecord
-              icon={<CheckCircle className="h-6 w-6 text-teMHzal-400" />}
+              icon={<CheckCircle className="h-6 w-6 text-teal-400" />}
             />
           )}
           {selectedView === "role" && <Role />}

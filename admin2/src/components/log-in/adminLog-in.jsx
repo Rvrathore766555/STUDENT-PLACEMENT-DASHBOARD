@@ -1,3 +1,4 @@
+// adminLog-in.jsx
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -77,14 +78,14 @@ export default function AdminLogin({ setIsLoggedIn }) {
         throw new Error(result.message || "Login failed");
       }
 
-      // Save token to localStorage
+      // Save tokens and user data to localStorage
       localStorage.setItem("token", result.token);
-      // Save user data to localStorage
+      localStorage.setItem("refreshToken", result.refreshToken);
       localStorage.setItem("user", JSON.stringify(result.user));
-      console.log("User data saved in localStorage:", { id: result.user.id, email: result.user.email }); // Debugging log with limited data
-      setIsLoggedIn(true); // Update isLoggedIn state
+      console.log("User data saved in localStorage:", { id: result.user.id, email: result.user.email });
+      setIsLoggedIn(true);
       if (process.env.NODE_ENV !== 'production') {
-        console.log("Login successful:", { message: result.message, userId: result.user.id }); // Limited log
+        console.log("Login successful:", { message: result.message, userId: result.user.id });
       }
       navigate("/dashboard");
     } catch (err) {

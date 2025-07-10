@@ -1,3 +1,4 @@
+// server.js
 import express from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
@@ -6,7 +7,6 @@ import helmet from 'helmet';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
-import jwt from 'jsonwebtoken';
 
 import connectDB from './config/db.js';
 import studentRoutes from './routes/studentRoutes.js';
@@ -96,39 +96,6 @@ app.use('/api/placements', placementRoutes);
 app.use('/api/finials', finialRoutes);
 app.use('/api/roles', roleRoutes);
 app.use('/api/permissions', permissionRoutes);
-
-app.post('/api/login', (req, res) => {
-    const { username, password } = req.body;
-
-    if (!username || !password) {
-        return res.status(400).json({ success: false, error: 'Username and password are required' });
-    }
-
-    const user = { id: 1, username };
-    const accessToken = tokenManager.generateAccessToken(user);
-    const refreshToken = tokenManager.generateRefreshToken(user);
-
-    res.json({ success: true, accessToken, refreshToken });
-});
-
-app.post('/refresh-token', (req, res) => {
-    const { refreshToken } = req.body;
-
-    if (!refreshToken) {
-        return res.status(400).json({ success: false, error: 'Refresh token is required' });
-    }
-
-    try {
-        const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET);
-        const user = { id: decoded.id, username: decoded.username };
-        const newAccessToken = tokenManager.generateAccessToken(user);
-
-        res.json({ success: true, accessToken: newAccessToken });
-    } catch (error) {
-        console.error('Refresh token verification failed:', error.message);
-        res.status(401).json({ success: false, error: 'Invalid or expired refresh token' });
-    }
-});
 
 app.use((req, res) => {
     res.status(404).json({

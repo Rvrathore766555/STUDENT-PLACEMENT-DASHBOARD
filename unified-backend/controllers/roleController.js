@@ -1,3 +1,4 @@
+// roleController.js
 import Role from '../models/Role.js';
 import Permission from '../models/Permission.js';
 import jwt from 'jsonwebtoken';
@@ -23,11 +24,18 @@ export const roleLogin = asyncHandler(async (req, res) => {
     process.env.JWT_SECRET || 'your_jwt_secret',
     { expiresIn }
   );
+  const refreshToken = jwt.sign(
+    { id: user._id, email: user.email, userType: 'role' },
+    process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET || 'your_jwt_secret',
+    { expiresIn: '7d' }
+  );
 
   addToken(token);
+  addToken(refreshToken);
 
   res.status(200).json({
     token,
+    refreshToken,
     user: {
       id: user._id,
       email: user.email,

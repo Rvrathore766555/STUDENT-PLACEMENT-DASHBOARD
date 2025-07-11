@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import NoDataGif from "@/assets/No data.gif";
 import axios from "axios";
 import { toast, Toaster } from "react-hot-toast";
 import {
@@ -997,9 +998,13 @@ function Performance() {
               />
             </div>
             {filteredStudents.length === 0 ? (
-              <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
-                No data available
-              </p>
+              <div className="flex justify-center items-center py-8">
+    <img
+      src={NoDataGif}
+      alt="No Data Available"
+      className="max-w-[300px] w-full h-auto rounded-lg"
+    />
+  </div>
             ) : (
               <>
                 <div className="overflow-x-auto" ref={tableRef} onScroll={handleScroll}>

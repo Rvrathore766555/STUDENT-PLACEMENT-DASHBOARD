@@ -26,6 +26,7 @@ import { MoreVertical, Trash2, Eye, Book, Download } from "lucide-react";
 import { Toaster, toast } from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import NoDataGif from "@/assets/No data.gif";
 import {
   Pagination,
   PaginationContent,
@@ -67,8 +68,12 @@ class ErrorBoundary extends React.Component {
     if (this.state.hasError) {
       return (
         <div className="p-6 text-center">
-          <h2 className="text-xl font-bold text-red-600">Something went wrong.</h2>
-          <p className="text-gray-600 mt-2">{this.state.error?.message || "An unexpected error occurred."}</p>
+          <h2 className="text-xl font-bold text-red-600">
+            Something went wrong.
+          </h2>
+          <p className="text-gray-600 mt-2">
+            {this.state.error?.message || "An unexpected error occurred."}
+          </p>
           <div className="mt-4 flex gap-2 justify-center">
             <Button
               onClick={() => this.setState({ hasError: false, error: null })}
@@ -143,7 +148,14 @@ const FinalRecord = () => {
       remark: "",
     },
   });
-  const { register, watch, setValue, reset, handleSubmit, formState: { errors } } = createForm;
+  const {
+    register,
+    watch,
+    setValue,
+    reset,
+    handleSubmit,
+    formState: { errors },
+  } = createForm;
 
   // Parse date string in DD/MM/YYYY format
   const parseDateString = (dateString) => {
@@ -173,10 +185,14 @@ const FinalRecord = () => {
     try {
       // Prepare data for Excel
       const exportData = filteredRecords.map((record) => ({
-        "Date & Time": record.date && record.time ? `${formatDate(record.date)}, ${record.time}` : "N/A",
+        "Date & Time":
+          record.date && record.time
+            ? `${formatDate(record.date)}, ${record.time}`
+            : "N/A",
         Name: record.name || "N/A",
         "Call Response": record.callResponse || "N/A",
-        "Interview Count": record.interviewCount !== undefined ? record.interviewCount : "N/A",
+        "Interview Count":
+          record.interviewCount !== undefined ? record.interviewCount : "N/A",
         "Company Name": record.companyName || "N/A",
         Batch: record.batchname || "N/A",
         Remark: record.remark || "N/A",
@@ -184,7 +200,9 @@ const FinalRecord = () => {
         Internship: record.alignedInternship || "N/A",
         "Internship Start Date": record.internshipstartdate || "N/A",
         "Internship Completion": record.internshipCompletionDate || "N/A",
-        "Company Skills": Array.isArray(record.skills) ? record.skills.join(", ") : "N/A",
+        "Company Skills": Array.isArray(record.skills)
+          ? record.skills.join(", ")
+          : "N/A",
         "HR Round": record.hrRound || "N/A",
         "Tech Round": record.techRound || "N/A",
         "Email ID": record.email || "N/A",
@@ -202,16 +220,21 @@ const FinalRecord = () => {
       const maxWidths = Object.keys(exportData[0] || {}).map((key) => ({
         wch: Math.max(
           key.length,
-          ...(exportData.map((item) => String(item[key] || "").length))
+          ...exportData.map((item) => String(item[key] || "").length)
         ),
       }));
       worksheet["!cols"] = maxWidths;
 
       // Generate Excel file as a binary string
-      const excelBuffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+      const excelBuffer = XLSX.write(workbook, {
+        bookType: "xlsx",
+        type: "array",
+      });
 
       // Create a Blob from the buffer
-      const blob = new Blob([excelBuffer], { type: "application/octet-stream" });
+      const blob = new Blob([excelBuffer], {
+        type: "application/octet-stream",
+      });
 
       // Create a download link
       const url = window.URL.createObjectURL(blob);
@@ -241,8 +264,16 @@ const FinalRecord = () => {
     { key: "remark", label: "Remark", mandatory: true },
     { key: "courseName", label: "Course", mandatory: false },
     { key: "alignedInternship", label: "Internship", mandatory: false },
-    { key: "internshipstartdate", label: "Internship Start Date", mandatory: false },
-    { key: "internshipCompletionDate", label: "Internship Completion", mandatory: false },
+    {
+      key: "internshipstartdate",
+      label: "Internship Start Date",
+      mandatory: false,
+    },
+    {
+      key: "internshipCompletionDate",
+      label: "Internship Completion",
+      mandatory: false,
+    },
     { key: "skills", label: "Company Skills", mandatory: false },
     { key: "hrRound", label: "HR Round", mandatory: false },
     { key: "techRound", label: "Tech Round", mandatory: false },
@@ -278,7 +309,9 @@ const FinalRecord = () => {
         if (response.status === 401) {
           return await refreshTokenAndRetry(fetchUserPermissions);
         } else if (response.status === 403) {
-          setPermissionError("Access denied: Insufficient permissions. Contact admin.");
+          setPermissionError(
+            "Access denied: Insufficient permissions. Contact admin."
+          );
           setHasViewPermission(false);
           setHasCreatePermission(false);
           setHasDeletePermission(false);
@@ -291,7 +324,12 @@ const FinalRecord = () => {
       const data = await response.json();
       console.log("API Response:", JSON.stringify(data, null, 2));
 
-      if (data.success && data.user && data.user.role && Array.isArray(data.user.role.permissions)) {
+      if (
+        data.success &&
+        data.user &&
+        data.user.role &&
+        Array.isArray(data.user.role.permissions)
+      ) {
         const permissions = data.user.role.permissions;
         setHasViewPermission(permissions.includes("FinalRecord:View"));
         setHasCreatePermission(permissions.includes("FinalRecord:Create"));
@@ -299,7 +337,9 @@ const FinalRecord = () => {
         setPermissionError(null);
         return true;
       } else {
-        setPermissionError("Invalid response format or missing permissions data");
+        setPermissionError(
+          "Invalid response format or missing permissions data"
+        );
         setHasViewPermission(false);
         setHasCreatePermission(false);
         setHasDeletePermission(false);
@@ -320,12 +360,15 @@ const FinalRecord = () => {
   // Refresh token and retry the original request
   const refreshTokenAndRetry = async (originalRequest) => {
     try {
-      const refreshResponse = await fetch(`${API_BASE_URL}/roles/refresh-token`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
+      const refreshResponse = await fetch(
+        `${API_BASE_URL}/roles/refresh-token`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        }
+      );
 
       if (!refreshResponse.ok) {
         const errorData = await refreshResponse.json();
@@ -387,7 +430,9 @@ const FinalRecord = () => {
             const success = await refreshTokenAndRetry(fetchRecords);
             if (!success) return;
           } else if (response.status === 403) {
-            toast.error("Access denied: Insufficient permissions to view records.");
+            toast.error(
+              "Access denied: Insufficient permissions to view records."
+            );
             return;
           }
           throw new Error("Failed to fetch records");
@@ -427,7 +472,9 @@ const FinalRecord = () => {
           : false);
 
       const recordStartDate = parseDateString(record.internshipstartdate);
-      const recordCompletionDate = parseDateString(record.internshipCompletionDate);
+      const recordCompletionDate = parseDateString(
+        record.internshipCompletionDate
+      );
 
       let matchesDate = true;
       if (startDate && recordStartDate) {
@@ -526,9 +573,13 @@ const FinalRecord = () => {
         return;
       }
       const currentPageIds = currentData.map((record) => record._id);
-      const allSelectedOnPage = currentPageIds.every((id) => selectedRows.includes(id));
+      const allSelectedOnPage = currentPageIds.every((id) =>
+        selectedRows.includes(id)
+      );
       if (allSelectedOnPage) {
-        setSelectedRows((prev) => prev.filter((id) => !currentPageIds.includes(id)));
+        setSelectedRows((prev) =>
+          prev.filter((id) => !currentPageIds.includes(id))
+        );
       } else {
         setSelectedRows((prev) => [
           ...prev,
@@ -562,14 +613,18 @@ const FinalRecord = () => {
           const success = await refreshTokenAndRetry(handleBulkDelete);
           if (!success) return;
         } else if (response.status === 403) {
-          toast.error("Access denied: Insufficient permissions to delete records.");
+          toast.error(
+            "Access denied: Insufficient permissions to delete records."
+          );
           return;
         }
         throw new Error("Failed to delete records");
       }
       const data = await response.json();
       if (data.success) {
-        setRecords(records.filter((record) => !selectedRows.includes(record._id)));
+        setRecords(
+          records.filter((record) => !selectedRows.includes(record._id))
+        );
         setSelectedRows([]);
         setShowDeleteMode(false);
         setCurrentPage(1);
@@ -599,10 +654,14 @@ const FinalRecord = () => {
       });
       if (!response.ok) {
         if (response.status === 401) {
-          const success = await refreshTokenAndRetry(() => handleDelete(recordId));
+          const success = await refreshTokenAndRetry(() =>
+            handleDelete(recordId)
+          );
           if (!success) return;
         } else if (response.status === 403) {
-          toast.error("Access denied: Insufficient permissions to delete records.");
+          toast.error(
+            "Access denied: Insufficient permissions to delete records."
+          );
           return;
         }
         throw new Error("Failed to delete record");
@@ -652,10 +711,14 @@ const FinalRecord = () => {
         });
         if (!response.ok) {
           if (response.status === 401) {
-            const success = await refreshTokenAndRetry(() => handleNameInputChange({ target: { value } }));
+            const success = await refreshTokenAndRetry(() =>
+              handleNameInputChange({ target: { value } })
+            );
             if (!success) return;
           } else if (response.status === 403) {
-            toast.error("Access denied: Insufficient permissions to fetch placements.");
+            toast.error(
+              "Access denied: Insufficient permissions to fetch placements."
+            );
             return;
           }
           throw new Error("Failed to fetch placements");
@@ -663,7 +726,9 @@ const FinalRecord = () => {
         const data = await response.json();
         if (data.success && Array.isArray(data.data)) {
           const filteredSuggestions = data.data
-            .filter((placement) => placement.name.toLowerCase().includes(value.toLowerCase()))
+            .filter((placement) =>
+              placement.name.toLowerCase().includes(value.toLowerCase())
+            )
             .map((placement) => placement.name);
           setNameSuggestions(filteredSuggestions);
           setShowSuggestions(true);
@@ -693,10 +758,14 @@ const FinalRecord = () => {
       });
       if (!response.ok) {
         if (response.status === 401) {
-          const success = await refreshTokenAndRetry(() => handleNameSelect(selectedName));
+          const success = await refreshTokenAndRetry(() =>
+            handleNameSelect(selectedName)
+          );
           if (!success) return;
         } else if (response.status === 403) {
-          toast.error("Access denied: Insufficient permissions to fetch placement details.");
+          toast.error(
+            "Access denied: Insufficient permissions to fetch placement details."
+          );
           return;
         }
         throw new Error("Failed to fetch placement details");
@@ -765,7 +834,9 @@ const FinalRecord = () => {
 
     // Validate custom company name client-side
     if (isCustomCompany && !/^[A-Za-z\s]{3,30}$/.test(data.companyName)) {
-      toast.error("Company name must be 3-30 characters long and contain only letters and spaces");
+      toast.error(
+        "Company name must be 3-30 characters long and contain only letters and spaces"
+      );
       return;
     }
 
@@ -791,7 +862,8 @@ const FinalRecord = () => {
       hrContact: placementData.hrContact || null,
       internshipstartdate: placementData.internshipstartdate || "01/01/2023",
       internshipenddate: placementData.internshipenddate || "31/01/2023",
-      internshipCompletionDate: placementData.internshipCompletionDate || "31/01/2023",
+      internshipCompletionDate:
+        placementData.internshipCompletionDate || "31/01/2023",
       performance: placementData.performance || "Good",
       projectsDone: parseInt(placementData.projectsDone || 0),
       date: date,
@@ -811,14 +883,22 @@ const FinalRecord = () => {
       });
       if (!response.ok) {
         if (response.status === 401) {
-          const success = await refreshTokenAndRetry(() => handleCreateSubmit(data));
+          const success = await refreshTokenAndRetry(() =>
+            handleCreateSubmit(data)
+          );
           if (!success) return;
         } else if (response.status === 403) {
-          toast.error("Access denied: Insufficient permissions to create records.");
+          toast.error(
+            "Access denied: Insufficient permissions to create records."
+          );
           return;
         }
         const result = await response.json();
-        throw new Error(result.errors ? result.errors.map(e => e.msg).join(", ") : "Failed to create finial record");
+        throw new Error(
+          result.errors
+            ? result.errors.map((e) => e.msg).join(", ")
+            : "Failed to create finial record"
+        );
       }
       const result = await response.json();
       toast.success(result.message || "Finial record created successfully");
@@ -838,7 +918,9 @@ const FinalRecord = () => {
               const success = await refreshTokenAndRetry(fetchRecords);
               if (!success) return;
             } else if (response.status === 403) {
-              toast.error("Access denied: Insufficient permissions to view records.");
+              toast.error(
+                "Access denied: Insufficient permissions to view records."
+              );
               return;
             }
             throw new Error("Failed to fetch records");
@@ -937,7 +1019,8 @@ const FinalRecord = () => {
     return (
       <div className="flex justify-center items-center h-screen flex-col gap-4">
         <p className="text-red-500 font-medium">
-          Access denied: You need FinalRecord:View permission to access this page. Contact admin.
+          Access denied: You need FinalRecord:View permission to access this
+          page. Contact admin.
         </p>
         <Button
           onClick={() => navigate("/login")}
@@ -956,7 +1039,8 @@ const FinalRecord = () => {
           position="top-center"
           toastOptions={{
             duration: 3000,
-            className: "bg-white text-gray-800 border border-gray-200 rounded-lg shadow-md",
+            className:
+              "bg-white text-gray-800 border border-gray-200 rounded-lg shadow-md",
           }}
         />
         <Card className="card-hover border-primary-100/50 backdrop-blur-md">
@@ -987,9 +1071,7 @@ const FinalRecord = () => {
                         Final Record
                       </BreadcrumbLink>
                     ) : (
-                      <BreadcrumbPage>
-                        Final Record
-                      </BreadcrumbPage>
+                      <BreadcrumbPage>Final Record</BreadcrumbPage>
                     )}
                   </BreadcrumbItem>
                   {(isCreateFormOpen || isAdding) && (
@@ -997,7 +1079,9 @@ const FinalRecord = () => {
                       <BreadcrumbSeparator />
                       <BreadcrumbItem>
                         <BreadcrumbPage>
-                          {isCreateFormOpen ? "Create Status" : "Create Onboard"}
+                          {isCreateFormOpen
+                            ? "Create Status"
+                            : "Create Onboard"}
                         </BreadcrumbPage>
                       </BreadcrumbItem>
                     </>
@@ -1018,16 +1102,16 @@ const FinalRecord = () => {
                   </Button>
                   <Popover>
                     <PopoverTrigger asChild>
-                      <Button
-                        className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                      >
+                      <Button className="btn-primary flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm">
                         <Eye className="h-4 w-4" />
                         View
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-64 p-4 bg-white border border-gray-200 rounded-lg shadow-lg">
                       <div className="grid gap-2">
-                        <h4 className="font-medium text-primary-900">Toggle Columns</h4>
+                        <h4 className="font-medium text-primary-900">
+                          Toggle Columns
+                        </h4>
                         <div className="flex items-center gap-2">
                           <Checkbox
                             id="selectAll"
@@ -1035,11 +1119,16 @@ const FinalRecord = () => {
                               .filter((col) => !col.mandatory)
                               .every((col) => visibleColumns[col.key])}
                             onCheckedChange={(checked) =>
-                              checked ? handleSelectAllColumns() : handleDeselectAllColumns()
+                              checked
+                                ? handleSelectAllColumns()
+                                : handleDeselectAllColumns()
                             }
                             className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                           />
-                          <Label htmlFor="selectAll" className="text-sm text-primary-700">
+                          <Label
+                            htmlFor="selectAll"
+                            className="text-sm text-primary-700"
+                          >
                             Select All
                           </Label>
                         </div>
@@ -1047,14 +1136,22 @@ const FinalRecord = () => {
                         {allColumns
                           .filter((col) => !col.mandatory)
                           .map((col) => (
-                            <div key={col.key} className="flex items-center gap-2">
+                            <div
+                              key={col.key}
+                              className="flex items-center gap-2"
+                            >
                               <Checkbox
                                 id={col.key}
                                 checked={visibleColumns[col.key]}
-                                onCheckedChange={() => handleColumnToggle(col.key)}
+                                onCheckedChange={() =>
+                                  handleColumnToggle(col.key)
+                                }
                                 className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                               />
-                              <Label htmlFor={col.key} className="text-sm text-primary-700">
+                              <Label
+                                htmlFor={col.key}
+                                className="text-sm text-primary-700"
+                              >
                                 {col.label}
                               </Label>
                             </div>
@@ -1072,7 +1169,9 @@ const FinalRecord = () => {
                   <Button
                     onClick={handleToggleDeleteMode}
                     className={`bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm ${
-                      showDeleteMode ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground" : ""
+                      showDeleteMode
+                        ? "bg-secondary/80 hover:bg-secondary/60 text-secondary-foreground"
+                        : ""
                     }`}
                     disabled={!hasDeletePermission}
                   >
@@ -1082,7 +1181,9 @@ const FinalRecord = () => {
                     <Button
                       onClick={handleBulkDelete}
                       className="bg-red-500 hover:bg-red-600 text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                      disabled={!hasDeletePermission || selectedRows.length === 0}
+                      disabled={
+                        !hasDeletePermission || selectedRows.length === 0
+                      }
                     >
                       <Trash2 className="h-4 w-4" />
                       Confirm Delete
@@ -1098,7 +1199,10 @@ const FinalRecord = () => {
                 <h2 className="text-xl font-bold text-primary-900 mb-4">
                   Create Placement Status
                 </h2>
-                <form onSubmit={handleSubmit(handleCreateSubmit)} className="grid gap-4">
+                <form
+                  onSubmit={handleSubmit(handleCreateSubmit)}
+                  className="grid gap-4"
+                >
                   <div className="grid gap-2 relative">
                     <Label htmlFor="name">Name</Label>
                     <Input
@@ -1109,7 +1213,11 @@ const FinalRecord = () => {
                       placeholder="Type to search names..."
                       autoComplete="off"
                     />
-                    {errors.name && <p className="text-red-500 text-sm">{errors.name.message}</p>}
+                    {errors.name && (
+                      <p className="text-red-500 text-sm">
+                        {errors.name.message}
+                      </p>
+                    )}
                     {showSuggestions && nameSuggestions.length > 0 && (
                       <ul className="absolute z-10 bg-white border border-gray-300 rounded-md mt-1 w-full max-h-40 overflow-y-auto shadow-md">
                         {nameSuggestions.map((name) => (
@@ -1132,7 +1240,11 @@ const FinalRecord = () => {
                       readOnly
                       className="border border-gray-300 rounded-md p-2 bg-gray-100"
                     />
-                    {errors.email && <p className="text-red-500 text-sm">{errors.email.message}</p>}
+                    {errors.email && (
+                      <p className="text-red-500 text-sm">
+                        {errors.email.message}
+                      </p>
+                    )}
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="phoneNo">Phone Number (Auto-filled)</Label>
@@ -1142,13 +1254,21 @@ const FinalRecord = () => {
                       readOnly
                       className="border border-gray-300 rounded-md p-2 bg-gray-100"
                     />
-                    {errors.phoneNo && <p className="text-red-500 text-sm">{errors.phoneNo.message}</p>}
+                    {errors.phoneNo && (
+                      <p className="text-red-500 text-sm">
+                        {errors.phoneNo.message}
+                      </p>
+                    )}
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="callResponse">Status 1: Call Response</Label>
+                    <Label htmlFor="callResponse">
+                      Status 1: Call Response
+                    </Label>
                     <select
                       id="callResponse"
-                      {...register("callResponse", { required: "Call Response is required" })}
+                      {...register("callResponse", {
+                        required: "Call Response is required",
+                      })}
                       className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500"
                     >
                       <option value="">Select Response</option>
@@ -1157,21 +1277,34 @@ const FinalRecord = () => {
                       <option value="Not Picked">Not Picked</option>
                       <option value="Not Interested">Not Interested</option>
                     </select>
-                    {errors.callResponse && <p className="text-red-500 text-sm">{errors.callResponse.message}</p>}
+                    {errors.callResponse && (
+                      <p className="text-red-500 text-sm">
+                        {errors.callResponse.message}
+                      </p>
+                    )}
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="interviewCount">Status 2: Interview Count</Label>
+                    <Label htmlFor="interviewCount">
+                      Status 2: Interview Count
+                    </Label>
                     <Input
                       id="interviewCount"
                       type="number"
                       min="0"
                       {...register("interviewCount", {
                         required: "Interview Count is required",
-                        min: { value: 0, message: "Interview Count cannot be negative" },
+                        min: {
+                          value: 0,
+                          message: "Interview Count cannot be negative",
+                        },
                       })}
                       className="border border-gray-300 rounded-md p-2 focus:ring-2 focus:ring-blue-500"
                     />
-                    {errors.interviewCount && <p className="text-red-500 text-sm">{errors.interviewCount.message}</p>}
+                    {errors.interviewCount && (
+                      <p className="text-red-500 text-sm">
+                        {errors.interviewCount.message}
+                      </p>
+                    )}
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="companyName">Status 3: Company Name</Label>
@@ -1184,7 +1317,8 @@ const FinalRecord = () => {
                               required: "Company name is required",
                               pattern: {
                                 value: /^[A-Za-z\s]{3,30}$/,
-                                message: "Company name must be 3-30 characters long and contain only letters and spaces",
+                                message:
+                                  "Company name must be 3-30 characters long and contain only letters and spaces",
                               },
                             })}
                             onChange={handleCustomCompanyChange}
@@ -1219,7 +1353,11 @@ const FinalRecord = () => {
                         </select>
                       )}
                     </div>
-                    {errors.companyName && <p className="text-red-500 text-sm">{errors.companyName.message}</p>}
+                    {errors.companyName && (
+                      <p className="text-red-500 text-sm">
+                        {errors.companyName.message}
+                      </p>
+                    )}
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="batch">Batch</Label>
@@ -1235,7 +1373,11 @@ const FinalRecord = () => {
                         </option>
                       ))}
                     </select>
-                    {errors.batch && <p className="text-red-500 text-sm">{errors.batch.message}</p>}
+                    {errors.batch && (
+                      <p className="text-red-500 text-sm">
+                        {errors.batch.message}
+                      </p>
+                    )}
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="remark">Remark</Label>
@@ -1245,7 +1387,11 @@ const FinalRecord = () => {
                       className="border border-gray-300 rounded-md p-2 w-full focus:ring-2 focus:ring-blue-500 min-h-[100px]"
                       placeholder="Enter any remarks..."
                     />
-                    {errors.remark && <p className="text-red-500 text-sm">{errors.remark.message}</p>}
+                    {errors.remark && (
+                      <p className="text-red-500 text-sm">
+                        {errors.remark.message}
+                      </p>
+                    )}
                   </div>
                   <div className="flex justify-end gap-2 mt-4">
                     <Button
@@ -1309,7 +1455,9 @@ const FinalRecord = () => {
                         {showDeleteMode && (
                           <TableHead className="p-4 text-base font-bold text-primary-900 text-left w-[50px]">
                             <Checkbox
-                              checked={currentData.every((record) => selectedRows.includes(record._id))}
+                              checked={currentData.every((record) =>
+                                selectedRows.includes(record._id)
+                              )}
                               onCheckedChange={handleSelectAll}
                               className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                               disabled={!hasDeletePermission}
@@ -1330,10 +1478,20 @@ const FinalRecord = () => {
                       {filteredRecords.length === 0 ? (
                         <TableRow>
                           <TableCell
-                            colSpan={showDeleteMode ? filteredColumns.length + 1 : filteredColumns.length}
+                            colSpan={
+                              showDeleteMode
+                                ? filteredColumns.length + 1
+                                : filteredColumns.length
+                            }
                             className="p-4 text-left text-primary-600 font-medium"
                           >
-                            No data available
+                            <div className="flex justify-center items-center py-8">
+                              <img
+                                src={NoDataGif}
+                                alt="No Data Available"
+                                className="max-w-[300px] w-full h-auto rounded-lg"
+                              />
+                            </div>
                           </TableCell>
                         </TableRow>
                       ) : (
@@ -1343,38 +1501,46 @@ const FinalRecord = () => {
                               <TableCell className="p-4 text-left">
                                 <Checkbox
                                   checked={selectedRows.includes(record._id)}
-                                  onCheckedChange={() => handleRowSelect(record._id)}
+                                  onCheckedChange={() =>
+                                    handleRowSelect(record._id)
+                                  }
                                   className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                                   disabled={!hasDeletePermission}
                                 />
                               </TableCell>
                             )}
                             {filteredColumns.map((col) => (
-                              <TableCell key={col.key} className="p-4 text-left">
-                                {col.key === "dateTime"
-                                  ? `${formatDate(record.date)}, ${record.time}`
-                                  : col.key === "skills"
-                                  ? record[col.key]?.join(", ") || ""
-                                  : col.key === "action"
-                                  ? (
-                                      <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                          <Button
-                                            variant="ghost"
-                                            className="hover:bg-primary-50/50 rounded-full p-2"
-                                          >
-                                            <MoreVertical className="h-4 w-4 text-primary-600" />
-                                          </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent>
-                                          <DropdownMenuItem onClick={() => handleDelete(record._id)} disabled={!hasDeletePermission}>
-                                            <Trash2 className="h-4 w-4 mr-2" />
-                                            Delete
-                                          </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                      </DropdownMenu>
-                                    )
-                                  : record[col.key] || ""}
+                              <TableCell
+                                key={col.key}
+                                className="p-4 text-left"
+                              >
+                                {col.key === "dateTime" ? (
+                                  `${formatDate(record.date)}, ${record.time}`
+                                ) : col.key === "skills" ? (
+                                  record[col.key]?.join(", ") || ""
+                                ) : col.key === "action" ? (
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <Button
+                                        variant="ghost"
+                                        className="hover:bg-primary-50/50 rounded-full p-2"
+                                      >
+                                        <MoreVertical className="h-4 w-4 text-primary-600" />
+                                      </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent>
+                                      <DropdownMenuItem
+                                        onClick={() => handleDelete(record._id)}
+                                        disabled={!hasDeletePermission}
+                                      >
+                                        <Trash2 className="h-4 w-4 mr-2" />
+                                        Delete
+                                      </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                ) : (
+                                  record[col.key] || ""
+                                )}
                               </TableCell>
                             ))}
                           </TableRow>
@@ -1396,19 +1562,35 @@ const FinalRecord = () => {
                     <PaginationContent>
                       <PaginationFirst
                         onClick={() => handlePageChange(1)}
-                        className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                        className={
+                          currentPage === 1
+                            ? "pointer-events-none opacity-50"
+                            : "cursor-pointer"
+                        }
                       />
                       <PaginationPrevious
                         onClick={() => handlePageChange(currentPage - 1)}
-                        className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                        className={
+                          currentPage === 1
+                            ? "pointer-events-none opacity-50"
+                            : "cursor-pointer"
+                        }
                       />
                       <PaginationNext
                         onClick={() => handlePageChange(currentPage + 1)}
-                        className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                        className={
+                          currentPage === totalPages
+                            ? "pointer-events-none opacity-50"
+                            : "cursor-pointer"
+                        }
                       />
                       <PaginationLast
                         onClick={() => handlePageChange(totalPages)}
-                        className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                        className={
+                          currentPage === totalPages
+                            ? "pointer-events-none opacity-50"
+                            : "cursor-pointer"
+                        }
                       />
                     </PaginationContent>
                   </Pagination>

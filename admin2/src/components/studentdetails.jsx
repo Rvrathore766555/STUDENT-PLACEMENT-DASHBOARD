@@ -74,6 +74,7 @@ import { format, isValid } from "date-fns";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { exportToExcel } from "../utils/exportToExcel";
+import NoDataGif from "@/assets/No data.gif";
 
 function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen, isLoading, error }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -1261,9 +1262,13 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                 </p>
               )}
               {!isLoading && !error && Array.isArray(internships) && filteredInternships.length === 0 && (
-                <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in slide-in-from-top backdrop-blur-sm">
-                  No data available
-                </p>
+                <div className="flex justify-center items-center py-8">
+                  <img
+                    src={NoDataGif}
+                    alt="No Data Available"
+                    className="max-w-[300px] w-full h-auto rounded-lg"
+                  />
+                </div>
               )}
               {!isLoading && !error && Array.isArray(internships) && filteredInternships.length > 0 && (
                 <>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import NoDataGif from "@/assets/No data.gif";
 import {
   Table,
   TableHeader,
@@ -116,7 +117,9 @@ const PlacementDetails = () => {
       const exportData = filteredPlacements.map((item) => ({
         Name: item.name || "N/A",
         Email: item.email || "N/A",
-        "Phone Number": item.phoneNo ? `${item.phoneCountryCode || "+91"}${item.phoneNo}` : "N/A",
+        "Phone Number": item.phoneNo
+          ? `${item.phoneCountryCode || "+91"}${item.phoneNo}`
+          : "N/A",
         "Placement Status": item.placementStatus || "N/A",
         Batch: item.batch || "N/A",
         "Start Year": item.startYear || "N/A",
@@ -132,7 +135,8 @@ const PlacementDetails = () => {
         "Internship End Date": item.internshipenddate || "N/A",
         "Internship Completion Date": item.internshipCompletionDate || "N/A",
         Performance: item.performance || "N/A",
-        "Projects Done": item.projectsDone !== undefined ? item.projectsDone : "N/A",
+        "Projects Done":
+          item.projectsDone !== undefined ? item.projectsDone : "N/A",
       }));
 
       // Create a worksheet
@@ -146,16 +150,21 @@ const PlacementDetails = () => {
       const maxWidths = Object.keys(exportData[0] || {}).map((key) => ({
         wch: Math.max(
           key.length,
-          ...(exportData.map((item) => String(item[key] || "").length))
+          ...exportData.map((item) => String(item[key] || "").length)
         ),
       }));
       worksheet["!cols"] = maxWidths;
 
       // Generate Excel file as a binary string
-      const excelBuffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+      const excelBuffer = XLSX.write(workbook, {
+        bookType: "xlsx",
+        type: "array",
+      });
 
       // Create a Blob from the buffer
-      const blob = new Blob([excelBuffer], { type: "application/octet-stream" });
+      const blob = new Blob([excelBuffer], {
+        type: "application/octet-stream",
+      });
 
       // Create a download link
       const url = window.URL.createObjectURL(blob);
@@ -180,7 +189,9 @@ const PlacementDetails = () => {
     try {
       const token = localStorage.getItem("token");
       if (!token) {
-        setPermissionError("No authentication token found. Please log in again.");
+        setPermissionError(
+          "No authentication token found. Please log in again."
+        );
         setHasViewPermission(false);
         setHasUpdatePermission(false);
         setHasDeletePermission(false);
@@ -203,7 +214,8 @@ const PlacementDetails = () => {
         navigate("/dashboard");
         return false;
       }
-      console.log("Permission states:", { // Debug log
+      console.log("Permission states:", {
+        // Debug log
         hasViewPermission: permissions.includes("PlacementDetail:View"),
         hasUpdatePermission: permissions.includes("PlacementDetail:Update"),
         hasDeletePermission: permissions.includes("PlacementDetail:Delete"),
@@ -217,7 +229,10 @@ const PlacementDetails = () => {
       });
       if (error.response?.status === 401 && !retry) {
         return await refreshTokenAndRetry(fetchUserPermissions);
-      } else if (error.response?.status === 403 || error.response?.status === 401) {
+      } else if (
+        error.response?.status === 403 ||
+        error.response?.status === 401
+      ) {
         setPermissionError(
           error.response?.status === 403
             ? "Access denied: Insufficient permissions. Contact admin."
@@ -285,7 +300,9 @@ const PlacementDetails = () => {
       return;
     }
     try {
-      console.log(`Sending PATCH request for placementId: ${placementId}, status: ${status}`); // Debug log
+      console.log(
+        `Sending PATCH request for placementId: ${placementId}, status: ${status}`
+      ); // Debug log
       const token = localStorage.getItem("token");
       const response = await axios.patch(
         `${API_BASE_URL}/placements/${placementId}`,
@@ -299,7 +316,11 @@ const PlacementDetails = () => {
       );
       console.log("PATCH response:", response.data); // Debug log
       if (response.status !== 200) {
-        throw new Error(`Request failed with status code ${response.status}: ${response.data.error || "Unknown error"}`);
+        throw new Error(
+          `Request failed with status code ${response.status}: ${
+            response.data.error || "Unknown error"
+          }`
+        );
       }
       setPlacements((prevPlacements) =>
         prevPlacements.map((p) =>
@@ -319,9 +340,15 @@ const PlacementDetails = () => {
         );
         if (!success) return;
       } else if (err.response?.status === 403) {
-        toast.error("Access denied: Insufficient permissions to update placement data.");
+        toast.error(
+          "Access denied: Insufficient permissions to update placement data."
+        );
       } else {
-        toast.error(`Failed to update placement status: ${err.response?.data?.error || err.message}`);
+        toast.error(
+          `Failed to update placement status: ${
+            err.response?.data?.error || err.message
+          }`
+        );
       }
     }
   };
@@ -329,35 +356,92 @@ const PlacementDetails = () => {
   useEffect(() => {
     const fetchCountryCodes = async () => {
       try {
-        const response = await axios.get("https://restcountries.com/v3.1/all?fields=name,idd");
+        const response = await axios.get(
+          "https://restcountries.com/v3.1/all?fields=name,idd"
+        );
         const countries = response.data
           .map((country) => {
-            const code = country.idd.root + (country.idd.suffixes ? country.idd.suffixes[0] : "");
+            const code =
+              country.idd.root +
+              (country.idd.suffixes ? country.idd.suffixes[0] : "");
             return {
               code: code || "+00",
               country: country.name.common,
-              phoneLength: code === "+91" ? 10 : code === "+1" ? 10 : code === "+44" ? 10 : code === "+61" ? 9 : code === "+81" ? 10 : code === "+86" ? 11 : code === "+33" ? 9 : code === "+49" ? 10 : code === "+55" ? 11 : 10,
-              pattern: code === "+91" ? /^[6-9]\d{9}$/ : code === "+1" ? /^\d{10}$/ : code === "+44" ? /^\d{10}$/ : code === "+61" ? /^d{9}$/ : code === "+81" ? /^\d{10}$/ : code === "+86" ? /^\d{11}$/ : code === "+33" ? /^\d{9}$/ : code === "+49" ? /^\d{10}$/ : code === "+55" ? /^\d{11}$/ : /^\d{9,11}$/,
+              phoneLength:
+                code === "+91"
+                  ? 10
+                  : code === "+1"
+                  ? 10
+                  : code === "+44"
+                  ? 10
+                  : code === "+61"
+                  ? 9
+                  : code === "+81"
+                  ? 10
+                  : code === "+86"
+                  ? 11
+                  : code === "+33"
+                  ? 9
+                  : code === "+49"
+                  ? 10
+                  : code === "+55"
+                  ? 11
+                  : 10,
+              pattern:
+                code === "+91"
+                  ? /^[6-9]\d{9}$/
+                  : code === "+1"
+                  ? /^\d{10}$/
+                  : code === "+44"
+                  ? /^\d{10}$/
+                  : code === "+61"
+                  ? /^d{9}$/
+                  : code === "+81"
+                  ? /^\d{10}$/
+                  : code === "+86"
+                  ? /^\d{11}$/
+                  : code === "+33"
+                  ? /^\d{9}$/
+                  : code === "+49"
+                  ? /^\d{10}$/
+                  : code === "+55"
+                  ? /^\d{11}$/
+                  : /^\d{9,11}$/,
             };
           })
           .filter((c) => c.code !== "+00")
           .sort((a, b) => a.country.localeCompare(b.country));
-        
+
         const indiaIndex = countries.findIndex((c) => c.code === "+91");
         if (indiaIndex !== -1) {
           const india = countries.splice(indiaIndex, 1)[0];
           countries.unshift(india);
         }
-        
+
         setCountryCodes(countries);
         setPhoneCountryCode("+91");
       } catch (error) {
         console.error("Error fetching countries:", error);
         toast.error("Failed to load country codes. Using fallback list.");
         setCountryCodes([
-          { code: "+91", country: "India", phoneLength: 10, pattern: /^[6-9]\d{9}$/ },
-          { code: "+1", country: "United States", phoneLength: 10, pattern: /^\d{10}$/ },
-          { code: "+44", country: "United Kingdom", phoneLength: 10, pattern: /^\d{10}$/ },
+          {
+            code: "+91",
+            country: "India",
+            phoneLength: 10,
+            pattern: /^[6-9]\d{9}$/,
+          },
+          {
+            code: "+1",
+            country: "United States",
+            phoneLength: 10,
+            pattern: /^\d{10}$/,
+          },
+          {
+            code: "+44",
+            country: "United Kingdom",
+            phoneLength: 10,
+            pattern: /^\d{10}$/,
+          },
         ]);
         setPhoneCountryCode("+91");
       }
@@ -402,9 +486,15 @@ const PlacementDetails = () => {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (response.status !== 200) {
-        throw new Error(`Error: ${response.status} - ${response.data.message || "Failed to fetch placements"}`);
+        throw new Error(
+          `Error: ${response.status} - ${
+            response.data.message || "Failed to fetch placements"
+          }`
+        );
       }
-      setPlacements(Array.isArray(response.data.data) ? response.data.data : []);
+      setPlacements(
+        Array.isArray(response.data.data) ? response.data.data : []
+      );
     } catch (err) {
       setError(err.message);
       console.error("Fetch Error:", err.message);
@@ -412,7 +502,9 @@ const PlacementDetails = () => {
         const success = await refreshTokenAndRetry(fetchPlacements);
         if (!success) return;
       } else if (err.response?.status === 403) {
-        toast.error("Access denied: Insufficient permissions to fetch placement data.");
+        toast.error(
+          "Access denied: Insufficient permissions to fetch placement data."
+        );
       } else {
         toast.error("Failed to fetch placement data.");
       }
@@ -452,7 +544,8 @@ const PlacementDetails = () => {
         domain: editingPlacement.domain || "",
         internshipstartdate: editingPlacement.internshipstartdate || "",
         internshipenddate: editingPlacement.internshipenddate || "",
-        internshipCompletionDate: editingPlacement.internshipCompletionDate || "",
+        internshipCompletionDate:
+          editingPlacement.internshipCompletionDate || "",
         performance: editingPlacement.performance || "",
         projectsDone: editingPlacement.projectsDone?.toString() || "",
         placementStatus: editingPlacement.placementStatus || "Not Placed",
@@ -464,7 +557,9 @@ const PlacementDetails = () => {
     return placements.filter((placement) => {
       const matchesSearch =
         placement.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        placement.courseName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        placement.courseName
+          ?.toLowerCase()
+          .includes(searchQuery.toLowerCase()) ||
         (Array.isArray(placement.skills)
           ? placement.skills
               .join(", ")
@@ -558,9 +653,13 @@ const PlacementDetails = () => {
     }
     try {
       const currentPageIds = currentData.map((placement) => placement._id);
-      const allSelectedOnPage = currentPageIds.every((id) => selectedRows.includes(id));
+      const allSelectedOnPage = currentPageIds.every((id) =>
+        selectedRows.includes(id)
+      );
       if (allSelectedOnPage) {
-        setSelectedRows((prev) => prev.filter((id) => !currentPageIds.includes(id)));
+        setSelectedRows((prev) =>
+          prev.filter((id) => !currentPageIds.includes(id))
+        );
       } else {
         setSelectedRows((prev) => [
           ...prev,
@@ -601,7 +700,9 @@ const PlacementDetails = () => {
         const success = await refreshTokenAndRetry(performBulkDelete);
         if (!success) return;
       } else if (err.response?.status === 403) {
-        toast.error("Access denied: Insufficient permissions to delete placement data.");
+        toast.error(
+          "Access denied: Insufficient permissions to delete placement data."
+        );
       } else {
         toast.error(err.message);
       }
@@ -622,7 +723,8 @@ const PlacementDetails = () => {
         (t) => (
           <div className="bg-white p-4 rounded-lg shadow-lg border border-gray-200 flex flex-col gap-2">
             <p className="text-gray-800 font-medium">
-              Are you sure you want to delete {selectedRows.length} placement(s)?
+              Are you sure you want to delete {selectedRows.length}{" "}
+              placement(s)?
             </p>
             <div className="flex gap-2 justify-end">
               <Button
@@ -658,9 +760,12 @@ const PlacementDetails = () => {
     }
     try {
       const token = localStorage.getItem("token");
-      const response = await axios.delete(`${API_BASE_URL}/placements/${placementId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await axios.delete(
+        `${API_BASE_URL}/placements/${placementId}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
       if (response.status !== 200) {
         throw new Error(response.data.error || "Failed to delete placement");
       }
@@ -670,10 +775,14 @@ const PlacementDetails = () => {
     } catch (err) {
       console.error("Delete Error:", err.message);
       if (err.response?.status === 401) {
-        const success = await refreshTokenAndRetry(() => performDelete(placementId));
+        const success = await refreshTokenAndRetry(() =>
+          performDelete(placementId)
+        );
         if (!success) return;
       } else if (err.response?.status === 403) {
-        toast.error("Access denied: Insufficient permissions to delete placement data.");
+        toast.error(
+          "Access denied: Insufficient permissions to delete placement data."
+        );
       } else {
         toast.error(err.message);
       }
@@ -771,10 +880,14 @@ const PlacementDetails = () => {
     } catch (err) {
       console.error("Update Error:", err.message);
       if (err.response?.status === 401) {
-        const success = await refreshTokenAndRetry(() => handleUpdatePlacement(data));
+        const success = await refreshTokenAndRetry(() =>
+          handleUpdatePlacement(data)
+        );
         if (!success) return;
       } else if (err.response?.status === 403) {
-        toast.error("Access denied: Insufficient permissions to update placement data.");
+        toast.error(
+          "Access denied: Insufficient permissions to update placement data."
+        );
       } else {
         toast.error(err.message);
       }
@@ -844,9 +957,21 @@ const PlacementDetails = () => {
     { key: "alignedInternship", label: "Internship", mandatory: true },
     { key: "companyName", label: "Company", mandatory: false },
     { key: "domain", label: "Domain", mandatory: false },
-    { key: "internshipstartdate", label: "Internship Start Date", mandatory: false },
-    { key: "internshipenddate", label: "Internship End Date", mandatory: false },
-    { key: "internshipCompletionDate", label: "Internship Completion", mandatory: false },
+    {
+      key: "internshipstartdate",
+      label: "Internship Start Date",
+      mandatory: false,
+    },
+    {
+      key: "internshipenddate",
+      label: "Internship End Date",
+      mandatory: false,
+    },
+    {
+      key: "internshipCompletionDate",
+      label: "Internship Completion",
+      mandatory: false,
+    },
     { key: "performance", label: "Performance", mandatory: true },
     { key: "projectsDone", label: "Projects Done", mandatory: false },
   ];
@@ -882,7 +1007,8 @@ const PlacementDetails = () => {
     return (
       <div className="flex justify-center items-center h-screen flex-col gap-4">
         <p className="text-red-500 font-medium">
-          Access denied: You need PlacementDetail:View permission to access this page. Contact admin.
+          Access denied: You need PlacementDetail:View permission to access this
+          page. Contact admin.
         </p>
         <Button
           onClick={() => navigate("/login")}
@@ -1159,7 +1285,9 @@ const PlacementDetails = () => {
                 )}
               </div>
               <div>
-                <Label htmlFor="internshipstartdate">Internship Start Date</Label>
+                <Label htmlFor="internshipstartdate">
+                  Internship Start Date
+                </Label>
                 <Input
                   id="internshipstartdate"
                   {...editForm.register("internshipstartdate")}
@@ -1185,7 +1313,9 @@ const PlacementDetails = () => {
                 )}
               </div>
               <div>
-                <Label htmlFor="internshipCompletionDate">Internship Completion Date</Label>
+                <Label htmlFor="internshipCompletionDate">
+                  Internship Completion Date
+                </Label>
                 <Input
                   id="internshipCompletionDate"
                   {...editForm.register("internshipCompletionDate")}
@@ -1290,9 +1420,7 @@ const PlacementDetails = () => {
                 {hasViewPermission && (
                   <Popover>
                     <PopoverTrigger asChild>
-                      <Button
-                        className="btn-primary !text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm"
-                      >
+                      <Button className="btn-primary !text-white flex items-center gap-2 rounded-xl transition-all duration-300 ease-in-out-quart transform hover:scale-105 backdrop-blur-sm">
                         <Eye className="h-4 w-4" />
                         View
                       </Button>
@@ -1312,14 +1440,22 @@ const PlacementDetails = () => {
                         {allColumns
                           .filter((col) => !col.mandatory)
                           .map((col) => (
-                            <div key={col.key} className="flex items-center gap-2">
+                            <div
+                              key={col.key}
+                              className="flex items-center gap-2"
+                            >
                               <Checkbox
                                 id={col.key}
                                 checked={visibleColumns[col.key]}
-                                onCheckedChange={() => handleColumnToggle(col.key)}
+                                onCheckedChange={() =>
+                                  handleColumnToggle(col.key)
+                                }
                                 className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                               />
-                              <Label htmlFor={col.key} className="text-sm text-gray-600">
+                              <Label
+                                htmlFor={col.key}
+                                className="text-sm text-gray-600"
+                              >
                                 {col.label}
                               </Label>
                             </div>
@@ -1405,7 +1541,10 @@ const PlacementDetails = () => {
                   {loading ? (
                     <TableRow>
                       <TableCell
-                        colSpan={displayedColumns.length + (showDeleteMode && hasDeletePermission ? 2 : 1)}
+                        colSpan={
+                          displayedColumns.length +
+                          (showDeleteMode && hasDeletePermission ? 2 : 1)
+                        }
                         className="p-4 text-left text-primary-600 font-semibold"
                       >
                         Loading...
@@ -1414,7 +1553,10 @@ const PlacementDetails = () => {
                   ) : error ? (
                     <TableRow>
                       <TableCell
-                        colSpan={displayedColumns.length + (showDeleteMode && hasDeletePermission ? 2 : 1)}
+                        colSpan={
+                          displayedColumns.length +
+                          (showDeleteMode && hasDeletePermission ? 2 : 1)
+                        }
                         className="p-4 text-left text-red-500 font-semibold"
                       >
                         {error}
@@ -1429,16 +1571,28 @@ const PlacementDetails = () => {
                   ) : filteredPlacements.length === 0 ? (
                     <TableRow>
                       <TableCell
-                        colSpan={displayedColumns.length + (showDeleteMode && hasDeletePermission ? 2 : 1)}
+                        colSpan={
+                          displayedColumns.length +
+                          (showDeleteMode && hasDeletePermission ? 2 : 1)
+                        }
                         className="p-4 text-left text-primary-600 font-semibold"
                       >
-                        No placement records available
+                        <div className="flex justify-center items-center py-8">
+                          <img
+                            src={NoDataGif}
+                            alt="No Data Available"
+                            className="max-w-[300px] w-full h-auto rounded-lg"
+                          />
+                        </div>
                       </TableCell>
                     </TableRow>
                   ) : (
                     currentData.map((placement) => {
                       console.log("Rendering placement:", placement); // Debug log
-                      console.log("Permissions for row:", { hasUpdatePermission, hasDeletePermission }); // Debug log
+                      console.log("Permissions for row:", {
+                        hasUpdatePermission,
+                        hasDeletePermission,
+                      }); // Debug log
                       return (
                         <TableRow
                           key={placement._id}
@@ -1448,7 +1602,9 @@ const PlacementDetails = () => {
                             <TableCell className="p-4 text-left">
                               <Checkbox
                                 checked={selectedRows.includes(placement._id)}
-                                onCheckedChange={() => handleRowSelect(placement._id)}
+                                onCheckedChange={() =>
+                                  handleRowSelect(placement._id)
+                                }
                                 className="border-primary-300 data-[state=checked]:bg-primary-500 data-[state=checked]:border-primary-500"
                               />
                             </TableCell>
@@ -1458,9 +1614,14 @@ const PlacementDetails = () => {
                               {col.key === "placementStatus" ? (
                                 hasUpdatePermission ? (
                                   <select
-                                    value={placement.placementStatus || "Not Placed"}
+                                    value={
+                                      placement.placementStatus || "Not Placed"
+                                    }
                                     onChange={(e) =>
-                                      handlePlacementStatusChange(placement._id, e.target.value)
+                                      handlePlacementStatusChange(
+                                        placement._id,
+                                        e.target.value
+                                      )
                                     }
                                     className={`border border-primary-300 rounded-md p-1 focus:ring-blue-500 focus:border-blue-500 ${
                                       placement.placementStatus === "Placed"
@@ -1469,7 +1630,9 @@ const PlacementDetails = () => {
                                     }`}
                                   >
                                     <option value="Placed">Placed</option>
-                                    <option value="Not Placed">Not Placed</option>
+                                    <option value="Not Placed">
+                                      Not Placed
+                                    </option>
                                   </select>
                                 ) : (
                                   <span
@@ -1502,7 +1665,8 @@ const PlacementDetails = () => {
                             </TableCell>
                           ))}
                           <TableCell className="p-4 text-left">
-                            {placement && (hasUpdatePermission || hasDeletePermission) ? (
+                            {placement &&
+                            (hasUpdatePermission || hasDeletePermission) ? (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                   <Button
@@ -1524,14 +1688,18 @@ const PlacementDetails = () => {
                                   )}
                                   {hasDeletePermission && (
                                     <DropdownMenuItem
-                                      onClick={() => handleDelete(placement._id)}
+                                      onClick={() =>
+                                        handleDelete(placement._id)
+                                      }
                                       className="flex items-center gap-2 p-2 hover:bg-red-50 rounded-md"
                                     >
                                       <Trash2 className="h-4 w-4" />
                                       Delete
                                     </DropdownMenuItem>
                                   )}
-                                  {!(hasUpdatePermission || hasDeletePermission) && (
+                                  {!(
+                                    hasUpdatePermission || hasDeletePermission
+                                  ) && (
                                     <DropdownMenuItem className="p-2 text-gray-500">
                                       No actions available
                                     </DropdownMenuItem>
@@ -1562,19 +1730,35 @@ const PlacementDetails = () => {
                 <PaginationContent>
                   <PaginationFirst
                     onClick={() => handlePageChange(1)}
-                    className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                    className={
+                      currentPage === 1
+                        ? "pointer-events-none opacity-50"
+                        : "cursor-pointer"
+                    }
                   />
                   <PaginationPrevious
                     onClick={() => handlePageChange(currentPage - 1)}
-                    className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                    className={
+                      currentPage === 1
+                        ? "pointer-events-none opacity-50"
+                        : "cursor-pointer"
+                    }
                   />
                   <PaginationNext
                     onClick={() => handlePageChange(currentPage + 1)}
-                    className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                    className={
+                      currentPage === totalPages
+                        ? "pointer-events-none opacity-50"
+                        : "cursor-pointer"
+                    }
                   />
                   <PaginationLast
                     onClick={() => handlePageChange(totalPages)}
-                    className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                    className={
+                      currentPage === totalPages
+                        ? "pointer-events-none opacity-50"
+                        : "cursor-pointer"
+                    }
                   />
                 </PaginationContent>
               </Pagination>

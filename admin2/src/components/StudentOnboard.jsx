@@ -4,6 +4,7 @@ import axios from "axios";
 import { toast, Toaster } from "react-hot-toast";
 import DOMPurify from "dompurify";
 import { Input } from "@/components/ui/input";
+import NoDataGif from "@/assets/No data.gif";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -1398,9 +1399,13 @@ const StudentOnboard = () => {
               />
             </div>
             {filteredStudents.length === 0 ? (
-              <p className="text-center text-primary-600 font-medium bg-white/90 p-4 rounded-lg animate-in backdrop-blur-sm">
-                No data available
-              </p>
+              <div className="flex justify-center items-center py-8">
+    <img
+      src={NoDataGif}
+      alt="No Data Available"
+      className="max-w-[300px] w-full h-auto rounded-lg"
+    />
+  </div>
             ) : (
               <>
                 <div className="overflow-x-auto">

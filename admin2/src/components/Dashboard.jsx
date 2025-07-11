@@ -56,17 +56,6 @@ import Role from "./Role";
 import AdminProfile from "./log-in/admin-profile";
 import axios from "axios";
 
-const internshipPieChartData = [
-  { name: "Active Internship", value: 1 }, // 1 student, 10%
-  { name: "Completed Internship", value: 2 }, // 2 students, 20%
-  { name: "Remaining", value: 7 }, // 7 students, 70%
-];
-
-const placementPieChartData = [
-  { name: "Placed Students", value: 0 },
-  { name: "Not Placed Students", value: 0 },
-];
-
 const COLORS = [
   "#2dd4bf",
   "#38bdf8",
@@ -262,7 +251,15 @@ function Dashboard({ setIsLoggedIn, children }) {
           }`
         );
       }
-      const newStudents = Array.isArray(response.data.data) ? response.data.data : [];
+      // Ensure data is an array and handle potential nested data
+      const newStudents = Array.isArray(response.data)
+        ? response.data
+        : Array.isArray(response.data.data)
+        ? response.data.data
+        : [];
+      if (newStudents.length === 0) {
+        setError("No student data available from the API");
+      }
       // Detect changes in students
       if (JSON.stringify(newStudents) !== JSON.stringify(students)) {
         if (newStudents.length > students.length) {
@@ -483,10 +480,15 @@ function Dashboard({ setIsLoggedIn, children }) {
   const notPlacedStudents = placements.filter(
     (p) => p.placementStatus === "Not Placed"
   ).length;
-  const totalInternshipStudents = internships.length;
-  const activeInternships = students.filter((s) => !s.isCompleted).length;
+  const totalInternshipStudents = students.length; // Changed from internships.length to students.length for consistency
+  const activeInternships = students.filter(
+    (s) => s.internshipStatus === "Active" && !s.isCompleted
+  ).length;
   const completedInternships = students.filter((s) => s.isCompleted).length;
-  const remainingStudents = totalInternshipStudents - activeInternships - completedInternships;
+  const remainingStudents = Math.max(
+    0,
+    totalInternshipStudents - (activeInternships + completedInternships)
+  );
 
   // Log data for debugging
   useEffect(() => {
@@ -495,6 +497,7 @@ function Dashboard({ setIsLoggedIn, children }) {
       activeInternships,
       completedInternships,
       remainingStudents,
+      studentsData: students, // Added students data for debugging
     });
     console.log("Placement Data:", {
       totalStudents,
@@ -507,7 +510,7 @@ function Dashboard({ setIsLoggedIn, children }) {
   const updatedInternshipPieChartData = [
     { name: "Active Internship", value: activeInternships },
     { name: "Completed Internship", value: completedInternships },
-    { name: "Remaining", value: totalInternshipStudents - activeInternships - completedInternships },
+    { name: "Remaining", value: remainingStudents },
   ];
 
   const updatedPlacementPieChartData = [
@@ -722,7 +725,6 @@ function Dashboard({ setIsLoggedIn, children }) {
                             isInternshipMenuOpen ? "rotate-180" : ""
                           }`}
                         />
-
                       </Button>
                       {isInternshipMenuOpen && (
                         <ul className="mt-2 space-y-2 pl-6 border-l-2 border-indigo-200/50">
@@ -743,7 +745,6 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <li>
                             <Button
                               variant="ghost"
-                              necessity
                               className={`w-full justify-start text-slate-800 font-medium transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-50 text-sm py-1.5 group relative ${
                                 selectedView === "fetch-details"
                                   ? "bg-indigo-100 text-slate-900 shadow-inner"
@@ -1287,15 +1288,19 @@ function Dashboard({ setIsLoggedIn, children }) {
                   <CardContent>
                     {isLoading ? (
                       <div className="text-center text-slate-600">
-                        Loading...
+                        Loading internship data...
                       </div>
-                    ) : (error) ? (
+                    ) : error ? (
                       <div className="text-center text-red-600">
-                        Error: {error}
+                        Error: {error}. Please check the API or student records.
                       </div>
-                    ) : (!isInternshipChartValid) ? (
+                    ) : totalInternshipStudents === 0 ? (
                       <div className="text-center text-slate-600">
-                        No internship data available
+                        No students registered for internships. Please add student records.
+                      </div>
+                    ) : !isInternshipChartValid ? (
+                      <div className="text-center text-slate-600">
+                        No valid internship data available (Active: {activeInternships}, Completed: {completedInternships}, Remaining: {remainingStudents}). Please verify student records.
                       </div>
                     ) : (
                       <>

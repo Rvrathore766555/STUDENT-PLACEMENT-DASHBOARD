@@ -53,8 +53,6 @@ import axios from "axios";
 import SearchBar from "@/components/SearchBar";
 import * as XLSX from "xlsx";
 
-const API_BASE_URL = "http://localhost:5000/api";
-
 const PlacementDetails = () => {
   const [placements, setPlacements] = useState([]);
   const [showDeleteMode, setShowDeleteMode] = useState(false);
@@ -198,7 +196,7 @@ const PlacementDetails = () => {
         navigate("/login");
         return false;
       }
-      const response = await axios.get(`${API_BASE_URL}/roles/me`, {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/roles/me`, {
         headers: { Authorization: `Bearer ${token}` },
         timeout: 10000,
       });
@@ -256,7 +254,7 @@ const PlacementDetails = () => {
       const oldToken = localStorage.getItem("token");
       if (!oldToken) throw new Error("No token to refresh");
       const response = await axios.post(
-        `${API_BASE_URL}/roles/refresh-token`,
+        `${import.meta.env.VITE_API_BASE_URL}/roles/refresh-token`,
         {},
         { headers: { Authorization: `Bearer ${oldToken}` }, timeout: 10000 }
       );
@@ -305,7 +303,7 @@ const PlacementDetails = () => {
       ); // Debug log
       const token = localStorage.getItem("token");
       const response = await axios.patch(
-        `${API_BASE_URL}/placements/${placementId}`,
+        `${import.meta.env.VITE_API_BASE_URL}/placements/${placementId}`,
         { placementStatus: status },
         {
           headers: {
@@ -482,7 +480,7 @@ const PlacementDetails = () => {
       setLoading(true);
       setError(null);
       const token = localStorage.getItem("token");
-      const response = await axios.get(`${API_BASE_URL}/placements`, {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/placements`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (response.status !== 200) {
@@ -679,7 +677,7 @@ const PlacementDetails = () => {
     }
     try {
       const token = localStorage.getItem("token");
-      const response = await axios.delete(`${API_BASE_URL}/placements`, {
+      const response = await axios.delete(`${import.meta.env.VITE_API_BASE_URL}/placements`, {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
@@ -761,7 +759,7 @@ const PlacementDetails = () => {
     try {
       const token = localStorage.getItem("token");
       const response = await axios.delete(
-        `${API_BASE_URL}/placements/${placementId}`,
+        `${import.meta.env.VITE_API_BASE_URL}/placements/${placementId}`,
         {
           headers: { Authorization: `Bearer ${token}` },
         }
@@ -863,7 +861,7 @@ const PlacementDetails = () => {
       };
       const token = localStorage.getItem("token");
       const response = await axios.put(
-        `${API_BASE_URL}/placements/${editingPlacement._id}`,
+        `${import.meta.env.VITE_API_BASE_URL}/placements/${editingPlacement._id}`,
         transformedData,
         {
           headers: { Authorization: `Bearer ${token}` },

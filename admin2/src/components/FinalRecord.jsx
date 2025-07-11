@@ -50,8 +50,6 @@ import { Link, useNavigate } from "react-router-dom";
 import SearchBar from "@/components/SearchBar";
 import * as XLSX from "xlsx";
 
-const API_BASE_URL = "http://localhost:5000/api";
-
 // Error Boundary Component
 class ErrorBoundary extends React.Component {
   state = { hasError: false, error: null };
@@ -299,7 +297,7 @@ const FinalRecord = () => {
         return false;
       }
 
-      const response = await fetch(`${API_BASE_URL}/roles/me`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/roles/me`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -361,7 +359,7 @@ const FinalRecord = () => {
   const refreshTokenAndRetry = async (originalRequest) => {
     try {
       const refreshResponse = await fetch(
-        `${API_BASE_URL}/roles/refresh-token`,
+        `${import.meta.env.VITE_API_BASE_URL}/roles/refresh-token`,
         {
           method: "POST",
           headers: {
@@ -420,7 +418,7 @@ const FinalRecord = () => {
     const fetchRecords = async () => {
       try {
         const token = localStorage.getItem("token");
-        const response = await fetch(`${API_BASE_URL}/finials`, {
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/finials`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -600,7 +598,7 @@ const FinalRecord = () => {
         return;
       }
       const token = localStorage.getItem("token");
-      const response = await fetch(`${API_BASE_URL}/finials/bulk`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/finials/bulk`, {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
@@ -646,7 +644,7 @@ const FinalRecord = () => {
         return;
       }
       const token = localStorage.getItem("token");
-      const response = await fetch(`${API_BASE_URL}/finials/${recordId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/finials/${recordId}`, {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -704,7 +702,7 @@ const FinalRecord = () => {
     if (value) {
       try {
         const token = localStorage.getItem("token");
-        const response = await fetch(`${API_BASE_URL}/placements`, {
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/placements`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -751,7 +749,7 @@ const FinalRecord = () => {
   const handleNameSelect = async (selectedName) => {
     try {
       const token = localStorage.getItem("token");
-      const response = await fetch(`${API_BASE_URL}/placements`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/placements`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -873,7 +871,7 @@ const FinalRecord = () => {
 
     try {
       const token = localStorage.getItem("token");
-      const response = await fetch(`${API_BASE_URL}/finials`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/finials`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -908,7 +906,7 @@ const FinalRecord = () => {
       setIsCustomCompany(false);
       const fetchRecords = async () => {
         try {
-          const response = await fetch(`${API_BASE_URL}/finials`, {
+          const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/finials`, {
             headers: {
               Authorization: `Bearer ${token}`,
             },

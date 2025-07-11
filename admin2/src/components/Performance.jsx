@@ -197,7 +197,7 @@ function Performance() {
         navigate("/login");
         return false;
       }
-      const response = await axios.get("http://localhost:5000/api/roles/me", {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/roles/me`, {
         headers: { Authorization: `Bearer ${token}` },
         timeout: 10000,
       });
@@ -246,7 +246,7 @@ function Performance() {
       const oldToken = localStorage.getItem("token");
       if (!oldToken) throw new Error("No token to refresh");
       const response = await axios.post(
-        "http://localhost:5000/api/roles/refresh-token",
+        `${import.meta.env.VITE_API_BASE_URL}/roles/refresh-token`,
         {},
         { headers: { Authorization: `Bearer ${oldToken}` }, timeout: 10000 }
       );
@@ -270,7 +270,7 @@ function Performance() {
     if (!hasViewPermission || isLoadingPermissions || permissionError) return;
     try {
       const token = localStorage.getItem("token");
-      const response = await axios.get("http://localhost:5000/api/performance", {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/performance`, {
         headers: { Authorization: `Bearer ${token}` },
         timeout: 10000,
       });
@@ -308,7 +308,7 @@ function Performance() {
     }
     try {
       const token = localStorage.getItem("token");
-      const response = await axios.get(`http://localhost:5000/api/performance?name=${encodeURIComponent(query)}`, {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/performance?name=${encodeURIComponent(query)}`, {
         headers: { Authorization: `Bearer ${token}` },
         timeout: 5000,
       });
@@ -331,7 +331,7 @@ function Performance() {
     }
     try {
       const token = localStorage.getItem("token");
-      const response = await axios.get(`http://localhost:5000/api/performance?name=${encodeURIComponent(selectedName)}`, {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/performance?name=${encodeURIComponent(selectedName)}`, {
         headers: { Authorization: `Bearer ${token}` },
         timeout: 5000,
       });
@@ -424,7 +424,7 @@ function Performance() {
       const token = localStorage.getItem("token");
       await Promise.all(
         selectedRows.map((id) =>
-          axios.delete(`http://localhost:5000/api/performance/${id}`, {
+          axios.delete(`${import.meta.env.VITE_API_BASE_URL}/performance/${id}`, {
             headers: { Authorization: `Bearer ${token}` },
             timeout: 10000,
           })
@@ -472,7 +472,7 @@ function Performance() {
     }
     try {
       const token = localStorage.getItem("token");
-      await axios.delete(`http://localhost:5000/api/performance/${deleteStudentId}`, {
+      await axios.delete(`${import.meta.env.VITE_API_BASE_URL}/performance/${deleteStudentId}`, {
         headers: { Authorization: `Bearer ${token}` },
         timeout: 10000,
       });
@@ -550,7 +550,7 @@ function Performance() {
       if (selectedStudentId) {
         // Update existing performance
         response = await axios.put(
-          `http://localhost:5000/api/performance/${selectedStudentId}`,
+          `${import.meta.env.VITE_API_BASE_URL}/performance/${selectedStudentId}`,
           {
             performance: values.performance,
             projectsDone: values.projectsDone,
@@ -565,7 +565,7 @@ function Performance() {
           return;
         }
         response = await axios.post(
-          `http://localhost:5000/api/performance`,
+          `${import.meta.env.VITE_API_BASE_URL}/performance`,
           {
             name: values.name,
             email: student.email,
@@ -999,12 +999,12 @@ function Performance() {
             </div>
             {filteredStudents.length === 0 ? (
               <div className="flex justify-center items-center py-8">
-    <img
-      src={NoDataGif}
-      alt="No Data Available"
-      className="max-w-[300px] w-full h-auto rounded-lg"
-    />
-  </div>
+                <img
+                  src={NoDataGif}
+                  alt="No Data Available"
+                  className="max-w-[300px] w-full h-auto rounded-lg"
+                />
+              </div>
             ) : (
               <>
                 <div className="overflow-x-auto" ref={tableRef} onScroll={handleScroll}>

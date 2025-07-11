@@ -155,7 +155,7 @@ const StudentOnboard = () => {
         navigate("/login");
         return;
       }
-      const response = await axios.get("http://localhost:5000/api/roles/me", {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/roles/me`, {
         headers: { Authorization: `Bearer ${token}` },
         timeout: 10000,
       });
@@ -196,7 +196,7 @@ const StudentOnboard = () => {
       const oldToken = localStorage.getItem("token");
       if (!oldToken) throw new Error("No token to refresh");
       const response = await axios.post(
-        "http://localhost:5000/api/roles/refresh-token",
+        `${import.meta.env.VITE_API_BASE_URL}/roles/refresh-token`,
         {},
         { headers: { Authorization: `Bearer ${oldToken}` }, timeout: 10000 }
       );
@@ -261,7 +261,7 @@ const StudentOnboard = () => {
         Skills: Array.isArray(item.skills) ? item.skills.join(", ") : "N/A",
         "HR Round": item.hrRound || "N/A",
         "Tech Round": item.techRound || "N/A",
-        Resume: item.resume ? `http://localhost:5000/${item.resume}` : "N/A",
+        Resume: item.resume ? `${import.meta.env.VITE_API_BASE_URL}/${item.resume}` : "N/A",
         "HR Contact": item.hrContact || "N/A",
       }));
 
@@ -354,7 +354,7 @@ const StudentOnboard = () => {
       }
       const token = localStorage.getItem("token");
       const response = await axios.get(
-        `http://localhost:5000/api/internships?name=${encodeURIComponent(sanitizedQuery)}`,
+        `${import.meta.env.VITE_API_BASE_URL}/internships?name=${encodeURIComponent(sanitizedQuery)}`,
         { headers: { Authorization: `Bearer ${token}` }, timeout: 10000 }
       );
       if (!Array.isArray(response.data)) {
@@ -387,7 +387,7 @@ const StudentOnboard = () => {
       }
       const token = localStorage.getItem("token");
       const response = await axios.get(
-        `http://localhost:5000/api/internships?name=${encodeURIComponent(sanitizedName)}`,
+        `${import.meta.env.VITE_API_BASE_URL}/internships?name=${encodeURIComponent(sanitizedName)}`,
         { headers: { Authorization: `Bearer ${token}` }, timeout: 10000 }
       );
       if (!Array.isArray(response.data)) {
@@ -426,7 +426,7 @@ const StudentOnboard = () => {
       }
       const token = localStorage.getItem("token");
       const response = await axios.get(
-        `http://localhost:5000/api/internships?name=${encodeURIComponent(sanitizedName)}`,
+        `${import.meta.env.VITE_API_BASE_URL}/internships?name=${encodeURIComponent(sanitizedName)}`,
         { headers: { Authorization: `Bearer ${token}` }, timeout: 10000 }
       );
       if (!Array.isArray(response.data)) {
@@ -511,7 +511,7 @@ const StudentOnboard = () => {
   const fetchStudents = async () => {
     try {
       const token = localStorage.getItem("token");
-      const response = await axios.get("http://localhost:5000/api/students", {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/students`, {
         headers: { Authorization: `Bearer ${token}` },
         timeout: 10000,
       });
@@ -625,7 +625,7 @@ const StudentOnboard = () => {
 
       const token = localStorage.getItem("token");
       const response = await axios.post(
-        "http://localhost:5000/api/students",
+        `${import.meta.env.VITE_API_BASE_URL}/students`,
         finalSubmissionData,
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -699,7 +699,7 @@ const StudentOnboard = () => {
       };
 
       await axios.patch(
-        `http://localhost:5000/api/students/${editStudentId}`,
+        `${import.meta.env.VITE_API_BASE_URL}/students/${editStudentId}`,
         updateData,
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -746,7 +746,7 @@ const StudentOnboard = () => {
     try {
       const token = localStorage.getItem("token");
       await axios.delete(
-        `http://localhost:5000/api/students/${deleteStudentId}`,
+        `${import.meta.env.VITE_API_BASE_URL}/students/${deleteStudentId}`,
         {
           headers: { Authorization: `Bearer ${token}` },
           timeout: 10000,
@@ -790,7 +790,7 @@ const StudentOnboard = () => {
         if (!/^[0-9a-fA-F]{24}$/.test(studentId)) {
           throw new Error(`Invalid student ID format: ${studentId}`);
         }
-        return axios.delete(`http://localhost:5000/api/students/${studentId}`, {
+        return axios.delete(`${import.meta.env.VITE_API_BASE_URL}/students/${studentId}`, {
           headers: { Authorization: `Bearer ${token}` },
           timeout: 10000,
         });
@@ -865,7 +865,7 @@ const StudentOnboard = () => {
 
       const token = localStorage.getItem("token");
       const response = await axios.put(
-        `http://localhost:5000/api/students/complete/${studentId}`,
+        `${import.meta.env.VITE_API_BASE_URL}/students/complete/${studentId}`,
         { internshipCompletionDate: internshipEndDate },
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -1598,7 +1598,7 @@ const StudentOnboard = () => {
                               {student.resume ? (
                                 <a
                                   href={sanitizeInput(
-                                    `http://localhost:5000/${student.resume}`
+                                    `${import.meta.env.VITE_API_BASE_URL}/${student.resume}`
                                   )}
                                   target="_blank"
                                   rel="noopener noreferrer"

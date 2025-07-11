@@ -129,8 +129,6 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
   const [permissionError, setPermissionError] = useState(null);
   const navigate = useNavigate();
 
-  const API_BASE_URL = "http://localhost:5000/api";
-
   const alwaysVisibleColumns = ["name", "email", "phoneNo", "alignedInternship"];
   const optionalColumns = [
     { key: "batch", label: "Batch" },
@@ -176,7 +174,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
         return false;
       }
       const response = await axios.post(
-        `${API_BASE_URL}/auth/refresh-token`,
+        `${import.meta.env.VITE_API_BASE_URL}/auth/refresh-token`,
         { refreshToken },
         { headers: { "Content-Type": "application/json" } }
       );
@@ -213,7 +211,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
         return false;
       }
       console.log("Fetching permissions with token:", token.slice(0, 10) + "...");
-      const response = await axios.get(`${API_BASE_URL}/roles/me`, {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/roles/me`, {
         headers: { Authorization: `Bearer ${token}` },
         timeout: 10000,
       });
@@ -513,7 +511,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
     }
     try {
       const response = await axios.delete(
-        `${API_BASE_URL}/internships/${internshipToDelete}`,
+        `${import.meta.env.VITE_API_BASE_URL}/internships/${internshipToDelete}`,
         {
           headers: { "Content-Type": "application/json" },
         }
@@ -553,7 +551,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
           if (!id || typeof id !== "string") {
             throw new Error(`Invalid ID: ${id}`);
           }
-          const response = await axios.delete(`${API_BASE_URL}/internships/${id}`, {
+          const response = await axios.delete(`${import.meta.env.VITE_API_BASE_URL}/internships/${id}`, {
             headers: { "Content-Type": "application/json" },
           });
           if (response.status !== 200) {
@@ -669,7 +667,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
       }
 
       const response = await axios.put(
-        `${API_BASE_URL}/internships/${internshipId}`,
+        `${import.meta.env.VITE_API_BASE_URL}/internships/${internshipId}`,
         updatedData,
         {
           headers: { "Content-Type": "application/json" },
@@ -1358,7 +1356,7 @@ function StudentDetails({ internships, fetchInternships, setIsInternshipMenuOpen
                                   ) : col.key === "resume" ? (
                                     item.resume ? (
                                       <a
-                                        href={`http://localhost:5000/${item.resume}`}
+                                        href={`${import.meta.env.VITE_API_BASE_URL}/${item.resume}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="text-primary-600 hover:text-primary-800 hover:underline transition-all duration-300 ease-in-out-quart"

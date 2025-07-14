@@ -112,6 +112,7 @@ function Dashboard({ setIsLoggedIn, children }) {
   const [hasUpcomingCompletion, setHasUpcomingCompletion] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const API_BASE_URL = "http://localhost:5000/api";
 
   // Generate a unique ID for notifications
   const generateNotificationId = () => {
@@ -165,7 +166,7 @@ function Dashboard({ setIsLoggedIn, children }) {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/internships`, {
+      const response = await axios.get(`${API_BASE_URL}/internships`, {
         headers: { "Content-Type": "application/json" },
       });
       if (response.status !== 200) {
@@ -240,7 +241,7 @@ function Dashboard({ setIsLoggedIn, children }) {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/students`, {
+      const response = await axios.get(`${API_BASE_URL}/students`, {
         headers: { "Content-Type": "application/json" },
       });
       if (response.status !== 200) {
@@ -250,15 +251,7 @@ function Dashboard({ setIsLoggedIn, children }) {
           }`
         );
       }
-      // Ensure data is an array and handle potential nested data
-      const newStudents = Array.isArray(response.data)
-        ? response.data
-        : Array.isArray(response.data.data)
-        ? response.data.data
-        : [];
-      if (newStudents.length === 0) {
-        setError("No student data available from the API");
-      }
+      const newStudents = Array.isArray(response.data.data) ? response.data.data : [];
       // Detect changes in students
       if (JSON.stringify(newStudents) !== JSON.stringify(students)) {
         if (newStudents.length > students.length) {
@@ -306,7 +299,7 @@ function Dashboard({ setIsLoggedIn, children }) {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/placements`, {
+      const response = await axios.get(`${API_BASE_URL}/placements`, {
         headers: { "Content-Type": "application/json" },
       });
       if (response.status !== 200) {
@@ -330,7 +323,7 @@ function Dashboard({ setIsLoggedIn, children }) {
             { label: "View Placement", path: "/placement-details" }
           );
         } else if (newPlacements.length < placements.length) {
-          const removed = placements.length - newPlacements.length;
+          const removed = placements.length - placements.length;
           addNotification(
             "Placement Removed",
             `${removed} placement${removed > 1 ? "s" : ""} removed from the system`,
@@ -395,7 +388,6 @@ function Dashboard({ setIsLoggedIn, children }) {
     setSelectedView(view);
     if (["student-details", "fetch-details", "performance"].includes(view)) {
       setIsInternshipMenuOpen(true);
-/* Remaining code is unchanged */
       setIsPlacementMenuOpen(false);
     } else if (["placement-details", "final-record"].includes(view)) {
       setIsInternshipMenuOpen(false);
@@ -480,15 +472,10 @@ function Dashboard({ setIsLoggedIn, children }) {
   const notPlacedStudents = placements.filter(
     (p) => p.placementStatus === "Not Placed"
   ).length;
-  const totalInternshipStudents = students.length; // Changed from internships.length to students.length for consistency
-  const activeInternships = students.filter(
-    (s) => s.internshipStatus === "Active" && !s.isCompleted
-  ).length;
+  const totalInternshipStudents = internships.length;
+  const activeInternships = students.filter((s) => !s.isCompleted).length;
   const completedInternships = students.filter((s) => s.isCompleted).length;
-  const remainingStudents = Math.max(
-    0,
-    totalInternshipStudents - (activeInternships + completedInternships)
-  );
+  const remainingStudents = totalInternshipStudents - activeInternships - completedInternships;
 
   // Log data for debugging
   useEffect(() => {
@@ -497,7 +484,6 @@ function Dashboard({ setIsLoggedIn, children }) {
       activeInternships,
       completedInternships,
       remainingStudents,
-      studentsData: students, // Added students data for debugging
     });
     console.log("Placement Data:", {
       totalStudents,
@@ -510,7 +496,7 @@ function Dashboard({ setIsLoggedIn, children }) {
   const updatedInternshipPieChartData = [
     { name: "Active Internship", value: activeInternships },
     { name: "Completed Internship", value: completedInternships },
-    { name: "Remaining", value: remainingStudents },
+    { name: "Remaining", value: totalInternshipStudents - activeInternships - completedInternships },
   ];
 
   const updatedPlacementPieChartData = [

@@ -112,7 +112,7 @@ function Dashboard({ setIsLoggedIn, children }) {
   const [hasUpcomingCompletion, setHasUpcomingCompletion] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const API_BASE_URL = "http://localhost:5000/api";
+  
 
   // Generate a unique ID for notifications
   const generateNotificationId = () => {
@@ -166,7 +166,7 @@ function Dashboard({ setIsLoggedIn, children }) {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`${API_BASE_URL}/internships`, {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/internships`, {
         headers: { "Content-Type": "application/json" },
       });
       if (response.status !== 200) {
@@ -241,7 +241,7 @@ function Dashboard({ setIsLoggedIn, children }) {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`${API_BASE_URL}/students`, {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/students`, {
         headers: { "Content-Type": "application/json" },
       });
       if (response.status !== 200) {
@@ -299,7 +299,7 @@ function Dashboard({ setIsLoggedIn, children }) {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`${API_BASE_URL}/placements`, {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/students`, {
         headers: { "Content-Type": "application/json" },
       });
       if (response.status !== 200) {

@@ -1,4 +1,3 @@
-
 import React, { useState, useRef, useEffect } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import DatePicker from "react-datepicker";
@@ -7,7 +6,6 @@ import axios from "axios";
 import { PlusCircle, Book, Upload, Pencil, Briefcase } from "lucide-react";
 import DOMPurify from "dompurify";
 
-// Sample skill and internship options
 const initialSkillOptions = [
   "JavaScript",
   "Python",
@@ -55,26 +53,69 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
     const fetchCountryCodes = async () => {
       try {
         const response = await axios.get("https://restcountries.com/v3.1/all?fields=name,idd");
-        const countries = response.data
-          .map((country) => {
-            const code = country.idd.root + (country.idd.suffixes ? country.idd.suffixes[0] : "");
-            return {
-              code: code || "+00",
-              country: country.name.common,
-              phoneLength: code === "+91" ? 10 : code === "+1" ? 10 : code === "+44" ? 10 : code === "+61" ? 9 : code === "+81" ? 10 : code === "+86" ? 11 : code === "+33" ? 9 : code === "+49" ? 10 : code === "+55" ? 11 : 10,
-              pattern: code === "+91" ? /^[6-9]\d{9}$/ : code === "+1" ? /^\d{10}$/ : code === "+44" ? /^\d{10}$/ : code === "+61" ? /^\d{9}$/ : code === "+81" ? /^\d{10}$/ : code === "+86" ? /^\d{11}$/ : code === "+33" ? /^\d{9}$/ : code === "+49" ? /^\d{10}$/ : code === "+55" ? /^\d{11}$/ : /^\d{9,11}$/,
-            };
-          })
-          .filter((c) => c.code !== "+00")
-          .sort((a, b) => a.country.localeCompare(b.country));
-        
-        // Ensure India (+91) is the default
+        const countries = [];
+        const seenCodes = new Set();
+
+        response.data.forEach((country) => {
+          const rootCode = country.idd.root || "";
+          const suffixes = country.idd.suffixes || [""];
+          suffixes.forEach((suffix) => {
+            const code = rootCode + suffix;
+            if (code && code !== "+00") {
+              const countryName = country.name.common;
+              const uniqueKey = `${code}-${countryName}`;
+              if (!seenCodes.has(uniqueKey)) {
+                seenCodes.add(uniqueKey);
+                countries.push({
+                  code,
+                  country: countryName,
+                  phoneLength:
+                    code === "+91" ? 10 :
+                    code === "+1" ? 10 :
+                    code === "+44" ? 10 :
+                    code === "+61" ? 9 :
+                    code === "+81" ? 10 :
+                    code === "+86" ? 11 :
+                    code === "+33" ? 9 :
+                    code === "+49" ? 10 :
+                    code === "+55" ? 11 :
+                    code === "+47" ? 8 :
+                    code === "+64" ? 9 :
+                    code === "+262" ? 9 :
+                    code === "+590" ? 9 :
+                    code === "+500" ? 5 :
+                    code === "+268" ? 8 :
+                    10,
+                  pattern:
+                    code === "+91" ? /^[6-9]\d{9}$/ :
+                    code === "+1" ? /^\d{10}$/ :
+                    code === "+44" ? /^\d{10}$/ :
+                    code === "+61" ? /^\d{9}$/ :
+                    code === "+81" ? /^\d{10}$/ :
+                    code === "+86" ? /^\d{11}$/ :
+                    code === "+33" ? /^\d{9}$/ :
+                    code === "+49" ? /^\d{10}$/ :
+                    code === "+55" ? /^\d{11}$/ :
+                    code === "+47" ? /^\d{8}$/ :
+                    code === "+64" ? /^\d{9}$/ :
+                    code === "+262" ? /^\d{9}$/ :
+                    code === "+590" ? /^\d{9}$/ :
+                    code === "+500" ? /^\d{5}$/ :
+                    code === "+268" ? /^\d{8}$/ :
+                    /^\d{9,11}$/,
+                });
+              }
+            }
+          });
+        });
+
+        countries.sort((a, b) => a.country.localeCompare(b.country));
         const indiaIndex = countries.findIndex((c) => c.code === "+91");
         if (indiaIndex !== -1) {
           const india = countries.splice(indiaIndex, 1)[0];
           countries.unshift(india);
         }
-        
+
         setCountryCodes(countries);
         setPhoneCountryCode("+91");
         setHrCountryCode("+91");
@@ -85,6 +126,14 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
           { code: "+91", country: "India", phoneLength: 10, pattern: /^[6-9]\d{9}$/ },
           { code: "+1", country: "United States", phoneLength: 10, pattern: /^\d{10}$/ },
           { code: "+44", country: "United Kingdom", phoneLength: 10, pattern: /^\d{10}$/ },
+          { code: "+47", country: "Norway", phoneLength: 8, pattern: /^\d{8}$/ },
+          { code: "+64", country: "New Zealand", phoneLength: 9, pattern: /^\d{9}$/ },
+          { code: "+262", country: "Réunion", phoneLength: 9, pattern: /^\d{9}$/ },
+          { code: "+262", country: "Mayotte", phoneLength: 9, pattern: /^\d{9}$/ },
+          { code: "+590", country: "Guadeloupe", phoneLength: 9, pattern: /^\d{9}$/ },
+          { code: "+590", country: "Martinique", phoneLength: 9, pattern: /^\d{9}$/ },
+          { code: "+500", country: "Falkland Islands", phoneLength: 5, pattern: /^\d{5}$/ },
+          { code: "+268", country: "Eswatini", phoneLength: 8, pattern: /^\d{8}$/ },
         ]);
         setPhoneCountryCode("+91");
         setHrCountryCode("+91");
@@ -122,7 +171,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
     const selectedCountry = countryCodes.find((c) => c.code === countryCode) || {
       phoneLength: 10,
       country: "Unknown",
-      pattern: /^\d{10}$/,
+      pattern: /^\d{9,11}$/,
     };
     return number.length === selectedCountry.phoneLength && selectedCountry.pattern.test(number);
   };
@@ -205,7 +254,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
       const selectedCountry = countryCodes.find((c) => c.code === phoneCountryCode) || {
         phoneLength: 10,
         country: "Unknown",
-        pattern: /^\d{10}$/,
+        pattern: /^\d{9,11}$/,
       };
 
       if (!sanitizedName) {
@@ -283,7 +332,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
         countryCodes.find((c) => c.code === hrCountryCode) || {
           phoneLength: 10,
           country: "Unknown",
-          pattern: /^\d{10}$/,
+          pattern: /^\d{9,11}$/,
         };
 
       if (!sanitizedAlignedInternship) {
@@ -357,9 +406,19 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
     }
   };
 
+  const checkServerStatus = async () => {
+    try {
+      await axios.get("http://localhost:5000/api/internships", { timeout: 5000 });
+      return true;
+    } catch (error) {
+      return false;
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!(await validateStep())) {
+      toast.error("Please fix the errors in the form.");
       return;
     }
 
@@ -386,42 +445,69 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
       formData.append("hrCountryCode", hrCountryCode);
     }
 
-    try {
-      const url = editInternshipId
-        ? `http://localhost:5000/api/internships/${editInternshipId}`
-        : "http://localhost:5000/api/internships";
-      const method = editInternshipId ? "put" : "post";
+    const maxRetries = 3;
+    let attempt = 1;
 
-      const response = await axios({
-        method,
-        url,
-        data: formData,
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      });
+    while (attempt <= maxRetries) {
+      try {
+        const isServerUp = await checkServerStatus();
+        if (!isServerUp) {
+          throw new Error("ERR_CONNECTION_REFUSED");
+        }
 
-      toast.success(response.data.message || `Form ${editInternshipId ? "updated" : "submitted"} successfully!`);
-      resetForm();
-      if (onSubmitSuccess) {
-        onSubmitSuccess(response.data);
+        const url = editInternshipId
+          ? `http://localhost:5000/api/internships/${editInternshipId}`
+          : "http://localhost:5000/api/internships";
+        const method = editInternshipId ? "put" : "post";
+
+        const response = await axios({
+          method,
+          url,
+          data: formData,
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+          timeout: 15000,
+        });
+
+        toast.success(response.data.message || `Form ${editInternshipId ? "updated" : "submitted"} successfully!`);
+        resetForm();
+        if (onSubmitSuccess) {
+          onSubmitSuccess(response.data);
+        }
+        return;
+      } catch (error) {
+        let errorMessage = `Failed to submit form. Attempt ${attempt} of ${maxRetries}.`;
+        if (error.message === "ERR_CONNECTION_REFUSED" || error.code === "ERR_CONNECTION_REFUSED") {
+          errorMessage = "Cannot connect to server. Please ensure the server is running on http://localhost:5000.";
+        } else if (error.code === "ECONNRESET") {
+          errorMessage = "Connection to server was reset. Please check if the server is running.";
+        } else if (error.code === "ECONNREFUSED") {
+          errorMessage = "Cannot connect to server. Please ensure the server is running on http://localhost:5000.";
+        } else if (error.code === "ETIMEDOUT") {
+          errorMessage = "Request timed out. The server may be overloaded or unavailable.";
+        } else if (error.response?.data?.errors) {
+          const serverErrors = error.response.data.errors.reduce(
+            (acc, err) => ({
+              ...acc,
+              [err.param]: err.msg,
+            }),
+            {}
+          );
+          setErrors(serverErrors);
+          errorMessage = serverErrors[Object.keys(serverErrors)[0]] || errorMessage;
+        } else if (error.response?.data?.message) {
+          errorMessage = error.response.data.message;
+        }
+
+        console.error(`Submission error (attempt ${attempt}):`, error);
+        if (attempt === maxRetries) {
+          toast.error(errorMessage);
+          return;
+        }
+        attempt++;
+        await new Promise(resolve => setTimeout(resolve, 1000 * attempt)); // Exponential backoff
       }
-    } catch (error) {
-      let errorMessage = "Failed to submit form. Please try again.";
-      if (error.response?.data?.errors) {
-        const serverErrors = error.response.data.errors.reduce(
-          (acc, err) => ({
-            ...acc,
-            [err.param]: err.msg,
-          }),
-          {}
-        );
-        setErrors(serverErrors);
-        errorMessage = serverErrors[Object.keys(serverErrors)[0]] || errorMessage;
-      } else if (error.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      }
-      toast.error(errorMessage);
     }
   };
 
@@ -537,7 +623,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
                   className="h-10 w-24 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
                 >
                   {countryCodes.map(({ code, country }) => (
-                    <option key={code} value={code}>
+                    <option key={`${code}-${country}`} value={code}>
                       {code} ({country})
                     </option>
                   ))}
@@ -793,7 +879,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
                   className="h-10 w-24 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all duration-300"
                 >
                   {countryCodes.map(({ code, country }) => (
-                    <option key={code} value={code}>
+                    <option key={`${code}-${country}`} value={code}>
                       {code} ({country})
                     </option>
                   ))}

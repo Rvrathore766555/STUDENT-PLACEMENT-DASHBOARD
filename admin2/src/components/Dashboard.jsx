@@ -56,6 +56,17 @@ import Role from "./Role";
 import AdminProfile from "./log-in/admin-profile";
 import axios from "axios";
 
+const internshipPieChartData = [
+  { name: "Active Internship", value: 1 }, // 1 student, 10%
+  { name: "Completed Internship", value: 2 }, // 2 students, 20%
+  { name: "Remaining", value: 7 }, // 7 students, 70%
+];
+
+const placementPieChartData = [
+  { name: "Placed Students", value: 0 },
+  { name: "Not Placed Students", value: 0 },
+];
+
 const COLORS = [
   "#2dd4bf",
   "#38bdf8",
@@ -112,7 +123,7 @@ function Dashboard({ setIsLoggedIn, children }) {
   const [hasUpcomingCompletion, setHasUpcomingCompletion] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  
+  const API_BASE_URL = "http://localhost:5000/api";
 
   // Generate a unique ID for notifications
   const generateNotificationId = () => {
@@ -166,7 +177,7 @@ function Dashboard({ setIsLoggedIn, children }) {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/internships`, {
+      const response = await axios.get(`${API_BASE_URL}/internships`, {
         headers: { "Content-Type": "application/json" },
       });
       if (response.status !== 200) {
@@ -241,7 +252,7 @@ function Dashboard({ setIsLoggedIn, children }) {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/students`, {
+      const response = await axios.get(`${API_BASE_URL}/students`, {
         headers: { "Content-Type": "application/json" },
       });
       if (response.status !== 200) {
@@ -299,7 +310,7 @@ function Dashboard({ setIsLoggedIn, children }) {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/students`, {
+      const response = await axios.get(`${API_BASE_URL}/placements`, {
         headers: { "Content-Type": "application/json" },
       });
       if (response.status !== 200) {
@@ -323,7 +334,7 @@ function Dashboard({ setIsLoggedIn, children }) {
             { label: "View Placement", path: "/placement-details" }
           );
         } else if (newPlacements.length < placements.length) {
-          const removed = placements.length - placements.length;
+          const removed = placements.length - newPlacements.length;
           addNotification(
             "Placement Removed",
             `${removed} placement${removed > 1 ? "s" : ""} removed from the system`,
@@ -504,7 +515,7 @@ function Dashboard({ setIsLoggedIn, children }) {
     { name: "Not Placed Students", value: notPlacedStudents },
   ];
 
-  // Chart data validation
+  // Check if chart data is valid (non-zero)
   const isInternshipChartValid = updatedInternshipPieChartData.some(
     (item) => item.value > 0
   );
@@ -711,6 +722,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                             isInternshipMenuOpen ? "rotate-180" : ""
                           }`}
                         />
+
                       </Button>
                       {isInternshipMenuOpen && (
                         <ul className="mt-2 space-y-2 pl-6 border-l-2 border-indigo-200/50">
@@ -731,6 +743,7 @@ function Dashboard({ setIsLoggedIn, children }) {
                           <li>
                             <Button
                               variant="ghost"
+                              necessity
                               className={`w-full justify-start text-slate-800 font-medium transition-all duration-300 ease-out transform hover:scale-105 hover:bg-indigo-50 text-sm py-1.5 group relative ${
                                 selectedView === "fetch-details"
                                   ? "bg-indigo-100 text-slate-900 shadow-inner"
@@ -1274,19 +1287,15 @@ function Dashboard({ setIsLoggedIn, children }) {
                   <CardContent>
                     {isLoading ? (
                       <div className="text-center text-slate-600">
-                        Loading internship data...
+                        Loading...
                       </div>
-                    ) : error ? (
+                    ) : (error) ? (
                       <div className="text-center text-red-600">
-                        Error: {error}. Please check the API or student records.
+                        Error: {error}
                       </div>
-                    ) : totalInternshipStudents === 0 ? (
+                    ) : (!isInternshipChartValid) ? (
                       <div className="text-center text-slate-600">
-                        No students registered for internships. Please add student records.
-                      </div>
-                    ) : !isInternshipChartValid ? (
-                      <div className="text-center text-slate-600">
-                        No valid internship data available (Active: {activeInternships}, Completed: {completedInternships}, Remaining: {remainingStudents}). Please verify student records.
+                        No internship data available
                       </div>
                     ) : (
                       <>

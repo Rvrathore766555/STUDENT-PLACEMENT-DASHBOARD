@@ -408,7 +408,7 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
 
   const checkServerStatus = async () => {
     try {
-      await axios.get("http://localhost:5000/api/internships", { timeout: 5000 });
+      await axios.get(`${import.meta.env.VITE_API_BASE_URL}/internships`, { timeout: 5000 });
       return true;
     } catch (error) {
       return false;
@@ -456,8 +456,8 @@ const InternshipForm = ({ onSubmitSuccess, editInternshipId, initialData, onCanc
         }
 
         const url = editInternshipId
-          ? `http://localhost:5000/api/internships/${editInternshipId}`
-          : "http://localhost:5000/api/internships";
+          ? `${import.meta.env.VITE_API_BASE_URL}/internships/${editInternshipId}`
+          : `${import.meta.env.VITE_API_BASE_URL}/internships`;
         const method = editInternshipId ? "put" : "post";
 
         const response = await axios({

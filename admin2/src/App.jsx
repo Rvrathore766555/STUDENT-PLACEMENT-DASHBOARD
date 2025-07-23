@@ -15,7 +15,7 @@ function App() {
 
       if (token) {
         try {
-          const response = await axios.get("http://localhost:5000/api/roles/me", {
+          const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/roles/me`, {
             headers: { Authorization: `Bearer ${token}` },
           });
           if (response.status === 200) {
@@ -24,7 +24,7 @@ function App() {
         } catch (error) {
           if (error.response?.status === 401 && refreshToken) {
             try {
-              const refreshResponse = await axios.post("http://localhost:5000/api/roles/refresh-token", {
+              const refreshResponse = await axios.post(`${import.meta.env.VITE_API_BASE_URL}/roles/refresh-token`, {
                 refreshToken,
               }, {
                 headers: { Authorization: `Bearer ${token}` },

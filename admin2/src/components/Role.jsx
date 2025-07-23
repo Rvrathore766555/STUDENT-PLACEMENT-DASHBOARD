@@ -128,7 +128,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
   const [isLoadingPermissions, setIsLoadingPermissions] = useState(true);
   const navigate = useNavigate();
 
-  const API_BASE_URL = "http://localhost:5000/api";
+  
 
   const fetchUserPermissions = async (retry = false) => {
     setIsLoadingPermissions(true);
@@ -143,7 +143,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
         return false;
       }
 
-      const response = await axios.get(`${API_BASE_URL}/roles/me`, {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/roles/me`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -194,7 +194,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
       const oldToken = localStorage.getItem("token");
       if (!oldToken) throw new Error("No token to refresh");
       const response = await axios.post(
-        `${API_BASE_URL}/roles/refresh-token`,
+        `${import.meta.env.VITE_API_BASE_URL}/roles/refresh-token`,
         {},
         {
           headers: { Authorization: `Bearer ${oldToken}` },
@@ -231,10 +231,10 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
       try {
         const token = localStorage.getItem("token");
         const [permissionsRes, rolesRes] = await Promise.all([
-          axios.get(`${API_BASE_URL}/permissions`, {
+          axios.get(`${import.meta.env.VITE_API_BASE_URL}/permissions`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
-          axios.get(`${API_BASE_URL}/roles`, {
+          axios.get(`${import.meta.env.VITE_API_BASE_URL}/roles`, {
             headers: { Authorization: `Bearer ${token}` },
           }),
         ]);
@@ -429,7 +429,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
     };
 
     try {
-      const response = await axios.post(`${API_BASE_URL}/roles`, roleData, {
+      const response = await axios.post(`${import.meta.env.VITE_API_BASE_URL}/roles`, roleData, {
         headers: { Authorization: `Bearer ${token}` },
         timeout: 10000,
       });
@@ -488,7 +488,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
 
     try {
       const token = localStorage.getItem("token");
-      const response = await axios.put(`${API_BASE_URL}/roles/${isEditingRole}`, roleData, {
+      const response = await axios.put(`${import.meta.env.VITE_API_BASE_URL}/roles/${isEditingRole}`, roleData, {
         headers: { Authorization: `Bearer ${token}` },
         timeout: 10000,
       });
@@ -537,7 +537,7 @@ function Role({ setSelectedView, setIsInternshipMenuOpen }) {
 
     try {
       const token = localStorage.getItem("token");
-      const response = await axios.delete(`${API_BASE_URL}/roles/${roleId}`, {
+      const response = await axios.delete(`${import.meta.env.VITE_API_BASE_URL}/roles/${roleId}`, {
         headers: { Authorization: `Bearer ${token}` },
         timeout: 10000,
       });

@@ -3,7 +3,6 @@ import axios from "axios";
 
 export const DataContext = createContext();
 
-const API_BASE_URL = "http://localhost:5000/api";
 
 export const DataProvider = ({ children }) => {
   const [internships, setInternships] = useState([]);
@@ -16,7 +15,7 @@ export const DataProvider = ({ children }) => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`${API_BASE_URL}/internships`, {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/internships`, {
         headers: { "Content-Type": "application/json" },
       });
       if (response.status !== 200) {
@@ -36,7 +35,7 @@ export const DataProvider = ({ children }) => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`${API_BASE_URL}/students`, {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/students`, {
         headers: { "Content-Type": "application/json" },
       });
       if (response.status !== 200) {
@@ -56,7 +55,7 @@ export const DataProvider = ({ children }) => {
     setIsLoading(true);
     setError(null);
     try {
-      const response = await axios.get(`${API_BASE_URL}/placements`, {
+      const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/placements`, {
         headers: { "Content-Type": "application/json" },
       });
       if (response.status !== 200) {

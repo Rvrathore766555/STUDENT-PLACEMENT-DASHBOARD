@@ -4,10 +4,33 @@ import Permission from '../models/Permission.js';
 import jwt from 'jsonwebtoken';
 import { addToken, removeToken } from '../utils/tokenManager.js';
 import asyncHandler from 'express-async-handler';
+import axios from 'axios'; // Import axios for making HTTP requests
 
 export const roleLogin = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password, recaptchaToken } = req.body; // Destructure recaptchaToken from the request body
 
+  // 1. reCAPTCHA Verification
+  if (!recaptchaToken) {
+    return res.status(400).json({ message: 'reCAPTCHA token is missing.' });
+  }
+
+  try {
+    const response = await axios.post(
+      `https://www.google.com/recaptcha/api/siteverify?secret=${process.env.RECAPTCHA_SECRET_KEY}&response=${recaptchaToken}`
+    );
+
+    const { success, score } = response.data;
+
+    if (!success || score < 0.5) { // Adjust score threshold as needed (0.0 to 1.0)
+      console.error('reCAPTCHA verification failed:', response.data);
+      return res.status(400).json({ message: 'reCAPTCHA verification failed. Please try again.' });
+    }
+  } catch (error) {
+    console.error('Error verifying reCAPTCHA:', error);
+    return res.status(500).json({ message: 'Internal server error during reCAPTCHA verification.' });
+  }
+
+  // Rest of your login logic (existing code)
   const user = await Role.findOne({ email: email.toLowerCase() }).populate('permissions', 'name');
   if (!user) {
     return res.status(400).json({ message: 'Invalid email or password' });

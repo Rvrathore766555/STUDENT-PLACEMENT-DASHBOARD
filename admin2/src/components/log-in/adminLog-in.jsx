@@ -1,4 +1,3 @@
-// adminLog-in.jsx
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -44,7 +43,7 @@ export default function AdminLogin({ setIsLoggedIn }) {
   const [captchaVerified, setCaptchaVerified] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+ const [showPassword, setShowPassword] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const [successMessage, setSuccessMessage] = useState(
@@ -66,7 +65,7 @@ export default function AdminLogin({ setIsLoggedIn }) {
     setLoading(true);
 
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/roles/login`, {
+      const response = await fetch("http://localhost:5000/api/roles/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
@@ -78,18 +77,16 @@ export default function AdminLogin({ setIsLoggedIn }) {
         throw new Error(result.message || "Login failed");
       }
 
-      // Save tokens and user data to localStorage
+      // Save token to localStorage
       localStorage.setItem("token", result.token);
-      localStorage.setItem("refreshToken", result.refreshToken);
+      // Save user data to localStorage
       localStorage.setItem("user", JSON.stringify(result.user));
-      console.log("User data saved in localStorage:", { id: result.user.id, email: result.user.email });
-      setIsLoggedIn(true);
-      if (process.env.NODE_ENV !== 'production') {
-        console.log("Login successful:", { message: result.message, userId: result.user.id });
-      }
+      console.log("User data saved in localStorage:", result.user); // Debugging log
+      setIsLoggedIn(true); // Update isLoggedIn state
+      console.log("Login successful:", result);
       navigate("/dashboard");
     } catch (err) {
-      setError(err.message);
+ setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -100,7 +97,7 @@ export default function AdminLogin({ setIsLoggedIn }) {
   return (
     <div
       className="min-h-screen bg-cover bg-center flex items-center justify-center relative px-4 py-8"
-      style={{ backgroundImage: `url(${bgImage})` }}
+      style={{ backgroundImage: `url(${bgImage})` }} 
     >
       <div className="absolute inset-0 bg-black bg-opacity-60"></div>
 
@@ -133,7 +130,7 @@ export default function AdminLogin({ setIsLoggedIn }) {
                   <FormItem>
                     <FormLabel className="text-white font-medium">
                       Email
-                    </FormLabel>
+ </FormLabel>
                     <FormControl>
                       <Input
                         placeholder="admin@example.com"
@@ -177,8 +174,8 @@ export default function AdminLogin({ setIsLoggedIn }) {
               />
 
               <div className="flex justify-center">
-                <ReCAPTCHA
-                  sitekey="6Ld-WVorAAAAAMPPPfhB3O8iOI9rFauReFkqdCAj"
+  <ReCAPTCHA
+                  sitekey="6LdW6YkrAAAAAEmAkrdTmKB5p7y3Jw-fhJolnwUG"
                   onChange={handleCaptcha}
                 />
               </div>

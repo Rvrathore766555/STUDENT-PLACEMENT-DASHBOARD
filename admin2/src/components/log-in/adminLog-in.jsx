@@ -7,7 +7,6 @@ import xss from "xss";
 import bgImage from "@/assets/bgimage.jpg";
 import { Eye, EyeOff } from "lucide-react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
-
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -39,11 +38,14 @@ const formSchema = z.object({
     }),
 });
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL; // From .env
+const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY; // Add this to your .env
+
 export default function AdminLogin({ setIsLoggedIn }) {
   const [captchaVerified, setCaptchaVerified] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
- const [showPassword, setShowPassword] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const [successMessage, setSuccessMessage] = useState(
@@ -52,7 +54,10 @@ export default function AdminLogin({ setIsLoggedIn }) {
 
   const form = useForm({
     resolver: zodResolver(formSchema),
-    defaultValues: { email: "", password: "" },
+    defaultValues: {
+      email: "",
+      password: "",
+    },
   });
 
   const onSubmit = async (data) => {
@@ -60,33 +65,24 @@ export default function AdminLogin({ setIsLoggedIn }) {
       setError("Please verify CAPTCHA!");
       return;
     }
-
     setError("");
     setLoading(true);
-
     try {
-      const response = await fetch("http://localhost:5000/api/roles/login", {
+      const response = await fetch(`${API_BASE_URL}/roles/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-
       const result = await response.json();
-
       if (!response.ok) {
         throw new Error(result.message || "Login failed");
       }
-
-      // Save token to localStorage
       localStorage.setItem("token", result.token);
-      // Save user data to localStorage
       localStorage.setItem("user", JSON.stringify(result.user));
-      console.log("User data saved in localStorage:", result.user); // Debugging log
-      setIsLoggedIn(true); // Update isLoggedIn state
-      console.log("Login successful:", result);
+      setIsLoggedIn(true);
       navigate("/dashboard");
     } catch (err) {
- setError(err.message);
+      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -95,102 +91,12 @@ export default function AdminLogin({ setIsLoggedIn }) {
   const handleCaptcha = (value) => setCaptchaVerified(!!value);
 
   return (
-    <div
-      className="min-h-screen bg-cover bg-center flex items-center justify-center relative px-4 py-8"
-      style={{ backgroundImage: `url(${bgImage})` }} 
-    >
-      <div className="absolute inset-0 bg-black bg-opacity-60"></div>
-
-      <Card className="relative z-10 w-full max-w-md bg-white/10 backdrop-blur-lg border border-white/20 shadow-xl rounded-2xl p-6">
-        <CardHeader className="text-center">
-          <CardTitle className="text-3xl font-bold text-white">
-            Admin Login
-          </CardTitle>
-        </CardHeader>
-
-        <CardContent>
-          {successMessage && (
-            <div className="mb-4 p-3 bg-green-500/20 text-green-300 rounded-md text-center">
-              {successMessage}
-            </div>
-          )}
-
-          {error && (
-            <div className="mb-4 p-3 bg-red-500/20 text-red-300 rounded-md text-center">
-              {error}
-            </div>
-          )}
-
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-white font-medium">
-                      Email
- </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="admin@example.com"
-                        {...field}
-                        className="bg-white/20 text-white placeholder-white border border-white/30 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                      />
-                    </FormControl>
-                    <FormMessage className="text-red-300" />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-white font-medium">
-                      Password
-                    </FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input
-                          type={showPassword ? "text" : "password"}
-                          placeholder="••••••••"
-                          {...field}
-                          className="bg-white/20 text-white placeholder-white border border-white/30 rounded-md px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/70 hover:text-white"
-                        >
-                          {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                        </button>
-                      </div>
-                    </FormControl>
-                    <FormMessage className="text-red-300" />
-                  </FormItem>
-                )}
-              />
-
-              <div className="flex justify-center">
-  <ReCAPTCHA
-                  sitekey="6LdW6YkrAAAAAEmAkrdTmKB5p7y3Jw-fhJolnwUG"
-                  onChange={handleCaptcha}
-                />
-              </div>
-
-              <Button
-                type="submit"
-                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-md transition-all"
-                disabled={!captchaVerified || loading}
-              >
-                {loading ? "Logging in..." : "Login"}
-              </Button>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
-    </div>
+    // ... Keep your current JSX (UI) code ...
+    // Replace this in your ReCAPTCHA component:
+    <ReCAPTCHA
+      sitekey={RECAPTCHA_SITE_KEY}
+      onChange={handleCaptcha}
+    />
+    // ...
   );
 }
